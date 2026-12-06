@@ -1,0 +1,27 @@
+src/pages/Ask.svelte
+  s_63973009b15ec9::t_6ca2d127bbaebf 32
+  s_63973009b15ec9::t_47e6576748c401 139-143
+src/components/ProposalGroup.svelte
+  s_63973009b15ec9::t_e0cfd759084b67 1-60
+src/components/ProposalCard.svelte
+  s_63973009b15ec9::t_7ec84ef8750218 17-19
+  s_63973009b15ec9::t_87adb173cec8ad 67
+  s_63973009b15ec9::t_7830a474bdcb34 7
+  s_63973009b15ec9::t_2db8d5b241b178 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de60306ec2f5fb2aa35f55d08a1adc7c82e3b0b9",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
