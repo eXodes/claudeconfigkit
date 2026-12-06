@@ -42,6 +42,15 @@ describe("app writes for Ask and Preferences", () => {
     expect(log().at(-1)?.source).toBe("preferences");
   });
 
+  it("setTreeWidth clamps, saves and does not rescan", async () => {
+    const { a, host } = await ready();
+    const items = a.items;
+    await a.setTreeWidth(10);
+    expect(JSON.parse(host.files.get(`${DATA}/prefs.json`)!).treeWidth).toBe(200);
+    expect(a.prefs.treeWidth).toBe(200);
+    expect(a.items).toBe(items);
+  });
+
   it("updatePrefs saves app prefs, keeps tracking and reruns checks", async () => {
     const { a, host } = await ready();
     const checks = new Set(a.findings.map((f) => f.check));
