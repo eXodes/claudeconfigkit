@@ -20,8 +20,8 @@
     {#if b.t === "p"}<p>{@render spans(b.c)}</p>
     {:else if b.t === "h"}<p class="h">{@render spans(b.c)}</p>
     {:else if b.t === "pre"}<pre>{b.v}</pre>
-    {:else if b.t === "ul"}<ul>{#each b.items as it}<li>{@render spans(it)}</li>{/each}</ul>
-    {:else}<ol start={b.start}>{#each b.items as it}<li>{@render spans(it)}</li>{/each}</ol>{/if}
+    {:else if b.t === "ul"}<ul>{#each b.items as it}{@const f = it[0]}<li>{#if f.t === "p"}{@render spans(f.c)}{/if}</li>{/each}</ul>
+    {:else if b.t === "ol"}<ol start={b.start}>{#each b.items as it}{@const f = it[0]}<li>{#if f.t === "p"}{@render spans(f.c)}{/if}</li>{/each}</ol>{/if}
   {/each}
 </div>
 
