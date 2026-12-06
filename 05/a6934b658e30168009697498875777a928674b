@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-07-preferences-tabs-design.md
+  s_185397d63d4f4c::t_2fd2f0446e7e30 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05a6934b658e30168009697498875777a928674b",
+  "prompts": {},
+  "sessions": {
+    "s_185397d63d4f4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a97832b-0fa2-4854-a6c4-3623ed5a9960",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
