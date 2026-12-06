@@ -1,0 +1,26 @@
+src/pages/Ask.svelte
+  s_63973009b15ec9::t_84e054e08ca7c8 2,13,30,57-62,70,77,138
+src/lib/claude/apply.ts
+  s_63973009b15ec9::t_7d7cd7636e011b 1-12,15-45,47-48
+  s_63973009b15ec9::t_8d77c943b145c1 13-14,46
+tests/claude/apply.test.ts
+  s_63973009b15ec9::t_6b2b79377154e9 1-95
+src/components/ProposalCard.svelte
+  s_63973009b15ec9::t_84e054e08ca7c8 4,7,9-10,31-32,36,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91d338d3eeaf57145994b3e5153ec392c3be0f28",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
