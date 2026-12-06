@@ -40,8 +40,9 @@ export async function applyEntry(w: Writer, e: ProposalEntry, prompt: string): P
 
 // Runs in order so a later entry on the same file sees the earlier write and conflicts instead of overwriting it.
 export async function applySelected(w: Writer, entries: ProposalEntry[], prompt: string): Promise<void> {
-  for (const e of entries) {
-    if (!e.include || e.status !== "open") continue;
+  // Snapshot at click time: a proposal that arrives mid-apply was never seen by the user.
+  for (const e of entries.filter((x) => x.include && x.status === "open")) {
+    if (e.status !== "open") continue;
     await applyEntry(w, e, prompt);
     if (statusOf(e) === "conflict" || e.failure) return;
   }

@@ -88,6 +88,18 @@ describe("applySelected", () => {
     expect(calls).toEqual(["/a.json:c"]);
   });
 
+  it("ignores an entry added to the list while applying", async () => {
+    const es = [keyed("/a.json", "a")];
+    const late = keyed("/a.json", "late");
+    const { w, calls } = writer((_, n) => {
+      if (n === 1) es.push(late);
+      return ok;
+    });
+    await applySelected(w, es, "q");
+    expect(late.status).toBe("open");
+    expect(calls).toEqual(["/a.json:a"]);
+  });
+
   it("applies two entries on the same file in order", async () => {
     const es = [keyed("/a.json", "a"), keyed("/a.json", "b")];
     const { w, calls } = writer();
