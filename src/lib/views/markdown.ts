@@ -45,7 +45,7 @@ const HEADING = /^(#{1,6})\s+(.*)$/;
 const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 const HR = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const QUOTE = /^\s*>/;
-const SEP = /^\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?$/;
+const SEP = /^(?=.*[|:])\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?$/;
 
 const indentOf = (ws: string) => ws.replace(/\t/g, "    ").length;
 
@@ -103,7 +103,7 @@ export function markdown(src: string): Block[] {
     const fence = FENCE.exec(line);
     if (fence) {
       flush();
-      const lang = fence[1].trim();
+      const lang = fence[1].trim().split(/\s+/)[0];
       const code: string[] = [];
       while (++i < lines.length && !FENCE.test(lines[i])) code.push(lines[i]);
       out.push(lang ? { t: "pre", v: code.join("\n"), lang } : { t: "pre", v: code.join("\n") });

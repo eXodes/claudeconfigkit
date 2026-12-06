@@ -99,6 +99,26 @@ describe("markdown", () => {
     expect(t.t === "table" && t.rows[0][0]).toEqual([{ t: "text", v: "[x](javascript:alert(1))" }]);
   });
 
+  it("does not read a bare rule after a pipe line as a table", () => {
+    const blocks = markdown("|a\n---");
+    expect(blocks.map((b) => b.t)).not.toContain("table");
+    expect(blocks.map((b) => b.t)).toEqual(["p", "hr"]);
+  });
+
+  it("uses only the first word of the fence info string as the language", () => {
+    expect(markdown("```json title=x\n{}\n```")).toEqual([{ t: "pre", v: "{}", lang: "json" }]);
+  });
+
+  it("keeps non-http links in quotes as text", () => {
+    const [q] = markdown("> [x](javascript:alert(1))");
+    expect(q.t === "quote" && q.c).toEqual([{ t: "p", c: [{ t: "text", v: "[x](javascript:alert(1))" }] }]);
+  });
+
+  it("keeps markup in table cells as text", () => {
+    const [t] = markdown("| a |\n|---|\n| <script>alert(1)</script> |");
+    expect(t.t === "table" && t.rows[0][0]).toEqual([{ t: "text", v: "<script>alert(1)</script>" }]);
+  });
+
   it("returns nothing for empty text", () => {
     expect(markdown("  \n\n")).toEqual([]);
   });
