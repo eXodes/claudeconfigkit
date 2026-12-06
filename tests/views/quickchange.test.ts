@@ -6,7 +6,7 @@ const turn = (o: Partial<Turn> = {}): Turn => ({ ...newTurn(1, "p"), ...o });
 
 describe("quickView", () => {
   it("null gives nothing", () => {
-    expect(quickView(null)).toEqual({ proposals: [], rejected: [], error: undefined, running: false, empty: false });
+    expect(quickView(null)).toEqual({ proposals: [], rejected: [], error: undefined, running: false, empty: false, stopped: false, truncated: false });
   });
   it("running turn", () => {
     const v = quickView(turn());
@@ -28,5 +28,13 @@ describe("quickView", () => {
   });
   it("never exposes answer text", () => {
     expect(JSON.stringify(quickView(turn({ status: "done", text: "SECRET ANSWER" })))).not.toContain("SECRET ANSWER");
+  });
+  it("stopped turn", () => {
+    const v = quickView(turn({ status: "stopped" }));
+    expect(v.stopped).toBe(true);
+    expect(v.empty).toBe(false);
+  });
+  it("truncated answer", () => {
+    expect(quickView(turn({ status: "done", truncated: true })).truncated).toBe(true);
   });
 });
