@@ -33,7 +33,7 @@
       {@const al = b.align}
       <div class="table">
         <table>
-          <thead><tr>{#each b.head as c, i}<th style:text-align={al[i]}>{@render spans(c)}</th>{/each}</tr></thead>
+          <thead><tr>{#each b.head as c, i}<th scope="col" style:text-align={al[i]}>{@render spans(c)}</th>{/each}</tr></thead>
           <tbody>
             {#each b.rows as r}<tr>{#each r as c, i}<td style:text-align={al[i]}>{@render spans(c)}</td>{/each}</tr>{/each}
           </tbody>

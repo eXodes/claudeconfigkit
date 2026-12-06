@@ -166,7 +166,7 @@ describe("buildModel", () => {
     expect(items.find((x) => x.name === "reviewer")?.error).toBeUndefined();
   });
 
-  it("Review Focus 3: broken settings.json becomes an error item; others still present", async () => {
+  it("broken settings.json becomes an error item; others still present", async () => {
     const files = { ...homeFiles(), [`${H}/.claude/settings.json`]: '{ "model": ' };
     const { items } = await scan(files);
     const bad = items.find((i) => i.file === `${H}/.claude/settings.json`)!;
@@ -177,7 +177,7 @@ describe("buildModel", () => {
     expect(items.some((i) => i.layer === "project-shared" && i.name === "model")).toBe(true);
   });
 
-  it("Review Focus 5: a tracked project whose folder is gone is reported, not thrown", async () => {
+  it("a tracked project whose folder is gone is reported, not thrown", async () => {
     const { items, missingProjects } = await scan(homeFiles(), [APP, GONE]);
     expect(missingProjects).toEqual([GONE]);
     expect(items.some((i) => i.project === APP)).toBe(true);
@@ -283,6 +283,25 @@ describe("connectors and plugins", () => {
       expect(touched.some((p) => p.endsWith("/outside.json"))).toBe(false);
       expect(items.find((i) => i.name === "fmt-server")).toBeDefined();
     }
+  });
+
+  it("does not read plugin files through a symlink that points outside the plugin root", async () => {
+    const pj = `${IP}/.claude-plugin/plugin.json`;
+    const out = `${H}/elsewhere`;
+    const files: Record<string, string> = { ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: "./servers.json" }), [`${out}/servers.json`]: json({ mcpServers: { viaPath: { command: "a" } } }), [`${out}/mcp.json`]: json({ mcpServers: { viaMcp: { command: "b" } } }), [`${out}/SKILL.md`]: "---\nname: leaked\n---\nx" };
+    delete files[`${IP}/.mcp.json`];
+    const links = { [`${IP}/servers.json`]: `${out}/servers.json`, [`${IP}/.mcp.json`]: `${out}/mcp.json`, [`${IP}/skills/leak`]: `${out}` };
+    const host = createMemoryHost(files, links);
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    for (const n of ["viaPath", "viaMcp", "leaked"]) expect(items.some((i) => i.name === n)).toBe(false);
+  });
+
+  it("still reads a plugin file that is a symlink to another file inside the root", async () => {
+    const files: Record<string, string> = { ...homeFiles(), [`${IP}/real.json`]: json({ mcpServers: { inside: { command: "c" } } }) };
+    delete files[`${IP}/.mcp.json`];
+    const host = createMemoryHost(files, { [`${IP}/.mcp.json`]: `${IP}/real.json` });
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    expect(items.find((i) => i.name === "inside")).toMatchObject({ kind: "mcp", fromPlugin: "fmt@acme" });
   });
 
   it("an unparseable plugin.json yields a bad-json item and the scan continues", async () => {

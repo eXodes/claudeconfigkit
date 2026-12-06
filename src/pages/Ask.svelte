@@ -78,13 +78,15 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, hea
         const at = t.text.length;
         const id = (i as { item_id?: unknown } | null)?.item_id;
         const label = toolLabel(tool.name, i, typeof id === "string" ? app.items.find((x) => x.id === id)?.name : undefined);
+        // Reserve the chip's place at call start so parallel calls keep call order.
+        const k = t.events.push({ name: tool.name, label, ok: true, at }) - 1;
         try {
           const r = (await tool.execute(i)) as { ok?: boolean; error?: string };
           if (tool.name === "propose_change" && !r?.ok && r?.error) t.rejected.push(r.error);
-          t.events.push({ name: tool.name, label, ok: r?.ok !== false, at });
+          t.events[k].ok = r?.ok !== false;
           return r;
         } catch (e) {
-          t.events.push({ name: tool.name, label, ok: false, at });
+          t.events[k].ok = false;
           throw e;
         }
       },

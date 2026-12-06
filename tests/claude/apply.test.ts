@@ -100,6 +100,17 @@ describe("applySelected", () => {
     expect(calls).toEqual(["/a.json:a"]);
   });
 
+  it("skips an entry the user unticks while applying", async () => {
+    const es = [keyed("/a.json", "a"), keyed("/a.json", "b"), keyed("/a.json", "c")];
+    const { w, calls } = writer((_, n) => {
+      if (n === 1) es[1].include = false;
+      return ok;
+    });
+    await applySelected(w, es, "q");
+    expect(es.map((e) => e.status)).toEqual(["applied", "open", "applied"]);
+    expect(calls).toEqual(["/a.json:a", "/a.json:c"]);
+  });
+
   it("applies two entries on the same file in order", async () => {
     const es = [keyed("/a.json", "a"), keyed("/a.json", "b")];
     const { w, calls } = writer();

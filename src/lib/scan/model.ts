@@ -134,13 +134,23 @@ function insideRoot(root: string, rel: string): string | null {
 async function pluginRootItems(host: Host, id: string, root: string): Promise<Item[]> {
   const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id });
   const out: Item[] = [];
+  const realRoot = await host.realpath(root).catch(() => null);
+  if (realRoot === null) return out;
+  // A symlink inside the plugin can point anywhere; only files that resolve under the plugin root are read.
+  const readInside = async (f: string): Promise<string | null> => {
+    try {
+      return (await host.realpath(f)).startsWith(`${realRoot}/`) ? await readText(host, f) : null;
+    } catch {
+      return null;
+    }
+  };
   for (const f of await extensionFiles(host, root)) {
-    const t = await readText(host, f);
+    const t = await readInside(f);
     if (t !== null) out.push(textItem(ctx(f), t));
   }
   // The parsed object, or null when the file is missing or broken (a broken one adds a bad-json item).
   const obj = async (f: string): Promise<Record<string, unknown> | null> => {
-    const t = await readText(host, f);
+    const t = await readInside(f);
     if (t === null) return null;
     const j = parseJson(t);
     if (j.ok && isObj(j.value)) return j.value;
