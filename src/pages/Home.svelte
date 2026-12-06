@@ -5,9 +5,33 @@
   import Inspector from "../components/Inspector.svelte";
   import Editor from "../components/Editor.svelte";
   import Overview from "../components/Overview.svelte";
+  import { TREE_WIDTH, clampTreeWidth } from "../lib/prefs";
 
   let editing = $state(false);
   const item = $derived(app.items.find((i) => i.id === app.selected));
+
+  let width = $state(app.prefs.treeWidth ?? TREE_WIDTH.default);
+  let dragging = $state(false);
+  let homeEl: HTMLElement;
+
+  const save = () =>
+    app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) }));
+  const move = (e: PointerEvent) => {
+    if (!dragging) return;
+    const w = e.clientX - homeEl.getBoundingClientRect().left;
+    if (Number.isFinite(w)) width = clampTreeWidth(w);
+  };
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    save();
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    width = clampTreeWidth(width + (e.key === "ArrowRight" ? 16 : -16));
+    save();
+  };
 
   $effect(() => {
     void route.param;
@@ -16,10 +40,34 @@
   });
 </script>
 
-<div class="home">
+<div class="home" class:dragging bind:this={homeEl} style:--tree-w="{width}px">
   <div class="pane tree">
     <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} meta={app.prefs.projectMeta} selected={app.selected} />
   </div>
+  <!-- a focusable separator is a widget per WAI-ARIA; svelte only knows it as non-interactive -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div
+    class="divider"
+    role="separator"
+    aria-orientation="vertical"
+    aria-label="Resize sidebar"
+    tabindex="0"
+    aria-valuenow={width}
+    aria-valuemin={TREE_WIDTH.min}
+    aria-valuemax={TREE_WIDTH.max}
+    onpointerdown={(e) => {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragging = true;
+    }}
+    onpointermove={move}
+    onpointerup={end}
+    onpointercancel={end}
+    onkeydown={key}
+    ondblclick={() => {
+      width = TREE_WIDTH.default;
+      save();
+    }}
+  ></div>
   <div class="pane main">
     {#if item && editing}
       {#key item.id}<Editor {item} onclose={() => (editing = false)} />{/key}
@@ -34,7 +82,7 @@
 <style>
   .home {
     display: grid;
-    grid-template-columns: minmax(240px, 320px) 1fr;
+    grid-template-columns: var(--tree-w) auto 1fr;
     height: 100%;
     min-height: 0;
   }
@@ -42,7 +90,23 @@
     overflow: auto;
     min-height: 0;
   }
-  .tree {
-    border-right: 1px solid var(--line);
+  .main {
+    min-width: 0;
+  }
+  .home.dragging {
+    user-select: none;
+  }
+  .divider {
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+    outline: none;
+  }
+  .divider:hover,
+  .divider:focus-visible,
+  .dragging .divider {
+    background-image: linear-gradient(var(--link), var(--link));
+    background-size: 2px 100%;
   }
 </style>
