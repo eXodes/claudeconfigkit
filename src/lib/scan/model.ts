@@ -167,7 +167,9 @@ async function pluginRootItems(host: Host, id: string, root: string): Promise<It
   const pj = `${root}/.claude-plugin/plugin.json`;
   const inline = (await obj(pj))?.mcpServers;
   if (isObj(inline)) out.push(...mcpItems(ctx(pj), inline, ["mcpServers"]));
-  const f = typeof inline === "string" ? insideRoot(root, inline) : null;
+  // plugin.json often points back at the plugin's own .mcp.json, which was read above.
+  const named = typeof inline === "string" ? insideRoot(root, inline) : null;
+  const f = named === `${root}/.mcp.json` ? null : named;
   const v = f ? await obj(f) : null;
   const body = v?.mcpServers ?? v;
   if (f && isObj(body)) out.push(...mcpItems(ctx(f), body, ["mcpServers"]));
@@ -277,5 +279,8 @@ export async function buildModel(host: Host, tracked: Tracked[]): Promise<{ item
   const known = new Set(isObj(entries) ? Object.keys(entries).filter((k) => isObj(entries[k])) : []);
   const live: string[] = [];
   for (const p of projects) if (!missingProjects.includes(p) && (await host.stat(p))) live.push(p);
-  return { items: [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known)], missingProjects };
+  // The views key lists by id, and one repeated id stops the whole page from rendering.
+  const seen = new Set<string>();
+  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known)].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  return { items: unique, missingProjects };
 }

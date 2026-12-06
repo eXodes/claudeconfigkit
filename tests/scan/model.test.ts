@@ -285,6 +285,21 @@ describe("connectors and plugins", () => {
     }
   });
 
+  it("lists a server once when plugin.json points at the plugin's own .mcp.json", async () => {
+    const pj = `${IP}/.claude-plugin/plugin.json`;
+    const { items } = await scan({ ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: "./.mcp.json" }) });
+    expect(items.filter((i) => i.kind === "mcp" && i.name === "fmt-server")).toHaveLength(1);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+  });
+
+  it("never returns two items with the same id", async () => {
+    const dup = { ...homeFiles(), [`${IP}/.claude-plugin/plugin.json`]: json({ name: "fmt", mcpServers: "./.mcp.json" }) };
+    const host = createMemoryHost(dup);
+    const tracked = await listTracked(host, [APP], true);
+    const { items } = await buildModel(host, [...tracked, ...tracked]);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+  });
+
   it("does not read plugin files through a symlink that points outside the plugin root", async () => {
     const pj = `${IP}/.claude-plugin/plugin.json`;
     const out = `${H}/elsewhere`;
