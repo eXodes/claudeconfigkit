@@ -1,8 +1,8 @@
 import type { Item } from "../scan/model";
 import { baseName } from "../scan/projects";
 
-export type Node = { id: string; label: string; group: "layer" | "project" | "plugin" | "mcp" };
-export type Edge = { from: string; to: string; kind: "provides" | "overrides" | "duplicates" };
+export type Node = { id: string; label: string; group: "layer" | "project" | "plugin" | "mcp"; warn?: string };
+export type Edge = { from: string; to: string; kind: "provides" | "overrides" };
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -23,7 +23,7 @@ export function graph(items: Item[], filter: { project?: string }, name: (projec
     if (isProj && it.project) owner = node({ id: `project:${it.project}`, label: name(it.project), group: "project" });
     else if (it.layer === "plugin" && it.fromPlugin) {
       owner = node({ id: `plugin:${it.fromPlugin}`, label: it.fromPlugin, group: "plugin" });
-      edge(owner, node({ id: "layer:global", label: "Global", group: "layer" }), "provides");
+      edge(node({ id: "layer:global", label: "Global", group: "layer" }), owner, "provides");
     } else if (it.layer === "desktop") owner = node({ id: "layer:desktop", label: "Desktop", group: "layer" });
     else owner = node({ id: "layer:global", label: "Global", group: "layer" });
 
@@ -36,14 +36,45 @@ export function graph(items: Item[], filter: { project?: string }, name: (projec
       else if (isProj && it.project) (projectKeys.get(owner) ?? projectKeys.set(owner, new Set()).get(owner)!).add(it.name);
     }
   }
-  for (const [p, keys] of projectKeys)
-    if (nodes.has("layer:global") && [...keys].some((k) => globalKeys.has(k))) edge(p, "layer:global", "overrides");
-  for (const set of owners.values()) {
-    const o = [...set].sort(cmp);
-    for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) edge(o[i], o[j], "duplicates");
+  for (const [p, keys] of projectKeys) {
+    const shared = [...keys].filter((k) => globalKeys.has(k)).sort(cmp);
+    if (nodes.has("layer:global") && shared.length) {
+      edge(p, "layer:global", "overrides");
+      nodes.get(p)!.warn = "Overrides Global: " + shared.join(", ");
+    }
   }
+  for (const [server, set] of owners)
+    if (set.size > 1) nodes.get(`mcp:${server}`)!.warn = `Defined in ${set.size} places: ` + [...set].sort(cmp).map((o) => nodes.get(o)!.label).join(", ");
   return {
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
     edges: [...edges.values()].sort((a, b) => cmp(`${a.from}>${a.to}:${a.kind}`, `${b.from}>${b.to}:${b.kind}`)),
   };
+}
+
+type G = { nodes: Node[]; edges: Edge[] };
+
+export function related(g: G, ids: string[]): Set<string> {
+  const up = new Map<string, string[]>();
+  const down = new Map<string, string[]>();
+  for (const e of g.edges) {
+    if (e.kind !== "provides") continue;
+    (down.get(e.from) ?? down.set(e.from, []).get(e.from)!).push(e.to);
+    (up.get(e.to) ?? up.set(e.to, []).get(e.to)!).push(e.from);
+  }
+  const out = new Set(ids);
+  for (const dir of [up, down]) {
+    const seen = new Set(ids);
+    const stack = [...ids];
+    for (let id; (id = stack.pop()) !== undefined; )
+      for (const n of dir.get(id) ?? []) if (!seen.has(n)) { seen.add(n); out.add(n); stack.push(n); }
+  }
+  return out;
+}
+
+export function highlight(g: G, o: { focus?: string; query: string; conflicts: boolean }): Set<string> | null {
+  if (o.focus && g.nodes.some((n) => n.id === o.focus)) return related(g, [o.focus]);
+  const q = o.query.trim().toLowerCase();
+  if (!q && !o.conflicts) return null;
+  const seeds = g.nodes.filter((n) => (!q || n.label.toLowerCase().includes(q)) && (!o.conflicts || n.warn)).map((n) => n.id);
+  return related(g, seeds);
 }
