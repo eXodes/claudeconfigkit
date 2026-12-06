@@ -1,0 +1,25 @@
+docs/superpowers/plans/2026-12-07-tree-toggle-reset-fix.md
+  s_1dd5c8c138a2ae::t_f0df97b133477f 7,9-11
+  s_1dd5c8c138a2ae::t_665393796db8f3 1-6,8,12-32
+CLAUDE.md
+  s_1dd5c8c138a2ae::t_825a2c65665221 58-59
+  s_1dd5c8c138a2ae::t_0a40bdcefcab90 45
+docs/superpowers/specs/2026-12-07-tree-toggle-reset-fix-design.md
+  s_1dd5c8c138a2ae::t_a59fd431c1f74b 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8893c341705aa2a6a20d8d4eafa90d61f8d3c95",
+  "prompts": {},
+  "sessions": {
+    "s_1dd5c8c138a2ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22e76585-c36c-4d14-b324-89e50e23c1f6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
