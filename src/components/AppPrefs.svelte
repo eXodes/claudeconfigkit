@@ -2,7 +2,7 @@
   import { app } from "../lib/state.svelte";
   import { CHECKS } from "../lib/checks";
   import { expandHome } from "../lib/platform/host";
-  import { reorder } from "../lib/views/prefs";
+  import { posInt, prefProblems, reorder } from "../lib/views/prefs";
   import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
 
   let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();
@@ -40,24 +40,11 @@
     "global-config-setting": "Global config key in settings",
   };
   const label = (id: string) => NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
-  const posInt = (s: string) => (s.trim() ? (/^\d+$/.test(s.trim()) && Number(s) > 0 ? Number(s) : NaN) : undefined);
 
-  const problem = $derived.by(() => {
-    const secs = Number(d.drift);
-    if (!Number.isFinite(secs) || secs < 2) return "Check for changes every 2 seconds or more";
-    if (Number.isNaN(posInt(d.age)) || Number.isNaN(posInt(d.entries))) return "Retention limits must be whole numbers";
-    if (/["\n]/.test(d.model.trim())) return "Model names cannot contain quotes";
-    for (const p of d.patterns.split("\n").filter((x) => x.trim()))
-      try {
-        new RegExp(p.trim(), "i");
-      } catch {
-        return `Not a valid pattern: ${p.trim()}`;
-      }
-    return null;
-  });
+  const problem = $derived(prefProblems(d));
 
   async function save() {
-    if (problem) return;
+    if (Object.keys(problem).length) return;
     busy = true;
     status = null;
     const maxAgeDays = posInt(d.age);
@@ -84,10 +71,11 @@
   suggestProjects(app.host).then((s) => (suggestions = s)).catch(() => {});
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
   const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
-  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
+  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => ((fromAdd = false), (trackMsg = e instanceof Error ? e.message : String(e))));
   async function move(from: number, to: number) {
     if (busy) return;
     busy = true;
+    fromAdd = false;
     trackMsg = "";
     try {
       await app.setProjectOrder(reorder(app.prefs.projects, from, to));
@@ -101,9 +89,11 @@
   let dragFrom = -1;
   let newPath = $state("");
   let trackMsg = $state("");
+  let fromAdd = $state(false);
 
   async function track(projects: string[], desktop = app.prefs.includeDesktop) {
     busy = true;
+    fromAdd = false;
     trackMsg = "";
     try {
       await app.setTracking(projects, desktop);
@@ -115,6 +105,11 @@
   }
 
   async function addPath() {
+    await tryAdd();
+    fromAdd = !!trackMsg;
+  }
+
+  async function tryAdd() {
     const p = expandHome(app.host.home, newPath.trim()).replace(/\/+$/, "");
     if (!p.startsWith("/")) return void (trackMsg = "Use a full path, like ~/work/app");
     if (isHome(app.host.home, p)) return void (trackMsg = "Pick a project folder, not your home folder");
@@ -174,54 +169,83 @@
       {/each}
     </ul>
   {/if}
-  <div class="row">
-    <input bind:value={newPath} placeholder="~/path/to/project" aria-label="Project folder" onkeydown={(e) => e.key === "Enter" && addPath()} />
-    <button onclick={addPath} disabled={busy || !newPath.trim()}>Add folder</button>
-  </div>
-  <label class="check">
-    <input type="checkbox" checked={app.prefs.includeDesktop} onchange={(e) => track(app.prefs.projects, e.currentTarget.checked)} disabled={busy} />
-    Include Claude Desktop
-  </label>
-  {#if trackMsg}<p class="callout err">{trackMsg}</p>{/if}
-  {:else}
-  <h3>Built-in Claude</h3>
-  <div class="grid">
-    <span>Model tier</span>
-    <select bind:value={d.tier}><option value="quick">Quick</option><option value="default">Default</option><option value="complex">Complex</option></select>
-    <span>Specific model</span>
-    <input bind:value={d.model} placeholder="Use the tier" list="sample-models" />
-    <span>Effort</span>
-    <select bind:value={d.effort}><option value="">Not set</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
-  </div>
-  <datalist id="sample-models"><option value="claude-sonnet-5-5"></option><option value="claude-opus-5-5"></option></datalist>
-
-  <h3>Checks</h3>
-  {#each CHECKS as c (c.id)}
+  <div class="fields">
+    <div class="field">
+      <label for="proj-add">Add a project folder</label>
+      <div class="inline">
+        <input id="proj-add" bind:value={newPath} placeholder="~/path/to/project" aria-invalid={fromAdd && !!trackMsg ? "true" : undefined} aria-describedby="proj-add-help" onkeydown={(e) => e.key === "Enter" && addPath()} />
+        <button onclick={addPath} disabled={busy || !newPath.trim()}>Add folder</button>
+      </div>
+      <span id="proj-add-help" class="help" class:bad={!!trackMsg}>{trackMsg || "Use a full path, like ~/work/app"}</span>
+    </div>
     <label class="check">
-      <input type="checkbox" checked={!d.off.includes(c.id)} onchange={(e) => (d.off = e.currentTarget.checked ? d.off.filter((x) => x !== c.id) : [...d.off, c.id])} />
-      {label(c.id)}
+      <input type="checkbox" checked={app.prefs.includeDesktop} onchange={(e) => track(app.prefs.projects, e.currentTarget.checked)} disabled={busy} />
+      <span>Include Claude Desktop</span>
     </label>
-  {/each}
-
-  <h3>History</h3>
-  <div class="grid">
-    <span>Check for changes every (seconds)</span>
-    <input bind:value={d.drift} inputmode="decimal" />
-    <span>Keep entries for (days)</span>
-    <input bind:value={d.age} inputmode="numeric" placeholder="Forever" />
-    <span>Keep at most (entries)</span>
-    <input bind:value={d.entries} inputmode="numeric" placeholder="No limit" />
   </div>
+  {:else}
+  <div class="fields">
+    <fieldset>
+      <legend>Built-in Claude</legend>
+      <div class="field">
+        <label for="app-tier">Model tier</label>
+        <select id="app-tier" bind:value={d.tier}><option value="quick">Quick</option><option value="default">Default</option><option value="complex">Complex</option></select>
+      </div>
+      <div class="field">
+        <label for="app-model">Specific model</label>
+        <input id="app-model" bind:value={d.model} placeholder="Use the tier" list="sample-models" aria-invalid={problem.model ? "true" : undefined} aria-describedby={problem.model ? "app-model-help" : undefined} />
+        {#if problem.model}<span id="app-model-help" class="help bad">{problem.model}</span>{/if}
+      </div>
+      <div class="field">
+        <label for="app-effort">Effort</label>
+        <select id="app-effort" bind:value={d.effort}><option value="">Not set</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+      </div>
+      <datalist id="sample-models"><option value="claude-sonnet-5-5"></option><option value="claude-opus-5-5"></option></datalist>
+    </fieldset>
 
-  <h3>Extra redaction patterns</h3>
-  <p class="muted">One pattern per line. Keys matching a pattern are hidden from Claude, like token or password.</p>
-  <textarea bind:value={d.patterns} rows="3" spellcheck="false" aria-label="Extra redaction patterns"></textarea>
+    <fieldset>
+      <legend>Checks</legend>
+      {#each CHECKS as c (c.id)}
+        <label class="check">
+          <input type="checkbox" checked={!d.off.includes(c.id)} onchange={(e) => (d.off = e.currentTarget.checked ? d.off.filter((x) => x !== c.id) : [...d.off, c.id])} />
+          <span>{label(c.id)}</span>
+        </label>
+      {/each}
+    </fieldset>
 
-  {#if problem && changed}<p class="callout err">{problem}</p>{/if}
-  {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
-  <div class="row">
-    <button class="primary" onclick={save} disabled={busy || !changed || !!problem}>Save</button>
-    <button onclick={() => (d = snap())} disabled={busy || !changed}>Revert</button>
+    <fieldset>
+      <legend>History</legend>
+      <div class="field">
+        <label for="app-drift">Check for changes every (seconds)</label>
+        <input id="app-drift" bind:value={d.drift} inputmode="decimal" aria-invalid={problem.drift ? "true" : undefined} aria-describedby="app-drift-help" />
+        <span id="app-drift-help" class="help" class:bad={!!problem.drift}>{problem.drift ?? "Minimum 2 seconds"}</span>
+      </div>
+      <div class="field">
+        <label for="app-age">Keep entries for (days)</label>
+        <input id="app-age" bind:value={d.age} inputmode="numeric" placeholder="Forever" aria-invalid={problem.retention ? "true" : undefined} aria-describedby="app-age-help" />
+        <span id="app-age-help" class="help" class:bad={!!problem.retention}>{problem.retention ?? "Leave empty to keep forever"}</span>
+      </div>
+      <div class="field">
+        <label for="app-entries">Keep at most (entries)</label>
+        <input id="app-entries" bind:value={d.entries} inputmode="numeric" placeholder="No limit" aria-invalid={problem.retention ? "true" : undefined} aria-describedby="app-entries-help" />
+        <span id="app-entries-help" class="help" class:bad={!!problem.retention}>{problem.retention ?? "Leave empty for no limit"}</span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Redaction</legend>
+      <div class="field">
+        <label for="app-patterns">Extra redaction patterns</label>
+        <textarea id="app-patterns" bind:value={d.patterns} rows="3" spellcheck="false" aria-invalid={problem.patterns ? "true" : undefined} aria-describedby="app-patterns-help"></textarea>
+        <span id="app-patterns-help" class="help" class:bad={!!problem.patterns}>{problem.patterns ?? "One pattern per line. Keys matching a pattern are hidden from Claude, like token or password."}</span>
+      </div>
+    </fieldset>
+
+    {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
+    <div class="form-foot">
+      <button class="primary" onclick={save} disabled={busy || !changed || Object.keys(problem).length > 0}>Save</button>
+      <button onclick={() => (d = snap())} disabled={busy || !changed}>Revert</button>
+    </div>
   </div>
   {/if}
 </section>
@@ -274,26 +298,32 @@
   .dim {
     opacity: 0.6;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: 15rem 14rem;
-    gap: var(--s2) var(--s3);
-    align-items: center;
-  }
-  .row {
+  .inline {
     display: flex;
     gap: var(--s2);
   }
-  .row input {
-    width: 22rem;
+  .inline input {
+    flex: 1;
   }
-  .check {
+  .help.bad {
+    color: var(--err);
+  }
+  fieldset {
     display: flex;
-    gap: var(--s2);
-    align-items: center;
+    flex-direction: column;
+    gap: var(--s3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: var(--s2);
+    font-size: var(--t-md);
+    font-weight: 600;
   }
   textarea {
-    max-width: 36rem;
     font: var(--t-sm)/1.5 var(--mono);
   }
 </style>
