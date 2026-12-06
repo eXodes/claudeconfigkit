@@ -156,6 +156,7 @@ export class App {
   }
 
   private async boot1(d: ClaudeDesktop): Promise<void> {
+    this.step("Setting up window");
     if (!this.windowSet && this.windowTries < 2) {
       this.windowTries++;
       if (this.windowTries === 1) await this.guard("App icon", async () => d.app.dock.setIcon(drawIcon(256)), undefined);

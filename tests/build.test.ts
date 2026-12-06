@@ -1,5 +1,7 @@
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 
 let html = "";
@@ -34,3 +36,9 @@ test("inlines the package version", () => {
   const { version } = JSON.parse(readFileSync("package.json", "utf8"));
   expect(html).toContain(`v${version}`);
 });
+
+test("the page title follows VITE_APP_NAME, which the artifact title is taken from", () => {
+  const out = mkdtempSync(join(tmpdir(), "ckit-title-"));
+  execSync(`npx vite build --outDir ${out} --emptyOutDir`, { stdio: "pipe", env: { ...process.env, VITE_APP_NAME: "Preview ClaudeConfigKit" } });
+  expect(readFileSync(join(out, "index.html"), "utf8")).toContain("<title>Preview ClaudeConfigKit</title>");
+}, 60_000);

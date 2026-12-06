@@ -61,6 +61,16 @@ describe("boot", () => {
     expect(a.phase).toBe("loading");
   });
 
+  it("names the step from the first call, so a stuck window setup is visible", async () => {
+    const { desktop } = fakeDesktop(withPrefs());
+    (desktop as unknown as { app: { dock: { setIcon: () => Promise<void> } } }).app.dock.setIcon = () => new Promise(() => {});
+    const a = make();
+    void a.boot(desktop);
+    for (let i = 0; i < 100 && !a.bootStep; i++) await new Promise((r) => setTimeout(r, 5));
+    expect(a.bootStep).toBe("Setting up window");
+    expect(a.phase).toBe("loading");
+  });
+
   it("sets window options once with the constant object and sets the icon", async () => {
     const host = withPrefs();
     const f = fakeDesktop(host);
