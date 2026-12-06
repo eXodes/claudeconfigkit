@@ -70,8 +70,8 @@ export async function runTurn(t: Turn, sample: Sample, history: Turn[], o: { sco
       }
     },
   }));
-  const messages = buildMessages(t.prompt, history, { scope: o.scope, quick: o.quick, home: app.host?.home, redact: app.prefs.redactPatterns });
   try {
+    const messages = buildMessages(t.prompt, history, { scope: o.scope, quick: o.quick, home: app.host?.home, redact: app.prefs.redactPatterns });
     const r = await sample(messages, { ...sampleOptions(app.prefs.claude), tools, signal, cache: false, onText: (u) => (t.text = u.text) });
     Object.assign(t, { text: r.text, truncated: r.truncated, model: r.modelApplied, status: "done" });
   } catch (e) {

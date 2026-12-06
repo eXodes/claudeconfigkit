@@ -1,10 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { buildMessages, newTurn } from "../../src/lib/claude/ask.svelte";
+import { describe, expect, it, vi } from "vitest";
+import { buildMessages, newTurn, runTurn } from "../../src/lib/claude/ask.svelte";
 import type { Item } from "../../src/lib/scan/model";
 
 const done = (id: number, prompt: string, text: string) => ({ ...newTurn(id, prompt), text, status: "done" as const });
 const scope: Item = { id: "i1", kind: "setting", name: "model", layer: "global", file: "/h/.claude/settings.json", keyPath: ["model"], value: "x", readonly: false };
 const o = { redact: [] as string[] };
+
+describe("runTurn", () => {
+  it("ends the turn in error when building messages throws", async () => {
+    const bad = done(0, "a", "A");
+    bad.proposals.push({ status: "applied", include: true } as never);
+    const t = newTurn(1, "q");
+    const sample = vi.fn();
+    await runTurn(t, sample as never, [bad], {}, new AbortController().signal);
+    expect(t.status).toBe("error");
+    expect(t.error).toBeTruthy();
+    expect(sample).not.toHaveBeenCalled();
+  });
+});
 
 describe("buildMessages", () => {
   it("pairs prior turns that have text, then the instructions and request", () => {
