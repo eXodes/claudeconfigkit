@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { keepsSecrets, makeTools, mergeText, sampleOptions, textView, type Proposal, type SampleTool } from "../../src/lib/claude/tools";
+import { keepsSecrets, makeTools, mergeText, proposalNote, sampleOptions, textView, type Proposal, type SampleTool } from "../../src/lib/claude/tools";
 import type { Item } from "../../src/lib/scan/model";
 import type { Finding } from "../../src/lib/checks";
 import { parseFrontmatter } from "../../src/lib/scan/frontmatter";
@@ -355,5 +355,59 @@ describe("explicit-key and colon flow items", () => {
       expect(JSON.stringify(tv), v).not.toContain("hunter2");
     }
     expect(textView('---\ntools: [Read, "Bash(git:*)", a:b]\n---\nb\n')).toMatchObject({ secret: false });
+  });
+});
+
+describe("Proposals note", () => {
+  const home = "/Users/me";
+  const prop = (file: string, keyPath?: string[], extra: Partial<Proposal> = {}): Proposal => ({
+    itemId: "x", file, ...(keyPath ? { keyPath } : {}), before: "", after: "", reason: "", ...extra,
+  });
+
+  it("returns an empty note when nothing was decided", () => {
+    expect(proposalNote([], home, [])).toBe("");
+    expect(proposalNote([{ p: prop(`${home}/.claude/settings.json`, ["model"]), status: "open" }, { p: prop(`${home}/CLAUDE.md`), status: "applying" }], home, [])).toBe("");
+  });
+
+  it("lists applied, discarded and conflicted proposals by file and key", () => {
+    const note = proposalNote(
+      [
+        { p: prop(`${home}/.claude/settings.json`, ["model"]), status: "applied" },
+        { p: prop(`${home}/.claude/settings.json`, ["env", "X"]), status: "open" },
+        { p: prop(`${home}/.claude/settings.json`, ["permissions", "allow"]), status: "discarded" },
+        { p: prop(`${home}/CLAUDE.md`), status: "conflict" },
+      ],
+      home,
+      [],
+    );
+    expect(note).toBe("[Proposals: applied ~/.claude/settings.json · model; discarded ~/.claude/settings.json · permissions.allow; conflict ~/CLAUDE.md]");
+  });
+
+  it("joins entries in one group and omits empty groups", () => {
+    const note = proposalNote([{ p: prop("/etc/a.json", ["a"]), status: "discarded" }, { p: prop("/etc/b.md"), status: "discarded" }], undefined, []);
+    expect(note).toBe("[Proposals: discarded /etc/a.json · a, /etc/b.md]");
+  });
+
+  it("never includes values", () => {
+    const p = prop(`${home}/.claude/settings.json`, ["model"], { before: "sk-before-123456789", after: '"sk-secret-123"', value: "sk-secret-123", base: "old", reason: "use sk-secret-123" });
+    const note = proposalNote([{ p, status: "discarded" }, { p, status: "applied" }], home, []);
+    for (const s of ["sk-secret-123", "sk-before", "old", "use"]) expect(note).not.toContain(s);
+  });
+
+  it("redacts secret-like key paths", () => {
+    const note = proposalNote([{ p: prop(`${home}/.claude/settings.json`, ["env", "ACME_ID"]), status: "applied" }], home, ["acme"]);
+    expect(note).toBe(`[Proposals: applied ~/.claude/settings.json · env.${PH}]`);
+    expect(note).not.toMatch(/acme/i);
+  });
+
+  it("redacts secret-looking text in file and key paths", () => {
+    const note = proposalNote([{ p: prop(`${home}/sk-abcdefghijkl/x.md`), status: "applied" }, { p: prop("/a.json", ["sk-abcdefghijkl"]), status: "discarded" }], home, []);
+    expect(note).not.toContain("sk-abcdefghijkl");
+    expect(note).toContain(PH);
+  });
+
+  it("keeps project directory paths readable", () => {
+    const note = proposalNote([{ p: prop(`${home}/.claude.json`, ["projects", "/Users/me/auth-api", "allowedTools"]), status: "discarded" }], home, []);
+    expect(note).toBe("[Proposals: discarded ~/.claude.json · projects./Users/me/auth-api.allowedTools]");
   });
 });

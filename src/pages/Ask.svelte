@@ -26,7 +26,7 @@
   import { app } from "../lib/state.svelte";
   import { href, route } from "../lib/router.svelte";
   import { getSample, type Sample, type SampleError, type SampleMessage } from "../lib/platform/claude";
-  import { makeTools, sampleOptions } from "../lib/claude/tools";
+  import { makeTools, proposalNote, sampleOptions } from "../lib/claude/tools";
   import { applyEntry, type Writer } from "../lib/claude/apply";
   import ProposalCard from "../components/ProposalCard.svelte";
   import ProposalGroup from "../components/ProposalGroup.svelte";
@@ -37,6 +37,7 @@
 Use the tools to look at the user's config: list_items, read_item and list_findings. Secrets are replaced by ‹redacted›. Never ask for them.
 To suggest an edit, call propose_change. The user sees each proposal as a diff card and decides whether to apply it. You cannot write files yourself. Keep ‹redacted› exactly where it appears so the real value is kept.
 Plugins, skills, MCP servers and extensions cannot be edited here. For those, tell the user which action to use on the item (add, remove, enable, disable).
+A line starting [Proposals: ...] on an earlier answer records what the user did with your proposals. Do not propose a discarded change again unless the user asks.
 Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - or 1. lists (nested too), tables, > blockquotes, and \`\`\` fenced blocks. Refer to items by name and file.`;
 
   let sample = $state<Sample | null | undefined>(undefined);
@@ -48,8 +49,11 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
 
   function messages(prompt: string): SampleMessage[] {
     const out: SampleMessage[] = [];
-    for (const t of turns.slice(0, -1))
-      if (t.text) out.push({ role: "user", content: t.prompt }, { role: "assistant", content: t.text });
+    for (const t of turns.slice(0, -1)) {
+      if (!t.text) continue;
+      const note = proposalNote(t.proposals, app.host?.home, app.prefs.redactPatterns);
+      out.push({ role: "user", content: t.prompt }, { role: "assistant", content: note ? `${t.text}\n\n${note}` : t.text });
+    }
     const scope = scoped ? `\n\nThe user opened this from the item "${scoped.name}" (${scoped.kind}, id ${scoped.id}, file ${scoped.file}). Start there.` : "";
     out.push({ role: "user", content: `${INSTRUCTIONS}${scope}\n\nUser request:\n${prompt}` });
     return out;

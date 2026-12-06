@@ -4,6 +4,7 @@ import { getAt, parseJson } from "../json/keypath";
 import type { Prefs } from "../prefs";
 import { parseFrontmatter } from "../scan/frontmatter";
 import type { Item } from "../scan/model";
+import { shortPath } from "../views/timeline";
 import { mergeProposal, PH, redactValue } from "./redact";
 
 export type Proposal = {
@@ -29,6 +30,23 @@ const pretty = (v: unknown) => (v === undefined ? "" : JSON.stringify(v, null, 2
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const red = (v: unknown, keyPath: string[], extra: string[]) => redactValue(v, keyPath, extra);
 const redLines = (t: string, extra: string[]) => t.split("\n").map((l) => red(l, [], extra) as string).join("\n");
+
+const DECIDED = ["applied", "discarded", "conflict"];
+
+// Names only what the user did with earlier proposals: never values, before/after text or reasons.
+// Line redaction alone misses a bare key name, so each key segment is also checked as a path, the way
+// redactValue would, keeping the "projects" exception for directory names.
+export function proposalNote(entries: { p: Proposal; status: string }[], home: string | undefined, extra: string[]): string {
+  const where = ({ file, keyPath: kp }: Proposal) => {
+    const keys = kp?.map((k, i) => red(k, kp[i - 1] === "projects" ? ["projects", k] : [k], extra)).join(".");
+    return redLines(`${shortPath(file, home ?? "")}${keys ? ` · ${keys}` : ""}`, extra);
+  };
+  const groups = DECIDED.flatMap((s) => {
+    const w = entries.filter((e) => e.status === s).map((e) => where(e.p));
+    return w.length ? [`${s} ${w.join(", ")}`] : [];
+  });
+  return groups.length ? `[Proposals: ${groups.join("; ")}]` : "";
+}
 
 export function sampleOptions(c: Prefs["claude"]) {
   return { modelTier: c.modelTier, ...(c.model ? { model: c.model } : {}), ...(c.effort ? { effort: c.effort } : {}) };
