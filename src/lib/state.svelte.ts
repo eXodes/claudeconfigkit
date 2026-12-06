@@ -7,7 +7,7 @@ import { AccessWatcher } from "./access.svelte";
 import { drawIcon } from "./icon";
 import { createDesktopHost } from "./platform/desktop-host";
 import type { Host } from "./platform/host";
-import { paths } from "./platform/paths";
+import { migrateLegacyAppData, paths } from "./platform/paths";
 import { cleanMeta, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
 import { parseFrontmatter } from "./scan/frontmatter";
 import { buildModel, type Item } from "./scan/model";
@@ -149,6 +149,7 @@ export class App {
     try {
       if (!this.store) {
         this.host = await createDesktopHost(d);
+        await migrateLegacyAppData(this.host);
         this.appData = paths(this.host.home).appData;
         this.store = await HistoryStore.open(this.host, `${this.appData}/history`);
         this.ctx.host = this.host;

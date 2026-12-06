@@ -11,7 +11,7 @@ vi.mock("../../src/lib/history/drift", async (orig) => {
 });
 
 it("skips a tick while the previous one is still running", async () => {
-  const host = createMemoryHost({ ...homeFiles(), [`/Users/exo/Library/Application Support/ClaudeKit/prefs.json`]: JSON.stringify({ projects: [APP] }) });
+  const host = createMemoryHost({ ...homeFiles(), [`/Users/exo/Library/Application Support/ClaudeConfigKit/prefs.json`]: JSON.stringify({ projects: [APP] }) });
   const a = createApp();
   await a.boot(fakeDesktop(host).desktop);
   a.stop();
@@ -23,7 +23,7 @@ it("skips a tick while the previous one is still running", async () => {
 });
 
 it("skips launch drift when the baseline failed", async () => {
-  const host = createMemoryHost({ ...homeFiles(), [`/Users/exo/Library/Application Support/ClaudeKit/prefs.json`]: JSON.stringify({ projects: [APP] }) });
+  const host = createMemoryHost({ ...homeFiles(), [`/Users/exo/Library/Application Support/ClaudeConfigKit/prefs.json`]: JSON.stringify({ projects: [APP] }) });
   vi.mocked(drift.detectDrift).mockClear();
   vi.spyOn(drift, "ensureBaseline").mockRejectedValueOnce(new Error("EIO: disk"));
   const a = createApp();

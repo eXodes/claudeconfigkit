@@ -6,7 +6,7 @@ import { APP, homeFiles } from "../fixtures/home";
 import { layerFile } from "../../src/lib/views/prefs";
 
 const H = "/Users/exo";
-const DATA = `${H}/Library/Application Support/ClaudeKit`;
+const DATA = `${H}/Library/Application Support/ClaudeConfigKit`;
 const LOG = `${DATA}/history/log.jsonl`;
 
 const apps: App[] = [];

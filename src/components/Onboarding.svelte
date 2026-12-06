@@ -13,7 +13,7 @@
 <section class="page onboarding">
   <header class="page-head"><h1>Pick projects to track</h1></header>
   <p class="muted">
-    These folders appear in your Claude Code history. ClaudeKit reads their project config alongside your
+    These folders appear in your Claude Code history. ClaudeConfigKit reads their project config alongside your
     global and Desktop config. You can change this later in Preferences.
   </p>
   {#if app.suggestions.length}

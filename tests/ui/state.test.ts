@@ -6,7 +6,7 @@ import { fakeDesktop } from "../support/fake-desktop";
 import { APP, homeFiles } from "../fixtures/home";
 
 const H = "/Users/exo";
-const DATA = `${H}/Library/Application Support/ClaudeKit`;
+const DATA = `${H}/Library/Application Support/ClaudeConfigKit`;
 const LOG = `${DATA}/history/log.jsonl`;
 const CJ = `${H}/.claude.json`;
 

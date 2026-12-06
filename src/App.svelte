@@ -57,7 +57,7 @@
           <Onboarding />
         {:else if app.phase === "no-access"}
           <section class="center">
-            <h1>ClaudeKit needs full access</h1>
+            <h1>ClaudeConfigKit needs full access</h1>
             <p>
               It reads and writes <code>~/.claude</code>, your project config and Claude Desktop config, and runs
               <code>claude</code> commands for plugin and MCP changes. Without full access it cannot show anything.

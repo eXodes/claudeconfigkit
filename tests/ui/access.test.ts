@@ -5,7 +5,7 @@ import { createMemoryHost } from "../support/memory-host";
 import { fakeDesktop, type FakeOpts } from "../support/fake-desktop";
 import { APP, homeFiles } from "../fixtures/home";
 
-const DATA = "/Users/exo/Library/Application Support/ClaudeKit";
+const DATA = "/Users/exo/Library/Application Support/ClaudeConfigKit";
 let a: App;
 const apps: App[] = [];
 const setup = (opts: FakeOpts) => {

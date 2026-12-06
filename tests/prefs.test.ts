@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "../src/lib/prefs";
 import { createMemoryHost } from "./support/memory-host";
 
-const A = "/Users/exo/Library/Application Support/ClaudeKit";
+const A = "/Users/exo/Library/Application Support/ClaudeConfigKit";
 const F = `${A}/prefs.json`;
 
 describe("prefs", () => {
