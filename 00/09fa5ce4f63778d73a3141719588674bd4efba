@@ -1,0 +1,102 @@
+src/components/Inspector.svelte
+  s_534caf2345e668::t_125a378a36c475 7,116
+tests/scan/projects.test.ts
+  s_534caf2345e668::t_72f35af53678a6 24-36,59-71,73
+  s_534caf2345e668::t_4bee200fae78e7 72,74
+tests/views/quickopen.test.ts
+  s_534caf2345e668::t_72f35af53678a6 12-16
+tsconfig.json
+  s_534caf2345e668::t_41a9fadecb4091 12
+src/lib/views/tree.ts
+  s_534caf2345e668::t_e14052531332be 33-36,38,41
+  s_534caf2345e668::t_c630c7fbae038a 2,5,21,27,37,45
+README.md
+  h_88d401a01dbd20 24
+  s_534caf2345e668::t_41a9fadecb4091 75-78
+  s_534caf2345e668::t_cdc2db9bce20d2 25-53
+src/lib/state.svelte.ts
+  s_534caf2345e668::t_c630c7fbae038a 11,14
+  s_534caf2345e668::t_83364bf6d4bd80 217,227-237,302,305
+src/lib/scan/projects.ts
+  s_534caf2345e668::t_1fb715b2fdc516 9-24,30-35,78-81
+docs/superpowers/specs/2026-12-06-project-meta-and-releases-design.md
+  s_534caf2345e668::t_cdc2db9bce20d2 1-57
+src/components/Tree.svelte
+  s_534caf2345e668::t_e14052531332be 4,8-15,18,34-35,98-103
+  s_534caf2345e668::t_7abdb05f603d50 104
+src/pages/Map.svelte
+  s_534caf2345e668::t_125a378a36c475 8,19-20,22,50
+src/lib/views/graph.ts
+  s_534caf2345e668::t_e14052531332be 9,23
+  s_534caf2345e668::t_125a378a36c475 2
+vite.config.ts
+  s_534caf2345e668::t_41a9fadecb4091 4,8
+package.json
+  s_534caf2345e668::t_41a9fadecb4091 4
+src/components/Sidebar.svelte
+  s_534caf2345e668::t_41a9fadecb4091 6,26
+src/pages/Effective.svelte
+  s_534caf2345e668::t_125a378a36c475 6,16-17,25,29
+CLAUDE.md
+  s_534caf2345e668::t_cdc2db9bce20d2 9
+src/pages/Home.svelte
+  s_534caf2345e668::t_e14052531332be 21
+src/components/ClaudeSettings.svelte
+  s_534caf2345e668::t_125a378a36c475 17,113,155
+  s_534caf2345e668::t_8a0c4793ad46e7 6
+tests/build.test.ts
+  s_534caf2345e668::t_41a9fadecb4091 32-34,36
+  s_534caf2345e668::t_ea747b3fe7cf47 35
+tests/prefs.test.ts
+  s_534caf2345e668::t_72f35af53678a6 36,54-61
+  s_534caf2345e668::t_79bbcad8fed56d 62-63
+src/lib/views/quickopen.ts
+  s_534caf2345e668::t_125a378a36c475 27-28
+src/lib/views/prefs.ts
+  s_534caf2345e668::t_125a378a36c475 3,15,17-19,27,32,42
+.github/workflows/release.yml
+  s_534caf2345e668::t_41a9fadecb4091 1-37
+src/components/QuickOpen.svelte
+  s_534caf2345e668::t_125a378a36c475 13
+src/lib/app.ts
+  s_534caf2345e668::t_41a9fadecb4091 2-3
+tests/views/tree.test.ts
+  s_534caf2345e668::t_72f35af53678a6 23-34
+src/lib/prefs.ts
+  s_534caf2345e668::t_1fb715b2fdc516 3,8,19,41-49,63-64,71-72
+src/components/AppPrefs.svelte
+  s_534caf2345e668::t_8a0c4793ad46e7 5,80-81,115-122,127,229-242
+docs/superpowers/specs/2026-12-04-artifact-deploy-design.md
+  s_534caf2345e668::t_cdc2db9bce20d2 3-4
+.gitignore
+  s_534caf2345e668::t_e504c89e6e9f4c 6-8
+.claude/skills/publish-artifact/SKILL.md
+  s_534caf2345e668::t_fdb066760c4563 3,8,10,12-15,17,19-21,27-33,36,39,51,55-62,65-68,70,74,76
+.release-please-manifest.json
+  s_534caf2345e668::t_5529b192b4970c 1
+LICENSE
+  s_534caf2345e668::t_106db7ccb5d0e1 1-19
+release-please-config.json
+  s_534caf2345e668::t_ee4505bd84e4e7 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0009fa5ce4f63778d73a3141719588674bd4efba",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_534caf2345e668": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1243a356-2334-47c6-ad6d-d4b09ba8e0ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
