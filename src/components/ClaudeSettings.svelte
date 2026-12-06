@@ -97,14 +97,13 @@
 </script>
 
 <section>
-  <h2>Claude settings</h2>
-  <label class="target">
-    Write to
-    <select bind:value={targetId} onchange={() => ((drafts = {}), (status = null))}>
+  <div class="field">
+    <label for="write-target">Write to</label>
+    <select id="write-target" bind:value={targetId} onchange={() => ((drafts = {}), (status = null))}>
       {#each options as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
     </select>
-    <code>{file.replace(app.host.home, "~")}</code>
-  </label>
+    <span class="help"><code>{file.replace(app.host.home, "~")}</code></span>
+  </div>
 
   <datalist id="model-aliases">{#each ALIASES as a}<option value={a}></option>{/each}</datalist>
   <datalist id="agent-models">{#each AGENT_MODELS as a}<option value={a}></option>{/each}</datalist>
@@ -112,57 +111,65 @@
   {#snippet row(f: Field)}
     {@const over = overriddenBy(app.items, target, f.key, app.prefs.projects, rows, app.prefs.projectMeta)}
     {@const value = shown(f)}
-    <span class="label" title={f.description}><code>{id(f)}</code></span>
-    <span class="control">
-      {#if f.type === "select" || f.type === "bool"}
-        <select value={value} onchange={(e) => (drafts[id(f)] = e.currentTarget.value)} aria-label={id(f)}>
-          <option value="">Not set</option>
-          {#if f.type === "select" && value && !f.options!.includes(value)}<option value={value}>{value}</option>{/if}
-          {#each f.type === "bool" ? ["on", "off"] : f.options! as o}<option value={o}>{f.type === "bool" ? (o === "on" ? "On" : "Off") : o}</option>{/each}
-        </select>
-      {:else}
-        <input value={value} oninput={(e) => (drafts[id(f)] = e.currentTarget.value)} list={id(f) === "model" ? "model-aliases" : f.suggest ? `opts-${id(f)}` : undefined} inputmode={f.type === "int" ? "numeric" : f.type === "number" ? "decimal" : undefined} placeholder="Not set" aria-label={id(f)} />
-        {#if f.suggest}<datalist id="opts-{id(f)}">{#each f.suggest as o}<option value={o}></option>{/each}</datalist>{/if}
+    {@const ignored = id(f) === "permissions.defaultMode" && target.layer !== "global" && (value === "auto" || value === "bypassPermissions")}
+    <div class="field">
+      <label for="s-{id(f)}" title={f.description}><code>{id(f)}</code></label>
+      <div class="inline">
+        {#if f.type === "select" || f.type === "bool"}
+          <select id="s-{id(f)}" value={value} onchange={(e) => (drafts[id(f)] = e.currentTarget.value)}>
+            <option value="">Not set</option>
+            {#if f.type === "select" && value && !f.options!.includes(value)}<option value={value}>{value}</option>{/if}
+            {#each f.type === "bool" ? ["on", "off"] : f.options! as o}<option value={o}>{f.type === "bool" ? (o === "on" ? "On" : "Off") : o}</option>{/each}
+          </select>
+        {:else}
+          <input id="s-{id(f)}" value={value} oninput={(e) => (drafts[id(f)] = e.currentTarget.value)} list={id(f) === "model" ? "model-aliases" : f.suggest ? `opts-${id(f)}` : undefined} inputmode={f.type === "int" ? "numeric" : f.type === "number" ? "decimal" : undefined} placeholder="Not set" />
+          {#if f.suggest}<datalist id="opts-{id(f)}">{#each f.suggest as o}<option value={o}></option>{/each}</datalist>{/if}
+        {/if}
+        <button onclick={() => save(f)} disabled={busy || drafts[id(f)] === undefined || drafts[id(f)] === show(current(f))}>Save</button>
+      </div>
+      {#if over.length || ignored || f.description}
+        <span class="help notes">
+          {#if over.length}<span class="badge warn">Overridden by {over.join(", ")}</span>{/if}
+          {#if ignored}
+            <span class="badge warn">Ignored from project files</span>
+          {/if}
+          {#if !over.length && f.description}<span>{f.description}</span>{/if}
+        </span>
       {/if}
-      <button onclick={() => save(f)} disabled={busy || drafts[id(f)] === undefined || drafts[id(f)] === show(current(f))}>Save</button>
-    </span>
-    <span class="note">
-      {#if over.length}<span class="badge warn">Overridden by {over.join(", ")}</span>{/if}
-      {#if id(f) === "permissions.defaultMode" && target.layer !== "global" && (value === "auto" || value === "bypassPermissions")}
-        <span class="badge warn">Ignored from project files</span>
-      {/if}
-      {#if !over.length && f.description}<span class="desc">{f.description}</span>{/if}
-    </span>
+    </div>
   {/snippet}
 
-  <div class="grid">
+  <div class="fields">
     {#each common as f (id(f))}{@render row(f)}{/each}
   </div>
 
   <details>
     <summary>All settings <span class="muted">{rest.length}</span></summary>
     <input class="filter" type="search" bind:value={filter} placeholder="Filter settings" aria-label="Filter settings" />
-    <div class="grid">
+    <div class="fields">
       {#each shownRest as f (id(f))}{@render row(f)}{/each}
     </div>
     <p class="muted">Lists, objects, hooks and env are edited from Home.</p>
   </details>
 
-  <h3>Agent models</h3>
-  {#if agents.length}
-    <div class="grid">
-      {#each agents as a (a.id)}
-        <span class="label" title={a.file}>{a.name} <small>{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></span>
-        <span class="control">
-          <input value={agentDrafts[a.file] ?? agentModel(a.value)} oninput={(e) => (agentDrafts[a.file] = e.currentTarget.value)} list="agent-models" placeholder="Not set" aria-label="Model for {a.name}" />
-          <button onclick={() => saveAgent(a.file, a.name)} disabled={busy || agentDrafts[a.file] === undefined || agentDrafts[a.file] === agentModel(a.value)}>Save</button>
-        </span>
-        <span class="note"></span>
-      {/each}
-    </div>
-  {:else}
-    <p class="muted">No editable agents.</p>
-  {/if}
+  <fieldset>
+    <legend>Agent models</legend>
+    {#if agents.length}
+      <div class="fields">
+        {#each agents as a, i (a.id)}
+          <div class="field">
+            <label for="agent-{i}" title={a.file}>{a.name} <small>{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></label>
+            <div class="inline">
+              <input id="agent-{i}" value={agentDrafts[a.file] ?? agentModel(a.value)} oninput={(e) => (agentDrafts[a.file] = e.currentTarget.value)} list="agent-models" placeholder="Not set" />
+              <button onclick={() => saveAgent(a.file, a.name)} disabled={busy || agentDrafts[a.file] === undefined || agentDrafts[a.file] === agentModel(a.value)}>Save</button>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <p class="help">No editable agents.</p>
+    {/if}
+  </fieldset>
 
   {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
 </section>
@@ -170,58 +177,44 @@
 <style>
   section {
     display: grid;
-    gap: var(--s2);
-  }
-  h2 {
-    font-size: var(--t-lg);
-    font-weight: 600;
-    margin: 0;
-  }
-  h3 {
-    font-size: var(--t-md);
-    font-weight: 600;
-    margin: var(--s2) 0 0;
+    gap: var(--s4);
   }
   p {
     margin: 0;
   }
-  .target {
-    display: flex;
-    gap: var(--s2);
-    align-items: baseline;
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  legend {
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: var(--s2);
   }
   code,
   small {
     color: var(--text-2);
     font-size: var(--t-sm);
   }
-  .grid {
-    display: grid;
-    grid-template-columns: 11rem auto 1fr;
-    gap: var(--s2) var(--s3);
-    align-items: center;
-  }
-  .control {
-    display: flex;
-    gap: var(--s2);
-  }
-  .control input,
-  .control select {
-    width: 14rem;
-    box-sizing: border-box;
-  }
-  .note {
-    font-size: var(--t-sm);
-    display: flex;
-    gap: var(--s2);
-    align-items: center;
-  }
-  .desc {
-    color: var(--text-2);
-  }
-  .label code {
+  label code {
     color: var(--text);
     word-break: break-all;
+  }
+  .inline {
+    display: flex;
+    gap: var(--s2);
+  }
+  .field .inline :is(input, select) {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    align-items: center;
   }
   summary {
     cursor: default;
@@ -229,7 +222,9 @@
     margin: var(--s2) 0;
   }
   .filter {
-    width: 20rem;
+    width: 100%;
+    max-width: 36rem;
+    box-sizing: border-box;
     margin-bottom: var(--s2);
   }
 </style>

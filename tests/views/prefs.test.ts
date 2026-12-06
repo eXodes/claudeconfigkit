@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { effective } from "../../src/lib/views/effective";
-import { layerFile, overriddenBy, reorder, setFrontmatterKey, targets } from "../../src/lib/views/prefs";
+import { layerFile, overriddenBy, PREF_TABS, prefProblems, prefTab, reorder, setFrontmatterKey, targets } from "../../src/lib/views/prefs";
 import { parseFrontmatter } from "../../src/lib/scan/frontmatter";
 import type { Item } from "../../src/lib/scan/model";
 
@@ -65,6 +65,21 @@ describe("setFrontmatterKey", () => {
   });
 });
 
+describe("prefTab", () => {
+  it("lists the tab ids in display order", () => {
+    expect(PREF_TABS.map((t) => t.id)).toEqual(["claude", "projects", "app"]);
+  });
+  it("returns the tab named by the param", () => {
+    expect(prefTab("projects")).toBe("projects");
+    expect(prefTab("app")).toBe("app");
+  });
+  it("falls back to the first tab for a missing or unknown param", () => {
+    expect(prefTab(undefined)).toBe("claude");
+    expect(prefTab("")).toBe("claude");
+    expect(prefTab("nope")).toBe("claude");
+  });
+});
+
 describe("reorder", () => {
   it("moves an entry down or up", () => {
     expect(reorder(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
@@ -78,5 +93,31 @@ describe("reorder", () => {
     const l = ["a", "b", "c"];
     reorder(l, 0, 2);
     expect(l).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("prefProblems", () => {
+  const ok = { drift: "5", age: "", entries: "", model: "", patterns: "" };
+  const DRIFT = "Check for changes every 2 seconds or more";
+  const AGE = "Use a whole number of days";
+  const ENTRIES = "Use a whole number of entries";
+  it("is empty for valid input, including blank retention", () => {
+    expect(prefProblems(ok)).toEqual({});
+    expect(prefProblems({ ...ok, age: "30", entries: "100", patterns: "foo\n\nbar.*" })).toEqual({});
+  });
+  it("flags drift under 2 or non-numeric", () => {
+    expect(prefProblems({ ...ok, drift: "1" })).toEqual({ drift: DRIFT });
+    expect(prefProblems({ ...ok, drift: "abc" })).toEqual({ drift: DRIFT });
+  });
+  it("flags non-integer retention", () => {
+    expect(prefProblems({ ...ok, age: "1.5" })).toEqual({ age: AGE });
+    expect(prefProblems({ ...ok, entries: "x" })).toEqual({ entries: ENTRIES });
+    expect(prefProblems({ ...ok, age: "0", entries: "2.5" })).toEqual({ age: AGE, entries: ENTRIES });
+  });
+  it("flags quotes in model names", () => {
+    expect(prefProblems({ ...ok, model: 'a"b' })).toEqual({ model: "Model names cannot contain quotes" });
+  });
+  it("flags the first invalid pattern", () => {
+    expect(prefProblems({ ...ok, patterns: "ok\n(\n[" })).toEqual({ patterns: "Not a valid pattern: (" });
   });
 });

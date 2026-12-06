@@ -52,6 +52,38 @@ export function reorder(list: string[], from: number, to: number): string[] {
   return out;
 }
 
+// Empty is valid (undefined), a positive whole number parses, anything else is NaN.
+export const posInt = (s: string) => (s.trim() ? (/^\d+$/.test(s.trim()) && Number(s) > 0 ? Number(s) : NaN) : undefined);
+
+export type PrefField = "drift" | "age" | "entries" | "model" | "patterns";
+
+export function prefProblems(d: { drift: string; age: string; entries: string; model: string; patterns: string }): Partial<Record<PrefField, string>> {
+  const out: Partial<Record<PrefField, string>> = {};
+  const secs = Number(d.drift);
+  if (!Number.isFinite(secs) || secs < 2) out.drift = "Check for changes every 2 seconds or more";
+  if (Number.isNaN(posInt(d.age))) out.age = "Use a whole number of days";
+  if (Number.isNaN(posInt(d.entries))) out.entries = "Use a whole number of entries";
+  if (/["\n]/.test(d.model.trim())) out.model = "Model names cannot contain quotes";
+  for (const p of d.patterns.split("\n").filter((x) => x.trim()))
+    try {
+      new RegExp(p.trim(), "i");
+    } catch {
+      out.patterns = `Not a valid pattern: ${p.trim()}`;
+      break;
+    }
+  return out;
+}
+
+export type PrefTab = { id: "claude" | "projects" | "app"; label: string };
+
+export const PREF_TABS: readonly PrefTab[] = [
+  { id: "claude", label: "Claude Code" },
+  { id: "projects", label: "Projects" },
+  { id: "app", label: "App" },
+];
+
+export const prefTab = (param?: string): PrefTab["id"] => PREF_TABS.find((t) => t.id === param)?.id ?? "claude";
+
 const plain = /^[A-Za-z0-9][\w.\-\/\[\]]*$/;
 
 export function setFrontmatterKey(text: string, key: string, value: string | undefined): string {

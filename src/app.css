@@ -147,6 +147,14 @@ select {
   background: var(--panel);
   color: var(--text);
 }
+:where(input:not([type="checkbox"], [type="radio"]), textarea, select):disabled {
+  opacity: 0.5;
+}
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--err);
+}
 
 b,
 strong {
@@ -246,6 +254,65 @@ pre {
 }
 .link-btn:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: 36rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.field :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  width: 100%;
+  box-sizing: border-box;
+}
+.help {
+  font-size: var(--t-sm);
+  color: var(--text-2);
+}
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--s2);
+}
+.check .help {
+  grid-column: 2;
+}
+.form-foot {
+  display: flex;
+  gap: var(--s2);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--s4);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--s4);
+}
+.tabs [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s2) 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--text-2);
+}
+.tabs [role="tab"]:hover:not([aria-selected="true"]) {
+  color: var(--text);
+}
+.tabs [role="tab"][aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 .dot {
