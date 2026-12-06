@@ -1,0 +1,44 @@
+tests/platform/paths.test.ts
+  s_63973009b15ec9::t_eebb6364ba9d34 10
+tests/actions.test.ts
+  s_63973009b15ec9::t_b3ff583e36061b 398-411
+src/lib/scan/tracked.ts
+  s_63973009b15ec9::t_67c948baafbe50 35,38-39
+tests/scan/tracked.test.ts
+  s_63973009b15ec9::t_4f07cd7d1af3e1 37-41
+tests/scan/model.test.ts
+  s_63973009b15ec9::t_8e4140a5a8df41 197-213,215-268,270-323
+  s_63973009b15ec9::t_d59fbd317e60ee 69-70
+  s_63973009b15ec9::t_ae0015b446977c 214
+  s_63973009b15ec9::t_7af6964055d6d5 76-80
+  s_63973009b15ec9::t_d1ba6e02b9cc72 269
+src/lib/scan/mcp-state.ts
+  s_63973009b15ec9::t_b35d8e786878b7 9
+  s_63973009b15ec9::t_4c272c5fa90d7b 38-40,46-47
+  s_63973009b15ec9::t_0f2608f0569752 3,10-12
+  s_63973009b15ec9::t_ef117ffb746f1f 41
+  s_63973009b15ec9::t_a0f8ae9fa6211b 21-25
+src/lib/scan/model.ts
+  s_63973009b15ec9::t_16e7244d5270ff 243,248,251-258
+  s_63973009b15ec9::t_438bda2f25d0d2 82-83
+  s_63973009b15ec9::t_c44a0d7529202a 116-182,184-185,187
+  s_63973009b15ec9::t_744259e15a48aa 53-65
+src/lib/platform/paths.ts
+  s_63973009b15ec9::t_79e0f9d26fe5aa 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cbfd00036ce32379c23d8bf625b78a36718c2db5",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
