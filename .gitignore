@@ -3,6 +3,9 @@
 !/docs/
 !/schema/
 !/README.md
+!/LICENSE
+!/release-please-config.json
+!/.release-please-manifest.json
 !/CLAUDE.md
 !/scripts/
 !/.github/

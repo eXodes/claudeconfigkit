@@ -21,6 +21,36 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 
 macOS only for now. Windows is planned.
 
+## Publish your own clone
+
+ClaudeConfigKit ships as one file, `dist/index.html`, that you publish as a Claude artifact in your own account. Nothing in this repo points at someone else's artifact.
+
+1. Clone or fork the repo and run `npm ci`.
+2. In Claude Code, from the repo, paste:
+
+   ```text
+   /publish-artifact live
+   ```
+
+   No skill available? Paste this instead:
+
+   ```text
+   Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an artifact titled "ClaudeConfigKit" in my account. If I already have one with that title, update it instead of creating a new one.
+   ```
+
+3. Open the link it prints, choose **Install as app**, and allow full access.
+4. To update later, pull and run the same prompt. It finds your artifact by title and republishes it.
+
+To target a specific artifact, or one with a different title, pass its id or link:
+
+```text
+/publish-artifact live https://claude.ai/artifact/<id>
+```
+
+Use `preview` instead of `live` to publish to a separate "Preview ClaudeConfigKit" artifact for testing a branch.
+
+**Automate it (optional).** Releases are cut by release-please from Conventional Commit messages: merge the "release" PR it opens and a `vX.Y.Z` GitHub Release is created with `index.html` attached. In Claude Code, create scheduled tasks with a GitHub trigger (PRs into `main` for preview, a published release for live) whose prompt is `/publish-artifact preview` or `/publish-artifact live`. In the repo settings, allow Actions to create pull requests (Settings, Actions, General).
+
 ## What it reads and writes
 
 | Path | Read | Write |
@@ -41,6 +71,10 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 - **History and undo.** Every change, by you, Claude or another tool, is recorded with before and after content, so any change can be undone or restored.
 - **Redaction before Claude.** Keys, tokens, env values and headers are replaced with a placeholder before anything is sent to Claude, and a proposal cannot set or reveal a secret.
 - **No remote code.** The app is a single self-contained HTML file with no external scripts, styles or images.
+
+## License
+
+[MIT](LICENSE)
 
 ## Development
 

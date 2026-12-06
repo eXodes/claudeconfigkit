@@ -10,7 +10,7 @@
   let list: HTMLUListElement;
   let query = $state("");
   let sel = $state(0);
-  const results = $derived(quickResults(app.items, query));
+  const results = $derived(quickResults(app.items, query, 30, Object.keys(app.prefs.projectMeta).filter((p) => app.prefs.projectMeta[p].hidden)));
   const cur = $derived(Math.max(0, Math.min(sel, results.length - 1)));
 
   const mac = navigator.platform.startsWith("Mac");

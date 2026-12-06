@@ -5,20 +5,21 @@
   import { layout } from "../lib/views/layout";
   import { representative } from "../lib/views/nodeItem";
   import { truncate } from "../lib/views/format";
+  import { projectName } from "../lib/scan/projects";
 
   const ROWS = 4;
   const ROW_H = 120;
   const MIN_W = 320;
-  const base = (p: string) => p.slice(p.lastIndexOf("/") + 1) || p;
 
   // "" = all projects
   let choice = $state("");
   let width = $state(800);
   let box: HTMLDivElement;
 
-  const project = $derived(app.prefs.projects.includes(choice) ? choice : "");
+  const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
+  const project = $derived(shown.includes(choice) ? choice : "");
   const filter = $derived(project ? { project } : {});
-  const g = $derived(graph(app.items, filter));
+  const g = $derived(graph(app.items.filter((i) => !i.project || shown.includes(i.project)), filter, (p) => projectName(app.prefs.projectMeta, p)));
   const pos = $derived(layout(g, width));
   const edgeKinds = $derived(new Set(g.edges.map((e) => e.kind)));
 
@@ -46,7 +47,7 @@
       Project
       <select value={project} onchange={(e) => (choice = e.currentTarget.value)}>
         <option value="">All projects</option>
-        {#each app.prefs.projects as p}<option value={p}>{base(p)}</option>{/each}
+        {#each shown as p}<option value={p}>{projectName(app.prefs.projectMeta, p)}</option>{/each}
       </select>
     </label>
   </header>
