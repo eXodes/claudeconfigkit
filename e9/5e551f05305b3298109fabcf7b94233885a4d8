@@ -1,0 +1,19 @@
+src/components/ClaudeSettings.svelte
+  s_185397d63d4f4c::t_b5b28425a1feb5 100-102,105-106,114-136,138,141,148,154-171,179,181,184-185,187,189-192,199-201,203,207-210,212,214,224-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e95e551f05305b3298109fabcf7b94233885a4d8",
+  "prompts": {},
+  "sessions": {
+    "s_185397d63d4f4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a97832b-0fa2-4854-a6c4-3623ed5a9960",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
