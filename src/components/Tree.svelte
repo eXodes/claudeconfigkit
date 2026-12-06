@@ -17,14 +17,13 @@
   }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; selected?: string } = $props();
 
   const mac = navigator.platform.startsWith("Mac");
-  let root: HTMLElement;
   let expanded = $state(true);
 
-  // Native toggles drift from `expanded`, so set every details directly too.
-  function toggle() {
-    expanded = !expanded;
-    for (const d of root.querySelectorAll("details")) d.open = expanded;
-  }
+  // An attachment, not `open={expanded}`: that binding shares an effect with the label text,
+  // so every refresh of items would reset sections the user toggled by hand.
+  const follow = (d: HTMLDetailsElement) => {
+    d.open = expanded;
+  };
 
   const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
   const sections = $derived(treeSections(items, projects, missing, meta));
@@ -42,23 +41,23 @@
       .join(" · ");
 </script>
 
-<div class="tree" bind:this={root}>
+<div class="tree">
   <div class="head">
     <button type="button" class="search" onclick={openQuickOpen}>
       <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
-    <button type="button" class="toggle" onclick={toggle}>
+    <button type="button" class="toggle" onclick={() => (expanded = !expanded)}>
       <Icon name={expanded ? "collapse" : "expand"} size={12} />{expanded ? "Collapse all" : "Expand all"}
     </button>
   </div>
   {#each sections as s, x (s.key)}
     {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
-    <details open={expanded}>
+    <details {@attach follow}>
       <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
       {#if !s.groups.length}<p class="none">No config files</p>{/if}
       {#each s.groups as g (g.label)}
         {@const dup = dupes(g)}
-        <details open={expanded} class="group">
+        <details {@attach follow} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>
           <ul>
             {#each g.items as i (i.id)}
