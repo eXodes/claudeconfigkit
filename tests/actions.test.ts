@@ -395,6 +395,20 @@ describe("project MCP and connector toggles", () => {
     expect(availableActions({ ...state("u", "user", true), value: { origin: "user", enabled: true, locked: "x" } })).toEqual([]);
   });
 
+  it("managed MCP access rows offer no actions", () => {
+    expect(availableActions({ ...state("corp", "managed", true), value: { origin: "managed", enabled: true, locked: "Set by your organization" } })).toEqual([]);
+  });
+
+  it("plugin MCP access rows toggle through the connector route", async () => {
+    const name = "plugin:fmt:fmt-server";
+    expect(availableActions(state(name, "plugin", true))).toEqual(["disable"]);
+    expect(availableActions(state(name, "plugin", false))).toEqual(["enable"]);
+    const { host, ctx } = await open({ [CJ]: cj({ enabledMcpServers: [name] }) });
+    expect(await runAction(ctx, state(name, "plugin", true), "disable")).toMatchObject({ ok: true, entry: { source: "editor" } });
+    expect(json(host, CJ).projects[PRJ]).toEqual({ lastCost: 1, enabledMcpServers: [], disabledMcpServers: [name] });
+    expect(host.execs).toEqual([]);
+  });
+
   it("refuses to create a projects entry ~/.claude.json does not have", async () => {
     const text = JSON.stringify({ projects: { "/other": {} } });
     const { host, ctx } = await open({ [CJ]: text });

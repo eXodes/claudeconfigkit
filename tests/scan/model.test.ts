@@ -66,12 +66,18 @@ describe("buildModel", () => {
       ["local-stdio", { origin: "local", enabled: false }],
       ["shared", { origin: "project", enabled: false }],
       ["user-http", { origin: "user", enabled: false }],
+      ["plugin:fmt:fmt-server", { origin: "plugin", enabled: true }],
+      ["corp", { origin: "managed", enabled: true, locked: "Set by your organization" }],
       ["claude.ai Gmail", { origin: "connector", enabled: true }],
       ["claude.ai Drive", { origin: "connector", enabled: false }],
     ]);
     expect(st.find((i) => i.name === "shared")?.file).toBe(`${APP}/.mcp.json`);
     expect(st.find((i) => i.name === "user-http")).toMatchObject({ file: `${H}/.claude.json`, layer: "project-local", disabled: true, readonly: false });
-    expect(st.filter((i) => i.project === `${H}/work/empty`).map((i) => [i.name, i.value])).toEqual([["user-http", { origin: "user", enabled: true, locked: "Open this project in Claude Code once first" }]]);
+    expect(st.filter((i) => i.project === `${H}/work/empty`).map((i) => [i.name, i.value])).toEqual([
+      ["user-http", { origin: "user", enabled: true, locked: "Open this project in Claude Code once first" }],
+      ["plugin:fmt:fmt-server", { origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" }],
+      ["corp", { origin: "managed", enabled: true, locked: "Set by your organization" }],
+    ]);
     expect(st.some((i) => i.project === GONE)).toBe(false);
     expect(items.find((i) => i.name === "disabledMcpServers")?.readonly).toBe(true);
   });
@@ -160,7 +166,7 @@ describe("buildModel", () => {
     expect(items.find((x) => x.name === "reviewer")?.error).toBeUndefined();
   });
 
-  it("Review Focus 3: broken settings.json becomes an error item; others still present", async () => {
+  it("broken settings.json becomes an error item; others still present", async () => {
     const files = { ...homeFiles(), [`${H}/.claude/settings.json`]: '{ "model": ' };
     const { items } = await scan(files);
     const bad = items.find((i) => i.file === `${H}/.claude/settings.json`)!;
@@ -171,7 +177,7 @@ describe("buildModel", () => {
     expect(items.some((i) => i.layer === "project-shared" && i.name === "model")).toBe(true);
   });
 
-  it("Review Focus 5: a tracked project whose folder is gone is reported, not thrown", async () => {
+  it("a tracked project whose folder is gone is reported, not thrown", async () => {
     const { items, missingProjects } = await scan(homeFiles(), [APP, GONE]);
     expect(missingProjects).toEqual([GONE]);
     expect(items.some((i) => i.project === APP)).toBe(true);
@@ -185,6 +191,176 @@ describe("buildModel", () => {
     const r = await buildModel(host, [{ path: `${H}/.claude/settings.json`, layer: "global", mode: "json" }]);
     expect(r.items[0].error).toMatch(/^invalid-json/);
     expect(await buildModel(host, [])).toEqual({ items: [], missingProjects: [] });
+  });
+});
+
+describe("connectors and plugins", () => {
+  const CJ = `${H}/.claude.json`;
+  const IP = `${H}/.claude/plugins/cache/acme/fmt/1.0.0`;
+  const SY = `${H}/.claude/plugins/synced`;
+  const STRIPE = `${SY}/0b1c-id/7f2e-uuid`;
+  const LINEAR = `${SY}/0b1c-id/9a8d-uuid`;
+  const MARKET = `${SY}/5e6f-id/c3d4-uuid`;
+  const json = (v: unknown) => JSON.stringify(v);
+  const patch = (files: Record<string, string>, path: string, v: Record<string, unknown>) => {
+    files[path] = json({ ...JSON.parse(files[path]), ...v });
+    return files;
+  };
+  const connectors = () =>
+    patch(homeFiles(), CJ, {
+      claudeAiMcpEverConnected: ["claude.ai Gmail", "claude.ai Exa"],
+      mcpNeedsAuthNoticed: ["claude.ai Exa", "resend", "plugin:design:linear"],
+    });
+  const synced = (): Record<string, string> => ({
+    ...homeFiles(),
+    [`${STRIPE}/.claude-plugin/plugin.json`]: json({ name: "stripe" }),
+    [`${STRIPE}/.mcp.json`]: json({ mcpServers: { stripe: { type: "http", url: "https://mcp.stripe.example" } } }),
+    [`${STRIPE}/skills/pay/SKILL.md`]: "---\nname: pay\ndescription: Pay\n---\nbody\n",
+    [`${SY}/0b1c-id/7f2e-uuid.meta.json`]: json({ id: "7f2e-uuid" }),
+    [`${LINEAR}/.claude-plugin/plugin.json`]: json({ name: "linear" }),
+    [`${LINEAR}/.mcp.json`]: json({ mcpServers: { linear: { type: "http", url: "https://mcp.linear.example" } } }),
+    [`${MARKET}/.claude-plugin/marketplace.json`]: json({ name: "market", plugins: [] }),
+    [`${MARKET}/.claude-plugin/plugin.json`]: json({ name: "market" }),
+    [`${MARKET}/.mcp.json`]: json({ mcpServers: { "market-server": { command: "m" } } }),
+  });
+  const withDisabledStripe = () => {
+    const files = synced();
+    const s = JSON.parse(files[`${H}/.claude/settings.json`]);
+    s.enabledPlugins["stripe@synced"] = false;
+    files[`${H}/.claude/settings.json`] = json(s);
+    return files;
+  };
+
+  it("lists claude.ai connectors from the connected list", async () => {
+    const { items } = await scan(connectors());
+    const c = items.filter((i) => i.kind === "mcp" && i.file === CJ && i.name.startsWith("claude.ai "));
+    expect(c.map((i) => [i.name, i.detail])).toEqual([
+      ["claude.ai Gmail", "claude.ai connector"],
+      ["claude.ai Exa", "claude.ai connector · needs sign-in"],
+    ]);
+    expect(c.every((i) => i.layer === "global" && i.readonly && !i.project)).toBe(true);
+    expect(new Set(c.map((i) => i.id)).size).toBe(2);
+    expect(JSON.stringify(c.map((i) => i.value))).not.toMatch(/https?:/);
+    expect(items.some((i) => i.kind === "setting" && (i.name === "claudeAiMcpEverConnected" || i.name === "mcpNeedsAuthNoticed"))).toBe(false);
+    expect(items.some((i) => i.name === "resend" || i.name === "plugin:design:linear")).toBe(false);
+  });
+
+  it("a missing, unparseable or connector-free ~/.claude.json yields no connector items", async () => {
+    const none = (items: Item[]) => items.filter((i) => i.kind === "mcp" && i.name.startsWith("claude.ai "));
+    const { [CJ]: _gone, ...noCj } = connectors();
+    expect(none((await scan(noCj)).items)).toEqual([]);
+    expect(none((await scan({ ...homeFiles(), [CJ]: '{"claudeAiMcpEverConnected": ["claude.ai Gmail"], ' })).items)).toEqual([]);
+    expect(none((await scan(patch(homeFiles(), CJ, { claudeAiMcpEverConnected: "claude.ai Gmail" }))).items)).toEqual([]);
+    expect(none((await scan()).items)).toEqual([]);
+  });
+
+  it("every connector gets an MCP access row in each project", async () => {
+    const st = (await scan(connectors())).items.filter((i) => i.kind === "mcp-state" && i.project === APP);
+    const rows = Object.fromEntries(st.map((i) => [i.name, i.value]));
+    expect(rows["claude.ai Gmail"]).toEqual({ origin: "connector", enabled: true });
+    expect(rows["claude.ai Exa"]).toEqual({ origin: "connector", enabled: true });
+    expect(st.find((i) => i.name === "claude.ai Gmail")?.file).toBe(CJ);
+  });
+
+  it("reads inline mcpServers from plugin.json", async () => {
+    const pj = `${IP}/.claude-plugin/plugin.json`;
+    const inline = (await scan({ ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: { inline: { command: "x" } } }) })).items;
+    expect(inline.find((i) => i.kind === "mcp" && i.name === "inline")).toMatchObject({ layer: "plugin", file: pj, fromPlugin: "fmt@acme", readonly: true, keyPath: ["mcpServers", "inline"] });
+    expect(inline.find((i) => i.name === "fmt-server")).toBeDefined();
+
+    const byPath = (await scan({ ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: "./servers.json" }), [`${IP}/servers.json`]: json({ mcpServers: { fromfile: { command: "y" } } }) })).items;
+    expect(byPath.find((i) => i.kind === "mcp" && i.name === "fromfile")).toMatchObject({ file: `${IP}/servers.json`, fromPlugin: "fmt@acme", readonly: true });
+
+    for (const bad of ["../outside.json", "./a/../../outside.json", `${H}/.claude/plugins/cache/acme/fmt/outside.json`]) {
+      const files = { ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: bad }), [`${H}/.claude/plugins/cache/acme/fmt/outside.json`]: json({ mcpServers: { escaped: { command: "z" } } }) };
+      const host = createMemoryHost(files);
+      const touched: string[] = [];
+      const [stat, read] = [host.stat.bind(host), host.read.bind(host)];
+      host.stat = (p) => (touched.push(p), stat(p));
+      host.read = (p) => (touched.push(p), read(p));
+      const { items } = await buildModel(host, await listTracked(host, [APP], true));
+      expect(items.some((i) => i.name === "escaped")).toBe(false);
+      expect(touched.some((p) => p.endsWith("/outside.json"))).toBe(false);
+      expect(items.find((i) => i.name === "fmt-server")).toBeDefined();
+    }
+  });
+
+  it("lists a server once when plugin.json points at the plugin's own .mcp.json", async () => {
+    const pj = `${IP}/.claude-plugin/plugin.json`;
+    const { items } = await scan({ ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: "./.mcp.json" }) });
+    expect(items.filter((i) => i.kind === "mcp" && i.name === "fmt-server")).toHaveLength(1);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+  });
+
+  it("never returns two items with the same id", async () => {
+    const dup = { ...homeFiles(), [`${IP}/.claude-plugin/plugin.json`]: json({ name: "fmt", mcpServers: "./.mcp.json" }) };
+    const host = createMemoryHost(dup);
+    const tracked = await listTracked(host, [APP], true);
+    const { items } = await buildModel(host, [...tracked, ...tracked]);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+  });
+
+  it("does not read plugin files through a symlink that points outside the plugin root", async () => {
+    const pj = `${IP}/.claude-plugin/plugin.json`;
+    const out = `${H}/elsewhere`;
+    const files: Record<string, string> = { ...homeFiles(), [pj]: json({ name: "fmt", mcpServers: "./servers.json" }), [`${out}/servers.json`]: json({ mcpServers: { viaPath: { command: "a" } } }), [`${out}/mcp.json`]: json({ mcpServers: { viaMcp: { command: "b" } } }), [`${out}/SKILL.md`]: "---\nname: leaked\n---\nx" };
+    delete files[`${IP}/.mcp.json`];
+    const links = { [`${IP}/servers.json`]: `${out}/servers.json`, [`${IP}/.mcp.json`]: `${out}/mcp.json`, [`${IP}/skills/leak`]: `${out}` };
+    const host = createMemoryHost(files, links);
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    for (const n of ["viaPath", "viaMcp", "leaked"]) expect(items.some((i) => i.name === n)).toBe(false);
+  });
+
+  it("still reads a plugin file that is a symlink to another file inside the root", async () => {
+    const files: Record<string, string> = { ...homeFiles(), [`${IP}/real.json`]: json({ mcpServers: { inside: { command: "c" } } }) };
+    delete files[`${IP}/.mcp.json`];
+    const host = createMemoryHost(files, { [`${IP}/.mcp.json`]: `${IP}/real.json` });
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    expect(items.find((i) => i.name === "inside")).toMatchObject({ kind: "mcp", fromPlugin: "fmt@acme" });
+  });
+
+  it("an unparseable plugin.json yields a bad-json item and the scan continues", async () => {
+    const pj = `${IP}/.claude-plugin/plugin.json`;
+    const { items } = await scan({ ...synced(), [pj]: "{,", [`${LINEAR}/.claude-plugin/plugin.json`]: "{," });
+    for (const f of [pj, `${LINEAR}/.claude-plugin/plugin.json`])
+      expect(items.find((i) => i.file === f)).toMatchObject({ layer: "plugin", readonly: true, error: expect.stringMatching(/^invalid-json/) });
+    expect(items.find((i) => i.name === "fmt-server")).toBeDefined();
+    expect(items.find((i) => i.kind === "skill" && i.name === "lint")).toBeDefined();
+    expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")).toBeDefined();
+    expect(items.some((i) => i.kind === "mcp" && i.name === "linear")).toBe(false);
+    expect(items.some((i) => i.kind === "setting" && i.name === "model" && i.layer === "global")).toBe(true);
+  });
+
+  it("scans synced plugins", async () => {
+    const { items } = await scan(synced());
+    expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")).toMatchObject({ layer: "plugin", fromPlugin: "stripe@synced", readonly: true, file: `${STRIPE}/.mcp.json` });
+    expect(items.find((i) => i.kind === "skill" && i.name === "pay")?.fromPlugin).toBe("stripe@synced");
+    expect(items.find((i) => i.kind === "mcp" && i.name === "linear")?.fromPlugin).toBe("linear@synced");
+    expect(items.some((i) => i.fromPlugin === "market@synced" || i.name === "market-server")).toBe(false);
+  });
+
+  it("marks servers of disabled plugins as disabled", async () => {
+    const { items } = await scan(withDisabledStripe());
+    expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")?.disabled).toBe(true);
+    expect(items.find((i) => i.kind === "skill" && i.name === "pay")?.disabled).toBe(true);
+    expect(items.find((i) => i.kind === "mcp" && i.name === "linear")?.disabled).toBeUndefined();
+    expect(items.find((i) => i.kind === "mcp" && i.name === "fmt-server")?.disabled).toBeUndefined();
+  });
+
+  it("adds plugin and managed servers to MCP access", async () => {
+    const files = withDisabledStripe();
+    patch(files, CJ, { projects: { ...JSON.parse(files[CJ]).projects, [APP]: { disabledMcpServers: ["plugin:linear:linear"] } } });
+    files[`${H}/work/empty/README`] = "x";
+    const st = (await scan(files, [APP, `${H}/work/empty`])).items.filter((i) => i.kind === "mcp-state");
+    const rows = (p: string) => Object.fromEntries(st.filter((i) => i.project === p).map((i) => [i.name, i.value]));
+    const app = rows(APP);
+    expect(app["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true });
+    expect(app["plugin:linear:linear"]).toEqual({ origin: "plugin", enabled: false });
+    expect(app.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
+    expect(Object.keys(app).some((n) => n.includes("stripe"))).toBe(false);
+    const empty = rows(`${H}/work/empty`);
+    expect(empty["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" });
+    expect(empty.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
   });
 });
 

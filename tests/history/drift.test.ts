@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectDrift, ensureBaseline, snapshotUnit } from "../../src/lib/history/drift";
 import { HistoryStore } from "../../src/lib/history/store";
 import { sha256 } from "../../src/lib/history/hash";
-import type { Tracked } from "../../src/lib/scan/tracked";
+import { listTracked, type Tracked } from "../../src/lib/scan/tracked";
 import { createMemoryHost } from "../support/memory-host";
 
 const S = "/Users/exo/.claude/settings.json";
@@ -163,5 +163,16 @@ describe("scope", () => {
     const scope = { tracks: (p: string) => !p.startsWith("/work/p/") };
     expect(await detectDrift(host, store, [], { scope })).toBeNull();
     expect(await detectDrift(host, store, [])).toMatchObject({ files: [{ path: P, after: null }] });
+  });
+
+  it("ignores Claude Code rewriting the claude.ai connector lists", async () => {
+    const { host, store } = await setup({ [CJ]: JSON.stringify({ theme: "dark", claudeAiMcpEverConnected: ["claude.ai Gmail"] }) });
+    const write = (v: Record<string, unknown>) => host.files.set(CJ, JSON.stringify({ theme: "dark", ...v }));
+    const tracked = await listTracked(host, [], false);
+    await ensureBaseline(host, store, tracked);
+    write({ claudeAiMcpEverConnected: ["claude.ai Gmail", "claude.ai Exa"], mcpNeedsAuthNoticed: ["claude.ai Exa"] });
+    expect(await detectDrift(host, store, tracked)).toBeNull();
+    write({ theme: "light", claudeAiMcpEverConnected: ["claude.ai Gmail", "claude.ai Exa"], mcpNeedsAuthNoticed: ["claude.ai Exa"] });
+    expect((await detectDrift(host, store, tracked))?.files.map((f) => f.keyPath)).toEqual([["theme"]]);
   });
 });

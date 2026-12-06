@@ -1,5 +1,6 @@
 <script module lang="ts">
-  import type { Proposal } from "../lib/claude/tools";
+  import type { ProposalEntry } from "../lib/claude/apply";
+  import type { ToolEvent } from "../lib/views/segments";
 
   type Turn = {
     id: number;
@@ -9,8 +10,9 @@
     error?: string;
     model?: string;
     truncated?: boolean;
-    proposals: Proposal[];
+    proposals: ProposalEntry[];
     rejected: string[];
+    events: ToolEvent[];
   };
 
   // Kept at module level so the conversation, Stop and a refusal survive a trip to another page.
@@ -24,15 +26,19 @@
   import { app } from "../lib/state.svelte";
   import { href, route } from "../lib/router.svelte";
   import { getSample, type Sample, type SampleError, type SampleMessage } from "../lib/platform/claude";
-  import { makeTools, sampleOptions } from "../lib/claude/tools";
+  import { makeTools, proposalNote, sampleOptions } from "../lib/claude/tools";
+  import { applyEntry, type Writer } from "../lib/claude/apply";
   import ProposalCard from "../components/ProposalCard.svelte";
+  import ProposalGroup from "../components/ProposalGroup.svelte";
   import Markdown from "../components/Markdown.svelte";
+  import { segments, toolLabel } from "../lib/views/segments";
 
   const INSTRUCTIONS = `You are the assistant inside ClaudeConfigKit, a Mac app for viewing and editing Claude Code and Claude Desktop configuration.
 Use the tools to look at the user's config: list_items, read_item and list_findings. Secrets are replaced by ‹redacted›. Never ask for them.
 To suggest an edit, call propose_change. The user sees each proposal as a diff card and decides whether to apply it. You cannot write files yourself. Keep ‹redacted› exactly where it appears so the real value is kept.
 Plugins, skills, MCP servers and extensions cannot be edited here. For those, tell the user which action to use on the item (add, remove, enable, disable).
-Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - or 1. lists, and \`\`\` fenced blocks. Refer to items by name and file.`;
+A line starting [Proposals: ...] on an earlier answer records what the user did with your proposals. Do not propose a discarded change again unless the user asks. Never write a [Proposals: ...] line yourself; only the app adds it.
+Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, headings, horizontal rules, - or 1. lists (nested too), tables, > blockquotes, and \`\`\` fenced blocks. Refer to items by name and file.`;
 
   let sample = $state<Sample | null | undefined>(undefined);
   getSample().then((s) => (sample = s));
@@ -43,32 +49,48 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
 
   function messages(prompt: string): SampleMessage[] {
     const out: SampleMessage[] = [];
-    for (const t of turns.slice(0, -1))
-      if (t.text) out.push({ role: "user", content: t.prompt }, { role: "assistant", content: t.text });
+    for (const t of turns.slice(0, -1)) {
+      if (!t.text) continue;
+      const note = proposalNote(t.proposals, app.host?.home, app.prefs.redactPatterns);
+      out.push({ role: "user", content: t.prompt }, { role: "assistant", content: note ? `${t.text}\n\n${note}` : t.text });
+    }
     const scope = scoped ? `\n\nThe user opened this from the item "${scoped.name}" (${scoped.kind}, id ${scoped.id}, file ${scoped.file}). Start there.` : "";
     out.push({ role: "user", content: `${INSTRUCTIONS}${scope}\n\nUser request:\n${prompt}` });
     return out;
   }
 
+  // Entries live in $state, so plain copies go to the writer.
+  const writer: Writer = {
+    writeKey: (file, keyPath, value, base, source, prompt) => app.writeKey(file, keyPath, $state.snapshot(value), $state.snapshot(base), source, prompt),
+    writeFile: (path, text, baseHash, source, prompt) => app.writeFile(path, text, baseHash, source, prompt),
+  };
+
   async function send() {
     const prompt = input.trim();
     if (!prompt || running || !sample || blocked) return;
     input = "";
-    turns.push({ id: nextId++, prompt, text: "", status: "running", proposals: [], rejected: [] });
+    turns.push({ id: nextId++, prompt, text: "", status: "running", proposals: [], rejected: [], events: [] });
     const t = turns[turns.length - 1];
     const ctl = (controller = new AbortController());
-    const tools = makeTools(() => ({ items: app.items, findings: app.findings, read: (p) => app.host.read(p) }), (p) => t.proposals.push(p), app.prefs.redactPatterns).map((tool) =>
-      tool.name !== "propose_change"
-        ? tool
-        : {
-            ...tool,
-            async execute(i: unknown) {
-              const r = (await tool.execute(i)) as { ok: boolean; error?: string };
-              if (!r.ok && r.error) t.rejected.push(r.error);
-              return r;
-            },
-          },
-    );
+    const tools = makeTools(() => ({ items: app.items, findings: app.findings, read: (p) => app.host.read(p) }), (p) => t.proposals.push({ p, status: "open", include: true }), app.prefs.redactPatterns).map((tool) => ({
+      ...tool,
+      async execute(i: unknown) {
+        const at = t.text.length;
+        const id = (i as { item_id?: unknown } | null)?.item_id;
+        const label = toolLabel(tool.name, i, typeof id === "string" ? app.items.find((x) => x.id === id)?.name : undefined);
+        // Reserve the chip's place at call start so parallel calls keep call order.
+        const k = t.events.push({ name: tool.name, label, ok: true, at }) - 1;
+        try {
+          const r = (await tool.execute(i)) as { ok?: boolean; error?: string };
+          if (tool.name === "propose_change" && !r?.ok && r?.error) t.rejected.push(r.error);
+          t.events[k].ok = r?.ok !== false;
+          return r;
+        } catch (e) {
+          t.events[k].ok = false;
+          throw e;
+        }
+      },
+    }));
     try {
       const r = await sample(messages(prompt), { ...sampleOptions(app.prefs.claude), tools, signal: ctl.signal, cache: false, onText: (u) => (t.text = u.text) });
       Object.assign(t, { text: r.text, truncated: r.truncated, model: r.modelApplied, status: "done" });
@@ -113,11 +135,19 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
 
     <div class="log">
       {#each turns as t (t.id)}
-        <div class="you">{t.prompt}</div>
+        <div class="you"><Markdown text={t.prompt} /></div>
         <div class="answer">
-          {#if t.text}<Markdown text={t.text} />{:else if t.status === "running"}<p class="muted">Thinking…</p>{/if}
+          {#each segments(t.text, t.events) as s}
+            {#if s.t === "text"}<Markdown text={s.v} />{:else}<span class="chip" class:bad={!s.e.ok}>{s.e.label}</span>{/if}
+          {:else}
+            {#if t.status === "running"}<p class="muted">Thinking…</p>{/if}
+          {/each}
           {#each t.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
-          {#each t.proposals as p}<ProposalCard proposal={p} prompt={t.prompt} />{/each}
+          {#if t.proposals.length > 1}
+            <ProposalGroup entries={t.proposals} prompt={t.prompt} {writer} />
+          {:else}
+            {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
+          {/if}
           {#if t.status === "stopped"}<p class="muted">Stopped.</p>{/if}
           {#if t.truncated}<p class="muted">The answer was cut short.</p>{/if}
           {#if t.error}<p class="callout err">{t.error}</p>{/if}
@@ -146,7 +176,6 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    max-width: 52rem;
   }
   .page-head {
     margin-bottom: 0;
@@ -172,11 +201,22 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
     padding: var(--s2) var(--s3);
     border-radius: var(--r-md);
     background: var(--sel);
-    white-space: pre-wrap;
   }
   .answer {
     display: grid;
     gap: var(--s2);
+  }
+  .chip {
+    justify-self: start;
+    padding: 0 var(--s2);
+    border-radius: var(--r-sm);
+    background: var(--sel);
+    color: var(--text-2);
+    font-size: var(--t-sm);
+  }
+  .chip.bad {
+    color: var(--warn);
+    background: var(--warn-bg);
   }
   .compose {
     display: flex;

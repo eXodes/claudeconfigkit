@@ -34,6 +34,13 @@ describe("listTracked", () => {
     expect(t.some((x) => x.layer === "desktop")).toBe(false);
   });
 
+  it("never tracks the claude.ai connector lists as history units", () => {
+    const units = [...claudeJsonKeyPaths([APP]), ...(trackedScope(H, [APP], true).keyedUnits(`${H}/.claude.json`) ?? [])].map((k) => k.join("."));
+    expect(units).toContain("theme");
+    expect(units).not.toContain("claudeAiMcpEverConnected");
+    expect(units).not.toContain("mcpNeedsAuthNoticed");
+  });
+
   it("gives ~/.claude.json read-whitelist key paths only", async () => {
     const t = (await run()).find((x) => x.path === `${H}/.claude.json`)!;
     const flat = t.keyPaths!.map((k) => k.join("."));
