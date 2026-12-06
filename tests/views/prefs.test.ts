@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { effective } from "../../src/lib/views/effective";
-import { layerFile, overriddenBy, reorder, setFrontmatterKey, targets } from "../../src/lib/views/prefs";
+import { layerFile, overriddenBy, PREF_TABS, prefTab, reorder, setFrontmatterKey, targets } from "../../src/lib/views/prefs";
 import { parseFrontmatter } from "../../src/lib/scan/frontmatter";
 import type { Item } from "../../src/lib/scan/model";
 
@@ -62,6 +62,21 @@ describe("setFrontmatterKey", () => {
     const fm = parseFrontmatter(out);
     expect(fm.ok && fm.data.model).toBe("my model: x");
     expect(setFrontmatterKey(T, "model", "sonnet[1m]")).toContain("model: sonnet[1m]\n");
+  });
+});
+
+describe("prefTab", () => {
+  it("lists the tab ids in display order", () => {
+    expect(PREF_TABS.map((t) => t.id)).toEqual(["claude", "projects", "app"]);
+  });
+  it("returns the tab named by the param", () => {
+    expect(prefTab("projects")).toBe("projects");
+    expect(prefTab("app")).toBe("app");
+  });
+  it("falls back to the first tab for a missing or unknown param", () => {
+    expect(prefTab(undefined)).toBe("claude");
+    expect(prefTab("")).toBe("claude");
+    expect(prefTab("nope")).toBe("claude");
   });
 });
 

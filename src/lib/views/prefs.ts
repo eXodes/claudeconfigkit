@@ -52,6 +52,16 @@ export function reorder(list: string[], from: number, to: number): string[] {
   return out;
 }
 
+export type PrefTab = { id: "claude" | "projects" | "app"; label: string };
+
+export const PREF_TABS: readonly PrefTab[] = [
+  { id: "claude", label: "Claude Code" },
+  { id: "projects", label: "Projects" },
+  { id: "app", label: "App" },
+];
+
+export const prefTab = (param?: string): PrefTab["id"] => PREF_TABS.find((t) => t.id === param)?.id ?? "claude";
+
 const plain = /^[A-Za-z0-9][\w.\-\/\[\]]*$/;
 
 export function setFrontmatterKey(text: string, key: string, value: string | undefined): string {
