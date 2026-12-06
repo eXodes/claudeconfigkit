@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = "home" | "map" | "table" | "clock" | "sparkle" | "gear" | "chevron" | "check" | "search" | "history";
+  export type IconName = "home" | "map" | "table" | "clock" | "sparkle" | "gear" | "chevron" | "check" | "search" | "history" | "collapse" | "expand";
 </script>
 
 <script lang="ts">
@@ -27,6 +27,10 @@
     <circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" />
   {:else if name === "history"}
     <path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2v2.5H5M8 5v3l2 1.5" />
+  {:else if name === "collapse"}
+    <path d="M3 8h10M5.5 2.5 8 5l2.5-2.5M5.5 13.5 8 11l2.5 2.5" />
+  {:else if name === "expand"}
+    <path d="M3 8h10M5.5 5.5 8 3l2.5 2.5M5.5 10.5 8 13l2.5-2.5" />
   {/if}
 </svg>
 

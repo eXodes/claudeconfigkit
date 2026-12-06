@@ -47,8 +47,8 @@
     <button type="button" class="search" onclick={openQuickOpen}>
       <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
-    <button type="button" class="toggle" class:open={expanded} onclick={toggle}>
-      <Icon name="chevron" size={12} />{expanded ? "Collapse all" : "Expand all"}
+    <button type="button" class="toggle" onclick={toggle}>
+      <Icon name={expanded ? "collapse" : "expand"} size={12} />{expanded ? "Collapse all" : "Expand all"}
     </button>
   </div>
   {#each sections as s, x (s.key)}
@@ -121,12 +121,6 @@
   }
   .toggle:hover {
     color: var(--text);
-  }
-  .toggle :global(svg) {
-    transition: transform 0.15s;
-  }
-  .toggle.open :global(svg) {
-    transform: rotate(90deg);
   }
   summary {
     cursor: default;
