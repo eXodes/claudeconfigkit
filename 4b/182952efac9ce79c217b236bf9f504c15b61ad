@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-06-ask-claude-and-connectors-design.md
+  s_63973009b15ec9::t_64e19314db27f7 1-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b182952efac9ce79c217b236bf9f504c15b61ad",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
