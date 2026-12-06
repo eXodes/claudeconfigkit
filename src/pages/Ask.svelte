@@ -1,5 +1,6 @@
 <script module lang="ts">
   import type { Proposal } from "../lib/claude/tools";
+  import type { ToolEvent } from "../lib/views/segments";
 
   type Turn = {
     id: number;
@@ -11,6 +12,7 @@
     truncated?: boolean;
     proposals: Proposal[];
     rejected: string[];
+    events: ToolEvent[];
   };
 
   // Kept at module level so the conversation, Stop and a refusal survive a trip to another page.
@@ -27,6 +29,7 @@
   import { makeTools, sampleOptions } from "../lib/claude/tools";
   import ProposalCard from "../components/ProposalCard.svelte";
   import Markdown from "../components/Markdown.svelte";
+  import { segments, toolLabel } from "../lib/views/segments";
 
   const INSTRUCTIONS = `You are the assistant inside ClaudeConfigKit, a Mac app for viewing and editing Claude Code and Claude Desktop configuration.
 Use the tools to look at the user's config: list_items, read_item and list_findings. Secrets are replaced by ‹redacted›. Never ask for them.
@@ -54,21 +57,25 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
     const prompt = input.trim();
     if (!prompt || running || !sample || blocked) return;
     input = "";
-    turns.push({ id: nextId++, prompt, text: "", status: "running", proposals: [], rejected: [] });
+    turns.push({ id: nextId++, prompt, text: "", status: "running", proposals: [], rejected: [], events: [] });
     const t = turns[turns.length - 1];
     const ctl = (controller = new AbortController());
-    const tools = makeTools(() => ({ items: app.items, findings: app.findings, read: (p) => app.host.read(p) }), (p) => t.proposals.push(p), app.prefs.redactPatterns).map((tool) =>
-      tool.name !== "propose_change"
-        ? tool
-        : {
-            ...tool,
-            async execute(i: unknown) {
-              const r = (await tool.execute(i)) as { ok: boolean; error?: string };
-              if (!r.ok && r.error) t.rejected.push(r.error);
-              return r;
-            },
-          },
-    );
+    const tools = makeTools(() => ({ items: app.items, findings: app.findings, read: (p) => app.host.read(p) }), (p) => t.proposals.push(p), app.prefs.redactPatterns).map((tool) => ({
+      ...tool,
+      async execute(i: unknown) {
+        const at = t.text.length;
+        const label = toolLabel(tool.name, i);
+        try {
+          const r = (await tool.execute(i)) as { ok?: boolean; error?: string };
+          if (tool.name === "propose_change" && !r.ok && r.error) t.rejected.push(r.error);
+          t.events.push({ name: tool.name, label, ok: r?.ok !== false, at });
+          return r;
+        } catch (e) {
+          t.events.push({ name: tool.name, label, ok: false, at });
+          throw e;
+        }
+      },
+    }));
     try {
       const r = await sample(messages(prompt), { ...sampleOptions(app.prefs.claude), tools, signal: ctl.signal, cache: false, onText: (u) => (t.text = u.text) });
       Object.assign(t, { text: r.text, truncated: r.truncated, model: r.modelApplied, status: "done" });
@@ -115,7 +122,11 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
       {#each turns as t (t.id)}
         <div class="you"><Markdown text={t.prompt} /></div>
         <div class="answer">
-          {#if t.text}<Markdown text={t.text} />{:else if t.status === "running"}<p class="muted">Thinking…</p>{/if}
+          {#each segments(t.text, t.events) as s}
+            {#if s.t === "text"}<Markdown text={s.v} />{:else}<span class="chip" class:bad={!s.e.ok}>{s.e.label}</span>{/if}
+          {:else}
+            {#if t.status === "running"}<p class="muted">Thinking…</p>{/if}
+          {/each}
           {#each t.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
           {#each t.proposals as p}<ProposalCard proposal={p} prompt={t.prompt} />{/each}
           {#if t.status === "stopped"}<p class="muted">Stopped.</p>{/if}
@@ -176,6 +187,18 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
   .answer {
     display: grid;
     gap: var(--s2);
+  }
+  .chip {
+    justify-self: start;
+    padding: 0 var(--s2);
+    border-radius: var(--r-sm);
+    background: var(--sel);
+    color: var(--text-2);
+    font-size: var(--t-sm);
+  }
+  .chip.bad {
+    color: var(--warn);
+    background: var(--warn-bg);
   }
   .compose {
     display: flex;
