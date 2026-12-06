@@ -25,7 +25,7 @@
     for (const d of root.querySelectorAll("details")) d.open = expanded;
   }
 
-  const dupes =(g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
+  const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
   const sections = $derived(treeSections(items, projects, missing, meta));
 
   const severity = $derived.by(() => {

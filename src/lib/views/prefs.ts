@@ -52,7 +52,7 @@ export function reorder(list: string[], from: number, to: number): string[] {
   return out;
 }
 
-const plain =/^[A-Za-z0-9][\w.\-\/\[\]]*$/;
+const plain = /^[A-Za-z0-9][\w.\-\/\[\]]*$/;
 
 export function setFrontmatterKey(text: string, key: string, value: string | undefined): string {
   const line = value === undefined ? null : `${key}: ${plain.test(value) ? value : JSON.stringify(value)}`;

@@ -14,8 +14,12 @@
   let dragging = $state(false);
   let homeEl: HTMLElement;
 
-  const save = () =>
-    app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) }));
+  let savedWidth = app.prefs.treeWidth ?? TREE_WIDTH.default;
+  const save = () => {
+    if (width === savedWidth) return;
+    savedWidth = width;
+    return app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) }));
+  };
   const move = (e: PointerEvent) => {
     if (!dragging) return;
     const w = e.clientX - homeEl.getBoundingClientRect().left;
@@ -56,6 +60,7 @@
     aria-valuemin={TREE_WIDTH.min}
     aria-valuemax={TREE_WIDTH.max}
     onpointerdown={(e) => {
+      if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       dragging = true;
     }}
@@ -82,7 +87,7 @@
 <style>
   .home {
     display: grid;
-    grid-template-columns: var(--tree-w) auto 1fr;
+    grid-template-columns: min(var(--tree-w), 50%) auto 1fr;
     height: 100%;
     min-height: 0;
   }

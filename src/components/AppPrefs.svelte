@@ -80,11 +80,18 @@
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
   const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
   const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
-  const move = (from: number, to: number) => {
-    const next = reorder(app.prefs.projects, from, to);
+  async function move(from: number, to: number) {
+    if (busy) return;
+    busy = true;
     trackMsg = "";
-    return app.setProjectOrder(next).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
-  };
+    try {
+      await app.setProjectOrder(reorder(app.prefs.projects, from, to));
+    } catch (e) {
+      trackMsg = e instanceof Error ? e.message : String(e);
+    } finally {
+      busy = false;
+    }
+  }
   const ROW = "application/x-project-row";
   let dragFrom = -1;
   let newPath = $state("");
