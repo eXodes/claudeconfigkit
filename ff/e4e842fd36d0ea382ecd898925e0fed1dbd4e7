@@ -1,0 +1,25 @@
+tests/build.test.ts
+  s_63973009b15ec9::t_97afd292fe3678 2-4,39-44
+vite.config.ts
+  s_63973009b15ec9::t_d529579c0f77c7 6-11,13
+tests/ui/state.test.ts
+  s_63973009b15ec9::t_97afd292fe3678 64-73
+src/lib/state.svelte.ts
+  s_63973009b15ec9::t_8cae45e3e6349e 159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ffe4e842fd36d0ea382ecd898925e0fed1dbd4e7",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
