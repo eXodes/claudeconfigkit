@@ -55,9 +55,11 @@ const NEEDS_AUTH = "mcpNeedsAuthNoticed";
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
 
 // ~/.claude.json keeps only the names of claude.ai connectors; their URLs and auth live on claude.ai.
-function connectorItems(c: Ctx, connected: unknown, needsAuth: unknown): Item[] {
-  const auth = new Set(strings(needsAuth));
-  return [...new Set(strings(connected))].map((n) => ({
+// Both lists are Claude Code runtime state, so they are read here and never tracked as history units.
+function connectorItems(file: string, claudeJson: unknown): Item[] {
+  const c: Ctx = { layer: "global", file, readonly: true };
+  const auth = new Set(strings(getAt(claudeJson, [NEEDS_AUTH])));
+  return [...new Set(strings(getAt(claudeJson, [CONNECTED])))].map((n) => ({
     ...mk(c, "mcp", n, { needsAuth: auth.has(n) }, [CONNECTED]),
     detail: auth.has(n) ? "claude.ai connector · needs sign-in" : "claude.ai connector",
   }));
@@ -79,8 +81,6 @@ function jsonItems(c: Ctx, text: string, t: Tracked): Item[] {
       const proj = kp[0] === "projects" ? kp[1] : undefined;
       // only mcpServers is writable in ~/.claude.json; the enabled/disabled arrays change only through mcp-state actions
       const cc = { ...c, ...(proj ? { layer: "project-local" as Layer, project: proj } : {}), readonly: c.readonly || key !== "mcpServers" };
-      if (key === CONNECTED) return connectorItems(cc, v, getAt(r.value, [NEEDS_AUTH]));
-      if (key === NEEDS_AUTH) return [];
       return keyItems(cc, key, v, kp.slice(0, -1));
     });
   }
@@ -262,6 +262,7 @@ export async function buildModel(host: Host, tracked: Tracked[]): Promise<{ item
     if (!(await host.stat(p))) missingProjects.push(p);
   const cj = paths(host.home).claudeJson;
   const parsed = tracked.some((t) => t.path === cj) ? parseJson((await readText(host, cj, Infinity)) ?? "") : null;
+  if (parsed?.ok && isObj(parsed.value)) items.push(...connectorItems(cj, parsed.value));
   const entries = parsed?.ok ? getAt(parsed.value, ["projects"]) : undefined;
   const known = new Set(isObj(entries) ? Object.keys(entries).filter((k) => isObj(entries[k])) : []);
   const live: string[] = [];

@@ -245,6 +245,15 @@ describe("connectors and plugins", () => {
     expect(items.some((i) => i.name === "resend" || i.name === "plugin:design:linear")).toBe(false);
   });
 
+  it("a missing, unparseable or connector-free ~/.claude.json yields no connector items", async () => {
+    const none = (items: Item[]) => items.filter((i) => i.kind === "mcp" && i.name.startsWith("claude.ai "));
+    const { [CJ]: _gone, ...noCj } = connectors();
+    expect(none((await scan(noCj)).items)).toEqual([]);
+    expect(none((await scan({ ...homeFiles(), [CJ]: '{"claudeAiMcpEverConnected": ["claude.ai Gmail"], ' })).items)).toEqual([]);
+    expect(none((await scan(patch(homeFiles(), CJ, { claudeAiMcpEverConnected: "claude.ai Gmail" }))).items)).toEqual([]);
+    expect(none((await scan()).items)).toEqual([]);
+  });
+
   it("every connector gets an MCP access row in each project", async () => {
     const st = (await scan(connectors())).items.filter((i) => i.kind === "mcp-state" && i.project === APP);
     const rows = Object.fromEntries(st.map((i) => [i.name, i.value]));
