@@ -50,6 +50,19 @@ function keyItems(c: Ctx, key: string, v: unknown, at: string[]): Item[] {
   return [mk(c, "setting", key, v, [...at, key])];
 }
 
+const CONNECTED = "claudeAiMcpEverConnected";
+const NEEDS_AUTH = "mcpNeedsAuthNoticed";
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
+
+// ~/.claude.json keeps only the names of claude.ai connectors; their URLs and auth live on claude.ai.
+function connectorItems(c: Ctx, connected: unknown, needsAuth: unknown): Item[] {
+  const auth = new Set(strings(needsAuth));
+  return [...new Set(strings(connected))].map((n) => ({
+    ...mk(c, "mcp", n, { needsAuth: auth.has(n) }, [CONNECTED]),
+    detail: auth.has(n) ? "claude.ai connector · needs sign-in" : "claude.ai connector",
+  }));
+}
+
 const badJson = (c: Ctx, error: string) => mk(c, "setting", base(c.file), null, undefined, `invalid-json: ${error}`);
 
 function jsonItems(c: Ctx, text: string, t: Tracked): Item[] {
@@ -66,6 +79,8 @@ function jsonItems(c: Ctx, text: string, t: Tracked): Item[] {
       const proj = kp[0] === "projects" ? kp[1] : undefined;
       // only mcpServers is writable in ~/.claude.json; the enabled/disabled arrays change only through mcp-state actions
       const cc = { ...c, ...(proj ? { layer: "project-local" as Layer, project: proj } : {}), readonly: c.readonly || key !== "mcpServers" };
+      if (key === CONNECTED) return connectorItems(cc, v, getAt(r.value, [NEEDS_AUTH]));
+      if (key === NEEDS_AUTH) return [];
       return keyItems(cc, key, v, kp.slice(0, -1));
     });
   }
@@ -98,24 +113,78 @@ async function pluginItems(host: Host, text: string): Promise<Item[]> {
       const root = expandHome(host.home, e.installPath);
       if (seen.has(`${id}|${root}`)) continue;
       seen.add(`${id}|${root}`);
-      const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id });
-      for (const f of await extensionFiles(host, root)) {
-        const t = await readText(host, f);
-        if (t !== null) out.push(textItem(ctx(f), t));
-      }
-      for (const [rel, kind] of [["hooks/hooks.json", "hook"], [".mcp.json", "mcp"]] as const) {
-        const f = `${root}/${rel}`;
-        const t = await readText(host, f);
-        if (t === null) continue;
-        const j = parseJson(t);
-        if (!j.ok || !isObj(j.value)) {
-          out.push(badJson(ctx(f), j.ok ? "top-level value is not an object" : j.error));
-          continue;
-        }
-        const body = j.value[kind === "hook" ? "hooks" : "mcpServers"] ?? j.value;
-        if (isObj(body)) out.push(...(kind === "hook" ? hookItems(ctx(f), body, ["hooks"]) : mcpItems(ctx(f), body, ["mcpServers"])));
-      }
+      out.push(...(await pluginRootItems(host, id, root)));
     }
+  return out;
+}
+
+// A plugin-relative path, or null when it is absolute or climbs out of the plugin root.
+function insideRoot(root: string, rel: string): string | null {
+  if (rel.startsWith("/")) return null;
+  const parts: string[] = [];
+  for (const s of rel.split("/")) {
+    if (s === "..") {
+      if (!parts.length) return null;
+      parts.pop();
+    } else if (s && s !== ".") parts.push(s);
+  }
+  return parts.length ? `${root}/${parts.join("/")}` : null;
+}
+
+async function pluginRootItems(host: Host, id: string, root: string): Promise<Item[]> {
+  const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id });
+  const out: Item[] = [];
+  for (const f of await extensionFiles(host, root)) {
+    const t = await readText(host, f);
+    if (t !== null) out.push(textItem(ctx(f), t));
+  }
+  // The parsed object, or null when the file is missing or broken (a broken one adds a bad-json item).
+  const obj = async (f: string): Promise<Record<string, unknown> | null> => {
+    const t = await readText(host, f);
+    if (t === null) return null;
+    const j = parseJson(t);
+    if (j.ok && isObj(j.value)) return j.value;
+    out.push(badJson(ctx(f), j.ok ? "top-level value is not an object" : j.error));
+    return null;
+  };
+  for (const [rel, kind] of [["hooks/hooks.json", "hook"], [".mcp.json", "mcp"]] as const) {
+    const f = `${root}/${rel}`;
+    const v = await obj(f);
+    if (!v) continue;
+    const body = v[kind === "hook" ? "hooks" : "mcpServers"] ?? v;
+    if (isObj(body)) out.push(...(kind === "hook" ? hookItems(ctx(f), body, ["hooks"]) : mcpItems(ctx(f), body, ["mcpServers"])));
+  }
+  const pj = `${root}/.claude-plugin/plugin.json`;
+  const inline = (await obj(pj))?.mcpServers;
+  if (isObj(inline)) out.push(...mcpItems(ctx(pj), inline, ["mcpServers"]));
+  const f = typeof inline === "string" ? insideRoot(root, inline) : null;
+  const v = f ? await obj(f) : null;
+  const body = v?.mcpServers ?? v;
+  if (f && isObj(body)) out.push(...mcpItems(ctx(f), body, ["mcpServers"]));
+  return out;
+}
+
+// Plugins synced from claude.ai live at <synced>/<id>/<uuid>/; marketplace checkouts sit among them and are skipped.
+async function syncedPluginItems(host: Host): Promise<Item[]> {
+  const top = paths(host.home).syncedPlugins;
+  const out: Item[] = [];
+  for (const a of await host.list(top)) {
+    if (!a.isDir) continue;
+    for (const b of await host.list(`${top}/${a.name}`)) {
+      const dir = `${top}/${a.name}/${b.name}`;
+      if (!b.isDir || (await host.stat(`${dir}/.claude-plugin/marketplace.json`))) continue;
+      const f = `${dir}/.claude-plugin/plugin.json`;
+      const t = await readText(host, f);
+      if (t === null) continue;
+      const j = parseJson(t);
+      if (!j.ok || !isObj(j.value)) {
+        out.push(badJson({ layer: "plugin", file: f, readonly: true }, j.ok ? "top-level value is not an object" : j.error));
+        continue;
+      }
+      const name = str(j.value.name);
+      if (name) out.push(...(await pluginRootItems(host, `${name}@synced`, dir)));
+    }
+  }
   return out;
 }
 
@@ -171,13 +240,22 @@ async function fileItems(host: Host, t: Tracked): Promise<Item[]> {
 
 export async function buildModel(host: Host, tracked: Tracked[]): Promise<{ items: Item[]; missingProjects: string[] }> {
   const items: Item[] = [];
+  const failed = (c: Ctx, e: unknown) => mk(c, "setting", base(c.file), null, undefined, `read-failed: ${e instanceof Error ? e.message : String(e)}`);
   for (const t of tracked) {
     try {
       items.push(...(await fileItems(host, t)));
     } catch (e) {
-      items.push(mk({ layer: t.layer, project: t.project, file: t.path, readonly: true }, "setting", base(t.path), null, undefined, `read-failed: ${e instanceof Error ? e.message : String(e)}`));
+      items.push(failed({ layer: t.layer, project: t.project, file: t.path, readonly: true }, e));
     }
   }
+  try {
+    items.push(...(await syncedPluginItems(host)));
+  } catch (e) {
+    items.push(failed({ layer: "plugin", file: paths(host.home).syncedPlugins, readonly: true }, e));
+  }
+  // lazy: user-level enabledPlugins only; a project that re-enables a plugin is not considered
+  const off = new Set(items.filter((i) => i.kind === "plugin" && i.layer === "global" && i.value === false).map((i) => i.name));
+  for (const i of items) if (i.fromPlugin && off.has(i.fromPlugin)) i.disabled = true;
   const projects = [...new Set(tracked.flatMap((t) => [...(t.project ? [t.project] : []), ...(t.keyPaths ?? []).flatMap((kp) => (kp[0] === "projects" ? [kp[1]] : []))]))];
   const missingProjects: string[] = [];
   for (const p of new Set(tracked.flatMap((t) => (t.project ? [t.project] : []))))

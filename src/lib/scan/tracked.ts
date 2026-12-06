@@ -32,8 +32,11 @@ const GLOBAL_CONFIG_KEYS = [
 const PROJECT_KEYS = ["mcpServers", "disabledMcpServers", "enabledMcpServers", "hasTrustDialogAccepted"];
 
 // Only user-facing config keys of ~/.claude.json are tracked; runtime state keys and the bare `projects` map are not.
+// The two claude.ai connector lists are read only to build connector items.
 export const claudeJsonKeyPaths = (projects: string[]): string[][] => [
   ["mcpServers"],
+  ["claudeAiMcpEverConnected"],
+  ["mcpNeedsAuthNoticed"],
   ...GLOBAL_CONFIG_KEYS.map((k) => [k]),
   ...projects.flatMap((p) => PROJECT_KEYS.map((k) => ["projects", p, k])),
 ];

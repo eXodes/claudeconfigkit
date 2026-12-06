@@ -4,6 +4,7 @@ export const paths = (home: string) => ({
   appData: `${home}/Library/Application Support/ClaudeConfigKit`,
   claudeDir: `${home}/.claude`,
   claudeJson: `${home}/.claude.json`,
+  syncedPlugins: `${home}/.claude/plugins/synced`,
   desktopConfig: `${home}/Library/Application Support/Claude/claude_desktop_config.json`,
 });
 

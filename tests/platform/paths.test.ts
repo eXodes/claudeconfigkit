@@ -7,6 +7,7 @@ test("paths for macOS home", () => {
     appData: "/Users/exo/Library/Application Support/ClaudeConfigKit",
     claudeDir: "/Users/exo/.claude",
     claudeJson: "/Users/exo/.claude.json",
+    syncedPlugins: "/Users/exo/.claude/plugins/synced",
     desktopConfig: "/Users/exo/Library/Application Support/Claude/claude_desktop_config.json",
   });
 });
