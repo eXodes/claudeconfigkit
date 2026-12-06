@@ -1,0 +1,21 @@
+src/components/Markdown.svelte
+  s_63973009b15ec9::t_809211b9a23d20 2,5,18-19,21-42,44-46,57-62,69-72,81-119
+src/pages/Ask.svelte
+  s_63973009b15ec9::t_bbe90681efecae 35,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77c872f361641ae2bba7f116a1d9331330cd9cc8",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
