@@ -1,0 +1,19 @@
+.github/pull_request_template.md
+  s_1dd5c8c138a2ae::t_c2fa36db0082d8 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "84fdc4e288ef94eb774fce41e890171b92f7dce7",
+  "prompts": {},
+  "sessions": {
+    "s_1dd5c8c138a2ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22e76585-c36c-4d14-b324-89e50e23c1f6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
