@@ -2,6 +2,7 @@
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import { graph, highlight, type Node } from "../lib/views/graph";
+  import { lensGraph, withoutOff } from "../lib/views/lens";
   import { layout, ROW_H, HEAD, PAD_L, GAP } from "../lib/views/layout";
   import { representative } from "../lib/views/nodeItem";
   import { truncate } from "../lib/views/format";
@@ -16,13 +17,19 @@
   let box: HTMLDivElement;
   let query = $state("");
   let conflicts = $state(false);
+  let showOff = $state(true);
   let hover = $state<string | null>(null);
   let pinned = $state<string | null>(null);
 
   const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
   const project = $derived(shown.includes(choice) ? choice : "");
-  const filter = $derived(project ? { project } : {});
-  const g = $derived(graph(app.items.filter((i) => !i.project || shown.includes(i.project)), filter, (p) => projectName(app.prefs.projectMeta, p)));
+  const g = $derived.by(() => {
+    const items = app.items.filter((i) => !i.project || shown.includes(i.project));
+    const name = (p: string) => projectName(app.prefs.projectMeta, p);
+    if (!project) return graph(items, {}, name);
+    const lens = lensGraph(items, project, name);
+    return showOff ? lens : withoutOff(lens);
+  });
   const lay = $derived(layout(g, width));
   const focus = $derived(pinned ?? hover);
   const lit = $derived(highlight(g, { focus: focus ?? undefined, query, conflicts }));
@@ -71,12 +78,17 @@
       <input type="search" bind:value={query} oninput={clearFocus} placeholder="Filter by name" />
     </label>
     <label class="check"><input type="checkbox" bind:checked={conflicts} onchange={clearFocus} /> Conflicts only</label>
+    {#if project}
+      <label class="check"><input type="checkbox" bind:checked={showOff} onchange={clearFocus} /> Show disabled</label>
+    {/if}
   </div>
 
   <span class="sr" aria-live="polite">{pinned ? (g.nodes.find((n) => n.id === pinned)?.label ?? "") : ""}</span>
   <div class="detail">
     {#if focused}
       <strong>{focused.label}</strong>
+      {#if focused.detail}<span class="muted">{focused.detail}</span>{/if}
+      {#if focused.state === "off"}<span class="muted">{focused.reason}</span>{/if}
       {#if focused.warn}<span class="warn">{focused.warn}</span>{/if}
       {#if link}<a href={href("home", link)}>Open on Home</a>{/if}
     {:else}
@@ -94,10 +106,10 @@
         {@const a = lay.pos[e.from]}
         {@const b = lay.pos[e.to]}
         {#if a && b}
-          {#if e.kind === "provides"}
+          {#if e.kind !== "overrides"}
             {@const x1 = a.x + lay.colW}
             {@const mx = (x1 + b.x) / 2}
-            <path d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}" class="edge provides" class:dim={dimmed(e.from) || dimmed(e.to)} />
+            <path d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}" class="edge {e.kind}" class:dim={dimmed(e.from) || dimmed(e.to)} />
           {:else}
             {@const cx = Math.max(2, PAD_L - 4 - (Math.abs(a.y - b.y) / ROW_H) * 2)}
             <path d="M{a.x} {a.y} C{cx} {a.y} {cx} {b.y} {b.x} {b.y}" class="edge overrides" class:dim={dimmed(e.from)} />
@@ -111,6 +123,7 @@
           class="node {n.group}"
           class:dim={dimmed(n.id)}
           class:pinned={pinned === n.id}
+          class:off={n.state === "off"}
           role="button"
           tabindex="0"
           aria-pressed={pinned === n.id}
@@ -121,10 +134,14 @@
           onclick={() => toggle(n)}
           onkeydown={(e) => key(e, n)}
         >
-          <title>{n.label}</title>
+          <title>{n.state === "off" && n.reason ? `${n.label}: ${n.reason}` : n.label}</title>
           <rect width={lay.colW} height={ROW_H - 4} rx="4" />
-          <text x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (n.warn ? 2 : 0))}</text>
-          {#if n.warn}<text class="flag" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">⚠</text>{/if}
+          <text class="label" x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
+          {#if n.warn}
+            <text class="flag" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">⚠</text>
+          {:else if n.state === "off"}
+            <text class="offmark" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">off</text>
+          {/if}
         </g>
       {/each}
     </svg>
@@ -137,8 +154,13 @@
   {/if}
   <ul class="legend">
     <li><span class="sw provides"></span> provides</li>
-    <li><span class="sw overrides"></span> overrides</li>
-    <li><span class="flag">⚠</span> conflict</li>
+    {#if project}
+      <li><span class="sw inherits"></span> inherited</li>
+      <li><span class="sw disabled"></span> disabled here</li>
+    {:else}
+      <li><span class="sw overrides"></span> overrides</li>
+      <li><span class="flag">⚠</span> conflict</li>
+    {/if}
   </ul>
 </div>
 
@@ -181,6 +203,14 @@
   .edge.overrides {
     stroke: var(--accent);
     stroke-dasharray: 6 3;
+  }
+  .edge.disabled {
+    stroke: var(--text-3);
+    stroke-dasharray: 6 3;
+  }
+  .node.off text.label {
+    fill: var(--text-3);
+    text-decoration: line-through;
   }
   .node {
     cursor: pointer;
@@ -238,6 +268,9 @@
   text.flag {
     fill: var(--warn);
   }
+  text.offmark {
+    fill: var(--text-3);
+  }
   .legend {
     display: flex;
     gap: var(--s4);
@@ -254,5 +287,8 @@
   }
   .sw.overrides {
     border-top: 2px dashed var(--accent);
+  }
+  .sw.disabled {
+    border-top: 2px dashed var(--text-3);
   }
 </style>
