@@ -5,6 +5,7 @@
   import { baseName as name, treeSections, type Group } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
+  import Icon from "./Icon.svelte";
 
   let {
     items,
@@ -44,9 +45,11 @@
 <div class="tree" bind:this={root}>
   <div class="head">
     <button type="button" class="search" onclick={openQuickOpen}>
-      <span>Search config…</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
-    <button type="button" class="toggle" onclick={toggle}>{expanded ? "Collapse all" : "Expand all"}</button>
+    <button type="button" class="toggle" class:open={expanded} onclick={toggle}>
+      <Icon name="chevron" size={12} />{expanded ? "Collapse all" : "Expand all"}
+    </button>
   </div>
   {#each sections as s, x (s.key)}
     {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
@@ -105,11 +108,25 @@
     font-size: var(--t-xs);
   }
   .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    align-self: flex-end;
     padding: 0 var(--s1);
     border-color: transparent;
     background: transparent;
     font-size: var(--t-xs);
     color: var(--text-2);
+    cursor: pointer;
+  }
+  .toggle:hover {
+    color: var(--text);
+  }
+  .toggle :global(svg) {
+    transition: transform 0.15s;
+  }
+  .toggle.open :global(svg) {
+    transform: rotate(90deg);
   }
   summary {
     cursor: default;

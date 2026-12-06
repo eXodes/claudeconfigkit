@@ -22,7 +22,6 @@
       </a>
     {/each}
   </nav>
-  <p class="faint">⌘K Quick open</p>
 </aside>
 
 <style>
@@ -67,10 +66,5 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  p {
-    margin: auto 0 0;
-    padding: var(--s3) var(--s4);
-    font-size: var(--t-xs);
   }
 </style>
