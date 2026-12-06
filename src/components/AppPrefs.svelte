@@ -2,6 +2,7 @@
   import { app } from "../lib/state.svelte";
   import { CHECKS } from "../lib/checks";
   import { expandHome } from "../lib/platform/host";
+  import { reorder } from "../lib/views/prefs";
   import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
 
   const snap = () => {
@@ -79,6 +80,12 @@
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
   const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
   const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
+  const move = (from: number, to: number) => {
+    const next = reorder(app.prefs.projects, from, to);
+    trackMsg = "";
+    return app.setProjectOrder(next).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
+  };
+  let dragFrom = -1;
   let newPath = $state("");
   let trackMsg = $state("");
 
@@ -111,13 +118,26 @@
 
   <h3>Tracked projects</h3>
   <ul>
-    {#each app.prefs.projects as p (p)}
+    {#each app.prefs.projects as p, i (p)}
       {@const m = app.prefs.projectMeta[p] ?? {}}
-      <li class="proj" class:dim={m.hidden}>
+      <li
+        class="proj"
+        class:dim={m.hidden}
+        draggable="true"
+        ondragstart={() => (dragFrom = i)}
+        ondragover={(e) => e.preventDefault()}
+        ondrop={(e) => {
+          e.preventDefault();
+          if (dragFrom >= 0 && dragFrom !== i) move(dragFrom, i);
+          dragFrom = -1;
+        }}
+      >
         <span>{p}</span>
         <input value={m.name ?? ""} placeholder={baseName(p)} aria-label="Name for {p}" onchange={(e) => meta(p, { name: e.currentTarget.value })} />
         <input value={m.label ?? ""} placeholder="Label" list="project-labels" aria-label="Label for {p}" onchange={(e) => meta(p, { label: e.currentTarget.value })} />
         <label class="check"><input type="checkbox" checked={!m.hidden} onchange={(e) => meta(p, { hidden: !e.currentTarget.checked })} />Show</label>
+        <button onclick={() => move(i, i - 1)} disabled={busy || i === 0} aria-label="Move {p} up">↑</button>
+        <button onclick={() => move(i, i + 1)} disabled={busy || i === app.prefs.projects.length - 1} aria-label="Move {p} down">↓</button>
         <button onclick={() => track(app.prefs.projects.filter((x) => x !== p))} disabled={busy}>Remove</button>
       </li>
     {:else}

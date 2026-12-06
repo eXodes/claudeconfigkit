@@ -45,7 +45,14 @@ export function overriddenBy(items: Item[], t: Target, keyPath: string[], projec
   return out;
 }
 
-const plain = /^[A-Za-z0-9][\w.\-\/\[\]]*$/;
+export function reorder(list: string[], from: number, to: number): string[] {
+  const out = [...list];
+  if (from === to || !(from in out) || !(to in out)) return out;
+  out.splice(to, 0, ...out.splice(from, 1));
+  return out;
+}
+
+const plain =/^[A-Za-z0-9][\w.\-\/\[\]]*$/;
 
 export function setFrontmatterKey(text: string, key: string, value: string | undefined): string {
   const line = value === undefined ? null : `${key}: ${plain.test(value) ? value : JSON.stringify(value)}`;

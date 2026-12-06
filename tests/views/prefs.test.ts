@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { effective } from "../../src/lib/views/effective";
-import { layerFile, overriddenBy, setFrontmatterKey, targets } from "../../src/lib/views/prefs";
+import { layerFile, overriddenBy, reorder, setFrontmatterKey, targets } from "../../src/lib/views/prefs";
 import { parseFrontmatter } from "../../src/lib/scan/frontmatter";
 import type { Item } from "../../src/lib/scan/model";
 
@@ -62,5 +62,21 @@ describe("setFrontmatterKey", () => {
     const fm = parseFrontmatter(out);
     expect(fm.ok && fm.data.model).toBe("my model: x");
     expect(setFrontmatterKey(T, "model", "sonnet[1m]")).toContain("model: sonnet[1m]\n");
+  });
+});
+
+describe("reorder", () => {
+  it("moves an entry down or up", () => {
+    expect(reorder(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(reorder(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+  });
+  it("returns an equal list for a no-op or out-of-range move", () => {
+    const l = ["a", "b", "c"];
+    for (const [f, t] of [[1, 1], [-1, 1], [1, -1], [3, 0], [0, 3]]) expect(reorder(l, f, t)).toEqual(l);
+  });
+  it("does not mutate the input", () => {
+    const l = ["a", "b", "c"];
+    reorder(l, 0, 2);
+    expect(l).toEqual(["a", "b", "c"]);
   });
 });
