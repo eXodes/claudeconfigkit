@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { buildMessages, newTurn } from "../../src/lib/claude/ask.svelte";
+import type { Item } from "../../src/lib/scan/model";
+
+const done = (id: number, prompt: string, text: string) => ({ ...newTurn(id, prompt), text, status: "done" as const });
+const scope: Item = { id: "i1", kind: "setting", name: "model", layer: "global", file: "/h/.claude/settings.json", keyPath: ["model"], value: "x", readonly: false };
+const o = { redact: [] as string[] };
+
+describe("buildMessages", () => {
+  it("pairs prior turns that have text, then the instructions and request", () => {
+    const m = buildMessages("now", [done(0, "a", "A"), done(1, "b", ""), done(2, "c", "C")], o);
+    expect(m.map((x) => x.role)).toEqual(["user", "assistant", "user", "assistant", "user"]);
+    expect(m[0].content).toBe("a");
+    expect(m[3].content).toBe("C");
+    const last = m[4].content as string;
+    expect(last.startsWith("You are the assistant inside ClaudeConfigKit")).toBe(true);
+    expect(last.endsWith("User request:\nnow")).toBe(true);
+  });
+
+  it("names the scoped item", () => {
+    const last = buildMessages("q", [], { ...o, scope })[0].content as string;
+    expect(last).toContain(`The user opened this from the item "model" (setting, id i1, file /h/.claude/settings.json). Start there.`);
+    expect(buildMessages("q", [], o)[0].content).not.toContain("opened this from");
+  });
+
+  it("adds the proposals-only line only when quick", () => {
+    const line = "Make every change with propose_change.";
+    expect(buildMessages("q", [], { ...o, quick: true })[0].content).toContain(line);
+    expect(buildMessages("q", [], { ...o, quick: false })[0].content).not.toContain(line);
+    expect(buildMessages("q", [], o)[0].content).not.toContain(line);
+  });
+
+  it("appends the proposals note to a prior answer", () => {
+    const t = done(0, "a", "A");
+    t.proposals.push({ p: { file: "/h/.claude/settings.json", keyPath: ["model"], value: "y", summary: "s" } as never, status: "discarded", include: true });
+    const m = buildMessages("q", [t], { ...o, home: "/h" });
+    expect(m[1].content).toMatch(/^A\n\n\[Proposals: discarded /);
+  });
+});
