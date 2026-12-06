@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { lensGraph, withoutOff } from "../../src/lib/views/lens";
+import type { Item } from "../../src/lib/scan/model";
+
+let n = 0;
+const item = (o: Partial<Item> & Pick<Item, "kind" | "name">): Item => ({ id: `i${n++}`, layer: "global", file: "/f", value: null, readonly: false, ...o });
+const mcpState = (project: string, name: string, enabled: boolean, locked?: string) =>
+  item({ kind: "mcp-state", name, layer: "project-local", project, value: { origin: "user", enabled, ...(locked ? { locked } : {}) } });
+const plugin = (name: string, value: boolean, layer: Item["layer"] = "global", project?: string) =>
+  item({ kind: "plugin", name, value, layer, ...(project ? { project } : {}) });
+const pluginServer = (name: string, from: string) => item({ kind: "mcp", name, layer: "plugin", fromPlugin: from });
+
+const edges = (g: ReturnType<typeof lensGraph>) => g.edges.map((e) => `${e.from}>${e.to}:${e.kind}`);
+const node = (g: ReturnType<typeof lensGraph>, id: string) => g.nodes.find((x) => x.id === id);
+
+describe("lensGraph", () => {
+  it("inherits global servers and plugins", () => {
+    const g = lensGraph([item({ kind: "mcp", name: "fs" }), plugin("pl@m", true), pluginServer("ps", "pl@m")], "/p");
+    expect(edges(g)).toEqual(
+      expect.arrayContaining(["layer:global>mcp:fs:inherits", "layer:global>plugin:pl@m:inherits", "plugin:pl@m>mcp:ps:provides"]),
+    );
+    expect(g.edges).toHaveLength(3);
+    expect(g.nodes.filter((x) => x.group !== "layer" && x.group !== "project").every((x) => x.state === "on")).toBe(true);
+    expect(node(g, "project:/p")).toBeDefined();
+    expect(node(g, "mcp:fs")?.detail).toBe("Inherited from Global");
+    expect(node(g, "mcp:ps")?.detail).toBe("From plugin pl@m");
+  });
+
+  it("server disabled in the project", () => {
+    const base = [item({ kind: "mcp", name: "fs" })];
+    const g = lensGraph([...base, mcpState("/p", "fs", false)], "/p");
+    expect(node(g, "mcp:fs")).toMatchObject({ state: "off", reason: "Disabled in this project" });
+    expect(edges(g)).toContain("layer:global>mcp:fs:disabled");
+    expect(edges(g)).not.toContain("layer:global>mcp:fs:inherits");
+    const locked = lensGraph([...base, mcpState("/p", "fs", false, "Disabled in shared settings")], "/p");
+    expect(node(locked, "mcp:fs")?.reason).toBe("Disabled in shared settings");
+  });
+
+  it("plugin disabled by project settings", () => {
+    const g = lensGraph([plugin("pl@m", true), plugin("pl@m", false, "project-shared", "/p"), pluginServer("ps", "pl@m")], "/p");
+    expect(node(g, "plugin:pl@m")).toMatchObject({ state: "off", reason: "Disabled in this project" });
+    expect(edges(g)).toContain("layer:global>plugin:pl@m:disabled");
+    expect(node(g, "mcp:ps")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
+    expect(edges(g)).toContain("plugin:pl@m>mcp:ps:disabled");
+  });
+
+  it("uses the project's own server state for plugin servers", () => {
+    const g = lensGraph([plugin("pl@m", true), pluginServer("ps", "pl@m"), mcpState("/p", "plugin:pl:ps", false)], "/p");
+    expect(node(g, "mcp:ps")).toMatchObject({ state: "off", reason: "Disabled in this project" });
+  });
+
+  it("plugin enabled only by the project", () => {
+    const items = [plugin("pl@m", false), plugin("pl@m", true, "project-local", "/p"), pluginServer("ps", "pl@m")];
+    const g = lensGraph(items, "/p");
+    expect(node(g, "plugin:pl@m")).toMatchObject({ state: "on", detail: "Enabled in this project" });
+    expect(edges(g)).toContain("project:/p>plugin:pl@m:provides");
+    expect(node(g, "mcp:ps")?.state).toBe("on");
+    const none = lensGraph([plugin("pl@m", false), pluginServer("ps", "pl@m")], "/p");
+    expect(node(none, "plugin:pl@m")).toBeUndefined();
+    expect(node(none, "mcp:ps")).toBeUndefined();
+  });
+
+  it("local settings beat shared beat user", () => {
+    const state = (...v: [boolean, boolean, boolean]) =>
+      node(
+        lensGraph([plugin("pl@m", v[0]), plugin("pl@m", v[1], "project-shared", "/p"), plugin("pl@m", v[2], "project-local", "/p")], "/p"),
+        "plugin:pl@m",
+      )?.state;
+    expect(state(true, false, true)).toBe("on");
+    expect(state(true, true, false)).toBe("off");
+  });
+
+  it("project's own server", () => {
+    const g = lensGraph([item({ kind: "mcp", name: "own", layer: "project-shared", project: "/p" })], "/p");
+    expect(edges(g)).toContain("project:/p>mcp:own:provides");
+    expect(node(g, "mcp:own")?.detail).toBe("Defined in this project");
+  });
+
+  it("ignores desktop, managed and other projects", () => {
+    const g = lensGraph(
+      [
+        item({ kind: "mcp", name: "d", layer: "desktop" }),
+        item({ kind: "mcp", name: "m", layer: "managed" }),
+        item({ kind: "mcp", name: "q", layer: "project-shared", project: "/q" }),
+        mcpState("/q", "z", false),
+      ],
+      "/p",
+    );
+    expect(g.nodes.map((x) => x.id).sort()).toEqual(["layer:global", "project:/p"]);
+  });
+
+  it("empty items gives Global and the project only", () => {
+    const g = lensGraph([], "/p");
+    expect(g.nodes.map((x) => x.id).sort()).toEqual(["layer:global", "project:/p"]);
+    expect(g.edges).toEqual([]);
+  });
+});
+
+describe("withoutOff", () => {
+  it("removes off nodes and their edges", () => {
+    const g = withoutOff(lensGraph([item({ kind: "mcp", name: "fs" }), item({ kind: "mcp", name: "b" }), mcpState("/p", "fs", false)], "/p"));
+    expect(g.nodes.map((x) => x.id)).not.toContain("mcp:fs");
+    expect(g.nodes.map((x) => x.id)).toContain("mcp:b");
+    expect(g.edges.every((e) => e.from !== "mcp:fs" && e.to !== "mcp:fs")).toBe(true);
+    expect(g.edges).toHaveLength(1);
+  });
+});

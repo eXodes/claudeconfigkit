@@ -1,8 +1,8 @@
 import type { Item } from "../scan/model";
 import { baseName } from "../scan/projects";
 
-export type Node = { id: string; label: string; group: "layer" | "project" | "plugin" | "mcp"; warn?: string };
-export type Edge = { from: string; to: string; kind: "provides" | "overrides" };
+export type Node = { id: string; label: string; group: "layer" | "project" | "plugin" | "mcp"; warn?: string; state?: "on" | "off"; reason?: string; detail?: string };
+export type Edge = { from: string; to: string; kind: "provides" | "overrides" | "inherits" | "disabled" };
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -57,7 +57,7 @@ export function related(g: G, ids: string[]): Set<string> {
   const up = new Map<string, string[]>();
   const down = new Map<string, string[]>();
   for (const e of g.edges) {
-    if (e.kind !== "provides") continue;
+    if (e.kind === "overrides") continue;
     (down.get(e.from) ?? down.set(e.from, []).get(e.from)!).push(e.to);
     (up.get(e.to) ?? up.set(e.to, []).get(e.to)!).push(e.from);
   }
@@ -75,6 +75,6 @@ export function highlight(g: G, o: { focus?: string; query: string; conflicts: b
   if (o.focus && g.nodes.some((n) => n.id === o.focus)) return related(g, [o.focus]);
   const q = o.query.trim().toLowerCase();
   if (!q && !o.conflicts) return null;
-  const seeds = g.nodes.filter((n) => (!q || n.label.toLowerCase().includes(q)) && (!o.conflicts || n.warn)).map((n) => n.id);
+  const seeds = g.nodes.filter((n) => (!q || n.label.toLowerCase().includes(q)) && (!o.conflicts || n.warn || n.state === "off")).map((n) => n.id);
   return related(g, seeds);
 }

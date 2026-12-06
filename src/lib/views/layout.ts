@@ -18,7 +18,7 @@ export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
 
   const row = new Map<string, number>();
   const parents = new Map<string, string[]>();
-  for (const e of g.edges) if (e.kind === "provides") (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
+  for (const e of g.edges) if (e.kind !== "overrides") (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
   cols[0].forEach((n, i) => row.set(n.id, i));
   for (const c of [1, 2]) {
     const key = (n: Node) => {
