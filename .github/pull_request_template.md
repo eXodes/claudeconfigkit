@@ -6,8 +6,8 @@
 
 -
 
-Spec: <!-- Spec file from /docs/superpowers/plans -->
-Plan: <!-- Plan file from /docs/superpowers/specs -->
+Spec: `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
+Plan: `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`
 
 ## Safety
 
