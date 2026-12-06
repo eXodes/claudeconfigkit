@@ -1,0 +1,22 @@
+tests/views/markdown.test.ts
+  s_63973009b15ec9::t_77fb1b524588a6 102-121
+src/lib/views/markdown.ts
+  s_63973009b15ec9::t_17479d54a6f806 48
+  s_63973009b15ec9::t_258d0f4771a805 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0d03ba7f313bd93692f4742b34658bc40975e51",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
