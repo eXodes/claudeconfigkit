@@ -1,0 +1,14 @@
+.github/pull_request_template.md
+  h_88d401a01dbd20 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1ba6c5e6112b9e51c97f153cbb2d3fa40c9f4765",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
