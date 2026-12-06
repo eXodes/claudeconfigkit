@@ -6,6 +6,9 @@
 
 -
 
+Spec: <!-- Spec file from /docs/superpowers/plans -->
+Plan: <!-- Plan file from /docs/superpowers/specs -->
+
 ## Safety
 
 <!-- ClaudeConfigKit edits real Claude config. Tick what applies, explain anything unchecked. -->
