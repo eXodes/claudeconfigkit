@@ -4,7 +4,7 @@
   import type { ProposalEntry } from "../lib/claude/apply";
   import DiffView from "./DiffView.svelte";
 
-  let { entry, onapply, ondiscard }: { entry: ProposalEntry; onapply: () => void; ondiscard: () => void } = $props();
+  let { entry, onapply, ondiscard, selectable = false }: { entry: ProposalEntry; onapply: () => void; ondiscard: () => void; selectable?: boolean } = $props();
 
   const p = $derived(entry.p);
   const status = $derived(entry.status);
@@ -14,6 +14,9 @@
 
 <article class:done={status === "applied" || status === "discarded"}>
   <header class="head">
+    {#if selectable}
+      <input type="checkbox" bind:checked={entry.include} disabled={status !== "open"} aria-label="Include this change" />
+    {/if}
     <div>
       <strong>{item ? `Change ${item.name}` : `Set ${p.keyPath?.join(".") ?? "file"}`}</strong>
       <code>{where}{#if p.keyPath}{" · "}{p.keyPath.join(".")}{/if}</code>
@@ -35,7 +38,7 @@
     <DiffView before={p.before} after={p.after} />
     {#if entry.failure}<p class="callout err">{entry.failure}</p>{/if}
     <div class="row">
-      <button class="primary" onclick={onapply} disabled={status === "applying"}>Apply</button>
+      {#if !selectable}<button class="primary" onclick={onapply} disabled={status === "applying"}>Apply</button>{/if}
       <button onclick={ondiscard} disabled={status === "applying"}>Discard</button>
     </div>
   {/if}
@@ -61,6 +64,7 @@
   .head div {
     display: grid;
     min-width: 0;
+    flex: 1;
   }
   code {
     color: var(--text-2);

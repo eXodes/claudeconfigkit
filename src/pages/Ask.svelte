@@ -29,6 +29,7 @@
   import { makeTools, sampleOptions } from "../lib/claude/tools";
   import { applyEntry, type Writer } from "../lib/claude/apply";
   import ProposalCard from "../components/ProposalCard.svelte";
+  import ProposalGroup from "../components/ProposalGroup.svelte";
   import Markdown from "../components/Markdown.svelte";
   import { segments, toolLabel } from "../lib/views/segments";
 
@@ -135,7 +136,11 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
             {#if t.status === "running"}<p class="muted">Thinking…</p>{/if}
           {/each}
           {#each t.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
-          {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
+          {#if t.proposals.length > 1}
+            <ProposalGroup entries={t.proposals} prompt={t.prompt} {writer} />
+          {:else}
+            {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
+          {/if}
           {#if t.status === "stopped"}<p class="muted">Stopped.</p>{/if}
           {#if t.truncated}<p class="muted">The answer was cut short.</p>{/if}
           {#if t.error}<p class="callout err">{t.error}</p>{/if}
