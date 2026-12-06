@@ -1,0 +1,30 @@
+src/pages/Map.svelte
+  s_be326dfe717087::t_27f81ce365cfb6 126
+  s_be326dfe717087::t_b336b642b310d5 20
+  s_be326dfe717087::t_c2f2378f5cca08 271-273
+  s_be326dfe717087::t_fd35f0e11212c7 81-83
+  s_be326dfe717087::t_175784f371956f 137,139-144
+  s_be326dfe717087::t_2c917ea886d864 109,112
+  s_be326dfe717087::t_0578f1c6bb8305 5
+  s_be326dfe717087::t_c3a897f1786d56 157-163
+  s_be326dfe717087::t_e6b35783d9e359 207-214
+  s_be326dfe717087::t_3f713bff31d346 291-293
+  s_be326dfe717087::t_a18bd48e79d2e7 26-32
+  s_be326dfe717087::t_0a70e466374c16 90-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ad84b56578584d601003e18e35372c9887f8e706",
+  "prompts": {},
+  "sessions": {
+    "s_be326dfe717087": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47142cff-ef68-487f-aa4f-b36f437824a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
