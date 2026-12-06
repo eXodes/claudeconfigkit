@@ -1,0 +1,23 @@
+src/lib/views/quickchange.ts
+  s_8502b937c66416::t_0278e4447b8a67 4-7,14-15
+src/components/QuickChange.svelte
+  s_8502b937c66416::t_6f0205bf5fbf29 1-9,13-14,33,47-49,60,68-69,71,92-102
+tests/views/quickchange.test.ts
+  s_8502b937c66416::t_30db495d2a14d8 9,32-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5df72cd755656744498f2bc8c828f68bda3d3835",
+  "prompts": {},
+  "sessions": {
+    "s_8502b937c66416": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfbfe7d3-f109-4b44-a945-70df9c5bb1cb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
