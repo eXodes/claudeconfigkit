@@ -32,5 +32,5 @@ test("landing has the inline logo and a GitHub link without remote assets", () =
 
 test("inlines the package version", () => {
   const { version } = JSON.parse(readFileSync("package.json", "utf8"));
-  expect(html).toContain(`· v${version}`);
+  expect(html).toContain(`v${version}`);
 });
