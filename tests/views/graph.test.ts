@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { graph, highlight, related } from "../../src/lib/views/graph";
-import { GAP, HEAD, PAD_L, ROW_H, layout } from "../../src/lib/views/layout";
+import { GAP, HEAD, PAD_L, PAD_R, ROW_H, layout } from "../../src/lib/views/layout";
 import type { Item } from "../../src/lib/scan/model";
 
 let n = 0;
@@ -60,12 +60,16 @@ describe("graph", () => {
     expect(highlight(g, { query: "", conflicts: false })).toBeNull();
     const q = highlight(g, { query: "FS", conflicts: false })!;
     expect(q.has("mcp:fs") && q.has("layer:desktop") && q.has("layer:global")).toBe(true);
+    expect(q.has("mcp:only")).toBe(false);
     const c = highlight(g, { query: "", conflicts: true })!;
     expect(c.has("mcp:fs") && c.has("project:/p")).toBe(true);
     expect(c.has("mcp:only")).toBe(true);
     expect(highlight(g, { focus: "nope", query: "", conflicts: false })).toBeNull();
     const f = highlight(g, { focus: "plugin:pl@m", query: "fs", conflicts: true })!;
     expect(f).toEqual(related(g, ["plugin:pl@m"]));
+    expect(highlight(g, { focus: "nope", query: "fs", conflicts: false })).toEqual(highlight(g, { query: "fs", conflicts: false }));
+    expect(highlight(g, { query: "fs", conflicts: true })).toEqual(related(g, ["mcp:fs"]));
+    expect(highlight(g, { query: "only", conflicts: true })!.size).toBe(0);
   });
 });
 
@@ -77,7 +81,7 @@ describe("layout", () => {
     expect(pos["layer:desktop"].x).toBe(col(0, colW));
     expect(pos["plugin:pl@m"].x).toBe(col(1, colW));
     expect(pos["mcp:fs"].x).toBe(col(2, colW));
-    expect(colW).toBe((800 - PAD_L - 2 * GAP) / 3);
+    expect(colW).toBe((800 - PAD_L - PAD_R - 2 * GAP) / 3);
   });
   it("orders column 0 as layers then projects", () => {
     const { pos } = layout(g, 800);
@@ -101,10 +105,31 @@ describe("layout", () => {
     const { pos } = layout(cg, 800);
     expect(pos["mcp:b"].y).toBeLessThan(pos["mcp:a"].y);
   });
+  it("sorts parentless nodes last", () => {
+    const pg = {
+      nodes: [
+        { id: "layer:global", label: "Global", group: "layer" as const },
+        { id: "mcp:a", label: "a", group: "mcp" as const },
+        { id: "mcp:orphan", label: "orphan", group: "mcp" as const },
+        { id: "mcp:z", label: "z", group: "mcp" as const },
+      ],
+      edges: [
+        { from: "layer:global", to: "mcp:a", kind: "provides" as const },
+        { from: "layer:global", to: "mcp:z", kind: "provides" as const },
+      ],
+    };
+    const { pos } = layout(pg, 800);
+    expect(pos["mcp:orphan"].y).toBeGreaterThan(pos["mcp:z"].y);
+  });
+  it("grows past the input width when columns would clip", () => {
+    const n = layout(g, 320);
+    expect(n.width).toBeGreaterThanOrEqual(col(2, n.colW) + n.colW + PAD_R);
+    expect(layout(g, 800).width).toBe(800);
+  });
   it("is deterministic and sizes the height", () => {
     const a = layout(g, 800);
     expect(layout(graph(items, {}), 800)).toEqual(a);
     expect(a.height).toBe(HEAD + ROW_H * 4);
-    expect(layout({ nodes: [], edges: [] }, 800)).toEqual({ pos: {}, colW: (800 - PAD_L - 2 * GAP) / 3, height: HEAD });
+    expect(layout({ nodes: [], edges: [] }, 800)).toEqual({ pos: {}, colW: (800 - PAD_L - PAD_R - 2 * GAP) / 3, width: 800, height: HEAD });
   });
 });

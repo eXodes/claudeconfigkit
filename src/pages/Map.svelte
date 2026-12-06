@@ -43,7 +43,8 @@
     return () => ro.disconnect();
   });
 
-  const toggle = (n: Node) => (pinned = pinned === n.id ? null : n.id);
+  const clearFocus = () => (pinned = hover = null);
+  const toggle = (n: Node) => (pinned === n.id ? clearFocus() : (pinned = n.id));
   function key(e: KeyboardEvent, n: Node) {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -67,12 +68,13 @@
   <div class="toolbar">
     <label>
       Search
-      <input type="search" bind:value={query} placeholder="Filter by name" />
+      <input type="search" bind:value={query} oninput={clearFocus} placeholder="Filter by name" />
     </label>
-    <label class="check"><input type="checkbox" bind:checked={conflicts} /> Conflicts only</label>
+    <label class="check"><input type="checkbox" bind:checked={conflicts} onchange={clearFocus} /> Conflicts only</label>
   </div>
 
-  <div class="detail" aria-live="polite">
+  <span class="sr" aria-live="polite">{pinned ? (g.nodes.find((n) => n.id === pinned)?.label ?? "") : ""}</span>
+  <div class="detail">
     {#if focused}
       <strong>{focused.label}</strong>
       {#if focused.warn}<span class="warn">{focused.warn}</span>{/if}
@@ -83,8 +85,8 @@
   </div>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="box" bind:this={box} onkeydown={(e) => e.key === "Escape" && (pinned = null)}>
-    <svg {width} height={lay.height} role="group" aria-label="Connections between layers, projects, plugins and MCP servers">
+  <div class="box" bind:this={box} onkeydown={(e) => e.key === "Escape" && (pinned = null)} onclick={(e) => !(e.target as Element).closest(".node") && (pinned = null)}>
+    <svg width={Math.max(width, lay.width)} height={lay.height} role="group" aria-label="Connections between layers, projects, plugins and MCP servers">
       {#each HEADERS as h, c}
         <text class="head" x={PAD_L + c * (lay.colW + GAP)} y={HEAD / 2} dominant-baseline="middle">{h}</text>
       {/each}
@@ -97,7 +99,8 @@
             {@const mx = (x1 + b.x) / 2}
             <path d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}" class="edge provides" class:dim={dimmed(e.from) || dimmed(e.to)} />
           {:else}
-            <path d="M{a.x} {a.y} C{PAD_L / 2} {a.y} {PAD_L / 2} {b.y} {b.x} {b.y}" class="edge overrides" class:dim={dimmed(e.from) || dimmed(e.to)} />
+            {@const cx = Math.max(2, PAD_L - 4 - (Math.abs(a.y - b.y) / ROW_H) * 2)}
+            <path d="M{a.x} {a.y} C{cx} {a.y} {cx} {b.y} {b.x} {b.y}" class="edge overrides" class:dim={dimmed(e.from)} />
           {/if}
         {/if}
       {/each}
@@ -113,12 +116,14 @@
           aria-pressed={pinned === n.id}
           onpointerenter={() => (hover = n.id)}
           onpointerleave={() => (hover = null)}
+          onfocus={() => (hover = n.id)}
+          onblur={() => (hover = null)}
           onclick={() => toggle(n)}
           onkeydown={(e) => key(e, n)}
         >
           <title>{n.label}</title>
           <rect width={lay.colW} height={ROW_H - 4} rx="4" />
-          <text x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7))}</text>
+          <text x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (n.warn ? 2 : 0))}</text>
           {#if n.warn}<text class="flag" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">⚠</text>{/if}
         </g>
       {/each}
@@ -127,8 +132,8 @@
 
   {#if !g.nodes.length}
     <p class="muted">Nothing to show for this selection.</p>
-  {:else if query.trim() && lit?.size === 0}
-    <p class="muted">No match</p>
+  {:else if lit?.size === 0}
+    <p class="muted">{query.trim() ? "No match" : "No conflicts"}</p>
   {/if}
   <ul class="legend">
     <li><span class="sw provides"></span> provides</li>
@@ -202,10 +207,24 @@
     fill: var(--sel);
   }
   .node:focus-visible rect {
+    stroke: var(--accent);
     stroke-width: 3;
   }
   .dim {
     opacity: 0.15;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .edge,
+    .node {
+      transition: none;
+    }
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   text {
     font-size: var(--t-xs);

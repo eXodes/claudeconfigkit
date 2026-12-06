@@ -43,8 +43,8 @@ export function graph(items: Item[], filter: { project?: string }, name: (projec
       nodes.get(p)!.warn = "Overrides Global: " + shared.join(", ");
     }
   }
-  for (const [name, set] of owners)
-    if (set.size > 1) nodes.get(`mcp:${name}`)!.warn = `Defined in ${set.size} places: ` + [...set].sort(cmp).map((o) => nodes.get(o)!.label).join(", ");
+  for (const [server, set] of owners)
+    if (set.size > 1) nodes.get(`mcp:${server}`)!.warn = `Defined in ${set.size} places: ` + [...set].sort(cmp).map((o) => nodes.get(o)!.label).join(", ");
   return {
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
     edges: [...edges.values()].sort((a, b) => cmp(`${a.from}>${a.to}:${a.kind}`, `${b.from}>${b.to}:${b.kind}`)),

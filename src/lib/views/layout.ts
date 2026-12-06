@@ -4,12 +4,13 @@ export const ROW_H = 28;
 export const HEAD = 28;
 export const PAD_L = 24;
 export const GAP = 56;
+export const PAD_R = 8;
 
 const COL: Record<Node["group"], number> = { layer: 0, project: 0, plugin: 1, mcp: 2 };
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
-  const colW = Math.max(80, (width - PAD_L - 2 * GAP) / 3);
+  const colW = Math.max(80, (width - PAD_L - PAD_R - 2 * GAP) / 3);
   const cols: Node[][] = [[], [], []];
   for (const n of g.nodes) cols[COL[n.group]].push(n);
 
@@ -33,5 +34,5 @@ export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
   cols.forEach((nodes, c) =>
     nodes.forEach((n, i) => (pos[n.id] = { x: PAD_L + c * (colW + GAP), y: HEAD + i * ROW_H + ROW_H / 2 })),
   );
-  return { pos, colW, height: HEAD + ROW_H * Math.max(0, ...cols.map((c) => c.length)) };
+  return { pos, colW, width: PAD_L + 3 * colW + 2 * GAP + PAD_R, height: HEAD + ROW_H * Math.max(0, ...cols.map((c) => c.length)) };
 }
