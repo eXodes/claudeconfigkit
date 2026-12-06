@@ -31,9 +31,10 @@ export function treeSections(items: Item[], projects: string[], missing: string[
     if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list) });
   }
   const lab = (p: string) => meta[p]?.label;
-  // labelled groups A-Z, unlabelled last; the sort is stable so projects keep their order inside a group
-  const byLabel = (a: string, b: string) => (lab(a) && lab(b) ? lab(a)!.localeCompare(lab(b)!) : lab(a) ? -1 : lab(b) ? 1 : 0);
-  const all = [...new Set([...projects, ...items.flatMap((i) => (i.project ? [i.project] : [])), ...missing])].filter((p) => !meta[p]?.hidden).sort(byLabel);
+  const order = [...new Set([...projects, ...items.flatMap((i) => (i.project ? [i.project] : [])), ...missing])].filter((p) => !meta[p]?.hidden);
+  // a label group sits where its first project is; unlabelled last. The sort is stable, so order holds inside a group.
+  const rank = (p: string) => (lab(p) ? order.findIndex((q) => lab(q) === lab(p)) : Infinity);
+  const all = [...order].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) < rank(b) ? -1 : 1));
   const names = all.map((p) => projectName(meta, p));
   const grouped = all.some(lab);
   all.forEach((p, x) => {

@@ -5,6 +5,7 @@
   import { overview } from "../lib/views/overview";
   import { relativeTime, shortPath, sourceLabel } from "../lib/views/timeline";
   import Icon from "./Icon.svelte";
+  import QuickChange from "./QuickChange.svelte";
 
   const o = $derived(overview(app.findings, app.items));
   const home = $derived(app.host.home);
@@ -43,6 +44,8 @@
   {#if !o.errors && !o.warnings}
     <p class="muted">{blocked ? "See the banner above for why." : "No errors or warnings in your config."}</p>
   {/if}
+
+  <QuickChange />
 
   {#each o.groups as g (g.check)}
     <section>

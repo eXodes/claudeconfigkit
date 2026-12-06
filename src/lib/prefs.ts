@@ -11,7 +11,11 @@ export type Prefs = {
   driftMs: number;
   retention: { maxAgeDays?: number; maxEntries?: number };
   redactPatterns: string[];
+  treeWidth?: number;
 };
+
+export const TREE_WIDTH = { min: 200, max: 600, default: 280 };
+export const clampTreeWidth = (n: number) => Math.min(TREE_WIDTH.max, Math.max(TREE_WIDTH.min, Math.round(n)));
 
 export const DEFAULT_PREFS: Prefs = {
   claude: { modelTier: "default" },
@@ -75,6 +79,7 @@ export async function loadPrefs(host: Host, appData: string): Promise<Prefs> {
     driftMs: typeof r.driftMs === "number" && Number.isInteger(r.driftMs) && r.driftMs >= 2000 ? r.driftMs : DEFAULT_PREFS.driftMs,
     retention: { ...(maxAgeDays && { maxAgeDays }), ...(maxEntries && { maxEntries }) },
     redactPatterns: strs(r.redactPatterns, DEFAULT_PREFS.redactPatterns).filter(validRe),
+    ...(typeof r.treeWidth === "number" && Number.isFinite(r.treeWidth) && { treeWidth: clampTreeWidth(r.treeWidth) }),
   };
 }
 

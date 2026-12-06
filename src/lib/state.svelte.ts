@@ -8,7 +8,7 @@ import { drawIcon } from "./icon";
 import { createDesktopHost } from "./platform/desktop-host";
 import type { Host } from "./platform/host";
 import { migrateLegacyAppData, paths } from "./platform/paths";
-import { cleanMeta, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
+import { cleanMeta, clampTreeWidth, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
 import { parseFrontmatter } from "./scan/frontmatter";
 import { buildModel, type Item } from "./scan/model";
 import { suggestProjects, type ProjectMeta } from "./scan/projects";
@@ -233,6 +233,23 @@ export class App {
       const projectMeta = next ? { ...rest, [path]: next } : rest;
       await savePrefs(this.host, this.appData, { ...$state.snapshot(this.prefs), projectMeta });
       this.prefs.projectMeta = projectMeta;
+    });
+  }
+
+  setProjectOrder(projects: string[]): Promise<void> {
+    return this.exclusive(async () => {
+      const cur = $state.snapshot(this.prefs.projects);
+      if (projects.length !== cur.length || [...projects].sort().join("\0") !== [...cur].sort().join("\0")) throw new Error("Project list changed");
+      await savePrefs(this.host, this.appData, { ...$state.snapshot(this.prefs), projects });
+      this.prefs.projects = projects;
+    });
+  }
+
+  setTreeWidth(n: number): Promise<void> {
+    return this.exclusive(async () => {
+      const treeWidth = clampTreeWidth(n);
+      await savePrefs(this.host, this.appData, { ...$state.snapshot(this.prefs), treeWidth });
+      this.prefs.treeWidth = treeWidth;
     });
   }
 

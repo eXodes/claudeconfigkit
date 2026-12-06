@@ -1,3 +1,10 @@
+<script module lang="ts">
+  let openIt: (() => void) | null = null;
+  export function openQuickOpen() {
+    openIt?.();
+  }
+</script>
+
 <script lang="ts">
   import { tick } from "svelte";
   import { app } from "../lib/state.svelte";
@@ -21,11 +28,22 @@
     if (!(mac ? e.metaKey : e.ctrlKey) || !k || e.isComposing) return;
     e.preventDefault();
     if (e.repeat) return;
+    show();
+  }
+
+  function show() {
     if (dlg.open) return input.focus();
     query = "";
     sel = 0;
     dlg.showModal();
   }
+
+  $effect(() => {
+    openIt = show;
+    return () => {
+      if (openIt === show) openIt = null;
+    };
+  });
 
   function open(r: QuickResult) {
     if (r.kind === "page") go(r.page);

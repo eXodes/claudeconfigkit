@@ -12,8 +12,8 @@ const LOG = `${DATA}/history/log.jsonl`;
 const apps: App[] = [];
 afterEach(() => apps.splice(0).forEach((a) => a.stop()));
 
-async function ready() {
-  const host = createMemoryHost({ ...homeFiles(), [`${DATA}/prefs.json`]: JSON.stringify({ projects: [APP] }) });
+async function ready(projects = [APP]) {
+  const host = createMemoryHost({ ...homeFiles(), [`${DATA}/prefs.json`]: JSON.stringify({ projects }) });
   const a = createApp();
   apps.push(a);
   await a.boot(fakeDesktop(host).desktop);
@@ -40,6 +40,35 @@ describe("app writes for Ask and Preferences", () => {
     expect(r.ok).toBe(true);
     expect(JSON.parse(host.files.get(f)!)).toEqual({ model: "haiku" });
     expect(log().at(-1)?.source).toBe("preferences");
+  });
+
+  it("setTreeWidth clamps, saves and does not rescan", async () => {
+    const { a, host } = await ready();
+    const items = a.items;
+    await a.setTreeWidth(10);
+    expect(JSON.parse(host.files.get(`${DATA}/prefs.json`)!).treeWidth).toBe(200);
+    expect(a.prefs.treeWidth).toBe(200);
+    expect(a.items).toBe(items);
+  });
+
+  it("setProjectOrder saves the new order and does not rescan", async () => {
+    const other = `${H}/other`;
+    const { a, host } = await ready([APP, other]);
+    const items = a.items;
+    await a.setProjectOrder([other, APP]);
+    expect(JSON.parse(host.files.get(`${DATA}/prefs.json`)!).projects).toEqual([other, APP]);
+    expect(a.prefs.projects).toEqual([other, APP]);
+    expect(a.items).toBe(items);
+  });
+
+  it("setProjectOrder rejects a list that adds or drops a project", async () => {
+    const other = `${H}/other`;
+    const { a, host } = await ready([APP, other]);
+    const before = host.files.get(`${DATA}/prefs.json`);
+    await expect(a.setProjectOrder([APP])).rejects.toThrow("Project list changed");
+    await expect(a.setProjectOrder([APP, `${H}/unknown`])).rejects.toThrow("Project list changed");
+    expect(host.files.get(`${DATA}/prefs.json`)).toBe(before);
+    expect(a.prefs.projects).toEqual([APP, other]);
   });
 
   it("updatePrefs saves app prefs, keeps tracking and reruns checks", async () => {

@@ -61,6 +61,18 @@ describe("prefs", () => {
     expect((await loadPrefs(h, A)).projectMeta).toEqual({ "/a": { name: "A", label: "work", hidden: true } });
   });
 
+  it("loads tree width clamped, ignoring non-numbers", async () => {
+    const w = async (treeWidth: unknown) => (await loadPrefs(createMemoryHost({ [F]: JSON.stringify({ treeWidth }) }), A)).treeWidth;
+    expect(await w(340)).toBe(340);
+    expect(await w(50)).toBe(200);
+    expect(await w(-5)).toBe(200);
+    expect(await w(9000)).toBe(600);
+    expect(await w("wide")).toBeUndefined();
+    expect(await w(null)).toBeUndefined();
+    expect(await loadPrefs(createMemoryHost(), A)).toEqual(DEFAULT_PREFS);
+    expect(await loadPrefs(createMemoryHost({ [F]: "{}" }), A)).toEqual(DEFAULT_PREFS);
+  });
+
   it("drops redact patterns that are not valid regular expressions", async () => {
     const h = createMemoryHost({ [F]: JSON.stringify({ redactPatterns: ["ok_.*", "(", "[a-", "pin"] }) });
     expect((await loadPrefs(h, A)).redactPatterns).toEqual(["ok_.*", "pin"]);
