@@ -18,8 +18,15 @@ export function representative(items: Item[], nodeId: string, project?: string):
       return pool.find((i) => (i.layer === "project-shared" || i.layer === "project-local") && i.project === name);
     case "plugin":
       return pool.find((i) => i.kind === "plugin" && i.name === name) ?? pool.find((i) => i.fromPlugin === name);
-    case "mcp":
+    case "mcp": {
+      // plugin servers are keyed mcp:plugin:<plugin id>:<server>
+      if (name.startsWith("plugin:")) {
+        const cut = name.lastIndexOf(":");
+        const from = name.slice(7, cut);
+        return pool.find((i) => i.kind === "mcp" && i.fromPlugin === from && i.name === name.slice(cut + 1));
+      }
       return pool.find((i) => i.kind === "mcp" && i.name === name);
+    }
     default:
       return undefined;
   }

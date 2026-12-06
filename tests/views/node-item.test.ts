@@ -28,4 +28,12 @@ describe("representative", () => {
     const { items } = await buildModel(host, await listTracked(host, [APP], true));
     expect(representative(items, "mcp:local-stdio", "/elsewhere")).toBeUndefined();
   });
+
+  it("resolves a plugin server node to the plugin's item", () => {
+    const base = { layer: "global" as const, file: "/f", value: null, readonly: false, kind: "mcp" as const, name: "x" };
+    const user = { ...base, id: "u" };
+    const plug = { ...base, id: "p", layer: "plugin" as const, fromPlugin: "pl@m" };
+    expect(representative([user, plug], "mcp:plugin:pl@m:x")?.id).toBe("p");
+    expect(representative([user, plug], "mcp:x")?.id).toBe("u");
+  });
 });

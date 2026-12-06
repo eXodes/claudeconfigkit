@@ -55,6 +55,22 @@ describe("graph", () => {
     expect(fs.has("layer:global")).toBe(true);
     expect(fs.has("project:/p")).toBe(false);
   });
+  it("related follows inherits and disabled edges but not overrides", () => {
+    const g = {
+      nodes: ["a", "b", "c", "d"].map((id) => ({ id, label: id, group: "mcp" as const })),
+      edges: [
+        { from: "a", to: "b", kind: "inherits" as const },
+        { from: "b", to: "c", kind: "disabled" as const },
+        { from: "c", to: "d", kind: "overrides" as const },
+      ],
+    };
+    expect([...related(g, ["b"])].sort()).toEqual(["a", "b", "c"]);
+    expect([...related(g, ["c"])].sort()).toEqual(["a", "b", "c"]);
+  });
+  it("conflicts highlight includes off nodes", () => {
+    const g = { nodes: [{ id: "x", label: "x", group: "mcp" as const, state: "off" as const }, { id: "y", label: "y", group: "mcp" as const }], edges: [] };
+    expect([...highlight(g, { query: "", conflicts: true })!]).toEqual(["x"]);
+  });
   it("highlight combines focus, query and conflicts", () => {
     const g = graph(items, { project: "/p" });
     expect(highlight(g, { query: "", conflicts: false })).toBeNull();
@@ -104,6 +120,23 @@ describe("layout", () => {
     };
     const { pos } = layout(cg, 800);
     expect(pos["mcp:b"].y).toBeLessThan(pos["mcp:a"].y);
+  });
+  it("orders children by inherits parents too", () => {
+    const ig = {
+      nodes: [
+        { id: "layer:global", label: "Global", group: "layer" as const },
+        { id: "project:/p", label: "p", group: "project" as const },
+        { id: "mcp:a", label: "a", group: "mcp" as const },
+        { id: "mcp:b", label: "b", group: "mcp" as const },
+      ],
+      edges: [
+        { from: "layer:global", to: "mcp:a", kind: "inherits" as const },
+        { from: "project:/p", to: "mcp:b", kind: "provides" as const },
+      ],
+    };
+    expect(layout(ig, 800).pos["mcp:a"].y).toBeLessThan(layout(ig, 800).pos["mcp:b"].y);
+    const flipped = { ...ig, edges: [{ ...ig.edges[0], to: "mcp:b" }, { ...ig.edges[1], to: "mcp:a" }] };
+    expect(layout(flipped, 800).pos["mcp:b"].y).toBeLessThan(layout(flipped, 800).pos["mcp:a"].y);
   });
   it("sorts parentless nodes last", () => {
     const pg = {
