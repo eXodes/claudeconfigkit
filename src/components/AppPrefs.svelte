@@ -5,6 +5,8 @@
   import { reorder } from "../lib/views/prefs";
   import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
 
+  let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();
+
   const snap = () => {
     const { claude, disabledChecks, driftMs, retention, redactPatterns } = $state.snapshot(app.prefs);
     return {
@@ -20,7 +22,10 @@
   };
   let saved = $state(snap());
   let d = $state(snap());
-  const dirty = $derived(JSON.stringify(d) !== JSON.stringify(saved));
+  const changed = $derived(JSON.stringify(d) !== JSON.stringify(saved));
+  $effect(() => {
+    if (section === "app") dirty = changed;
+  });
   let status = $state<{ ok: boolean; text: string } | null>(null);
   let busy = $state(false);
 
@@ -122,8 +127,7 @@
 </script>
 
 <section>
-  <h2>This app</h2>
-
+  {#if section === "projects"}
   <h3>Tracked projects</h3>
   <ul>
     {#each app.prefs.projects as p, i (p)}
@@ -179,7 +183,7 @@
     Include Claude Desktop
   </label>
   {#if trackMsg}<p class="callout err">{trackMsg}</p>{/if}
-
+  {:else}
   <h3>Built-in Claude</h3>
   <div class="grid">
     <span>Model tier</span>
@@ -213,23 +217,19 @@
   <p class="muted">One pattern per line. Keys matching a pattern are hidden from Claude, like token or password.</p>
   <textarea bind:value={d.patterns} rows="3" spellcheck="false" aria-label="Extra redaction patterns"></textarea>
 
-  {#if problem && dirty}<p class="callout err">{problem}</p>{/if}
+  {#if problem && changed}<p class="callout err">{problem}</p>{/if}
   {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
   <div class="row">
-    <button class="primary" onclick={save} disabled={busy || !dirty || !!problem}>Save</button>
-    <button onclick={() => (d = snap())} disabled={busy || !dirty}>Revert</button>
+    <button class="primary" onclick={save} disabled={busy || !changed || !!problem}>Save</button>
+    <button onclick={() => (d = snap())} disabled={busy || !changed}>Revert</button>
   </div>
+  {/if}
 </section>
 
 <style>
   section {
     display: grid;
     gap: var(--s2);
-  }
-  h2 {
-    font-size: var(--t-lg);
-    font-weight: 600;
-    margin: 0;
   }
   h3 {
     font-size: var(--t-md);
