@@ -42,6 +42,8 @@ describe("toolLabel", () => {
     expect(toolLabel("list_items", { query: "x".repeat(200) })).toHaveLength(60);
     expect(toolLabel("list_items", {})).toBe("List items");
     expect(toolLabel("read_item", { item_id: "x" })).toBe("Read item");
+    expect(toolLabel("read_item", { item_id: "x" }, "foo")).toBe("Read item · foo");
+    expect(toolLabel("read_item", { item_id: "x" }, "y".repeat(200))).toHaveLength(60);
     expect(toolLabel("list_findings", null)).toBe("List findings");
     expect(toolLabel("propose_change", {})).toBe("Propose change");
     expect(toolLabel("other", {})).toBe("other");

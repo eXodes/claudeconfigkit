@@ -6,7 +6,7 @@ export type McpState = { origin: Origin; enabled: boolean; locked?: string };
 const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 export const NOT_OPENED = "Open this project in Claude Code once first";
 export const SHARED_OFF = "Disabled in shared settings";
-const MANAGED ="Set by your organization";
+const MANAGED = "Set by your organization";
 
 // claude.ai connector items are built from ~/.claude.json's claudeAiMcpEverConnected list
 const isConnector = (i: Item) => i.keyPath?.[0] === "claudeAiMcpEverConnected";

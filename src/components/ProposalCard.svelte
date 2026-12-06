@@ -15,7 +15,7 @@
 <article class:done={status === "applied" || status === "discarded"}>
   <header class="head">
     {#if selectable}
-      <input type="checkbox" bind:checked={entry.include} disabled={status !== "open"} aria-label="Include this change" />
+      <input type="checkbox" bind:checked={entry.include} disabled={status !== "open"} aria-label={`Include ${item ? item.name : (p.keyPath?.join(".") ?? where)}`} />
     {/if}
     <div>
       <strong>{item ? `Change ${item.name}` : `Set ${p.keyPath?.join(".") ?? "file"}`}</strong>

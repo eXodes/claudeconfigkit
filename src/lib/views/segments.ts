@@ -18,13 +18,13 @@ export function segments(text: string, events: ToolEvent[]): Segment[] {
 const MAX_LABEL = 60;
 
 // Built from the tool input only, never its output, so it is safe to show without redaction.
-export function toolLabel(name: string, input: unknown): string {
+export function toolLabel(name: string, input: unknown, itemName?: string): string {
   const i = (input && typeof input === "object" ? input : {}) as { kind?: unknown; query?: unknown };
   let label: string;
   if (name === "list_items") {
     const arg = typeof i.kind === "string" && i.kind ? i.kind : typeof i.query === "string" && i.query ? `"${i.query}"` : "";
     label = arg ? `List items · ${arg}` : "List items";
-  } else if (name === "read_item") label = "Read item";
+  } else if (name === "read_item") label = itemName ? `Read item · ${itemName}` : "Read item";
   else if (name === "list_findings") label = "List findings";
   else if (name === "propose_change") label = "Propose change";
   else label = name;

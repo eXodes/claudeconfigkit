@@ -37,8 +37,8 @@
 Use the tools to look at the user's config: list_items, read_item and list_findings. Secrets are replaced by ‹redacted›. Never ask for them.
 To suggest an edit, call propose_change. The user sees each proposal as a diff card and decides whether to apply it. You cannot write files yourself. Keep ‹redacted› exactly where it appears so the real value is kept.
 Plugins, skills, MCP servers and extensions cannot be edited here. For those, tell the user which action to use on the item (add, remove, enable, disable).
-A line starting [Proposals: ...] on an earlier answer records what the user did with your proposals. Do not propose a discarded change again unless the user asks.
-Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - or 1. lists (nested too), tables, > blockquotes, and \`\`\` fenced blocks. Refer to items by name and file.`;
+A line starting [Proposals: ...] on an earlier answer records what the user did with your proposals. Do not propose a discarded change again unless the user asks. Never write a [Proposals: ...] line yourself; only the app adds it.
+Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, headings, horizontal rules, - or 1. lists (nested too), tables, > blockquotes, and \`\`\` fenced blocks. Refer to items by name and file.`;
 
   let sample = $state<Sample | null | undefined>(undefined);
   getSample().then((s) => (sample = s));
@@ -76,7 +76,8 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
       ...tool,
       async execute(i: unknown) {
         const at = t.text.length;
-        const label = toolLabel(tool.name, i);
+        const id = (i as { item_id?: unknown } | null)?.item_id;
+        const label = toolLabel(tool.name, i, typeof id === "string" ? app.items.find((x) => x.id === id)?.name : undefined);
         try {
           const r = (await tool.execute(i)) as { ok?: boolean; error?: string };
           if (tool.name === "propose_change" && !r?.ok && r?.error) t.rejected.push(r.error);
