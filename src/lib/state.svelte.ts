@@ -236,6 +236,15 @@ export class App {
     });
   }
 
+  setProjectOrder(projects: string[]): Promise<void> {
+    return this.exclusive(async () => {
+      const cur = $state.snapshot(this.prefs.projects);
+      if (projects.length !== cur.length || [...projects].sort().join("\0") !== [...cur].sort().join("\0")) throw new Error("Project list changed");
+      await savePrefs(this.host, this.appData, { ...$state.snapshot(this.prefs), projects });
+      this.prefs.projects = projects;
+    });
+  }
+
   setTreeWidth(n: number): Promise<void> {
     return this.exclusive(async () => {
       const treeWidth = clampTreeWidth(n);
