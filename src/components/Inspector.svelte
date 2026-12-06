@@ -4,6 +4,7 @@
   import { href } from "../lib/router.svelte";
   import { effective, type Column } from "../lib/views/effective";
   import type { Item } from "../lib/scan/model";
+  import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
   import Icon from "./Icon.svelte";
 
@@ -18,7 +19,6 @@
     managed: "Managed",
     plugin: "Plugin",
   };
-  const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
   const overrides = $derived.by(() => {
     const col = COLS.find((c) => c === item.layer);
@@ -113,7 +113,7 @@
       <dt class="faint">Overridden by</dt>
       <dd>
         {#each overrides as o}
-          <a href={href("home", o.itemId)}>{LAYER[o.layer]} in {base(o.project)}</a><br />
+          <a href={href("home", o.itemId)}>{LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
         {/each}
       </dd>
     {/if}

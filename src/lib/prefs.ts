@@ -1,10 +1,11 @@
 import { parseJson } from "./json/keypath";
 import type { Host } from "./platform/host";
-import { isHome } from "./scan/projects";
+import { isHome, type ProjectMeta } from "./scan/projects";
 
 export type Prefs = {
   claude: { modelTier: "quick" | "default" | "complex"; model?: string; effort?: "low" | "medium" | "high" };
   projects: string[];
+  projectMeta: Record<string, ProjectMeta>;
   includeDesktop: boolean;
   disabledChecks: string[];
   driftMs: number;
@@ -15,6 +16,7 @@ export type Prefs = {
 export const DEFAULT_PREFS: Prefs = {
   claude: { modelTier: "default" },
   projects: [],
+  projectMeta: {},
   includeDesktop: true,
   disabledChecks: [],
   driftMs: 10000,
@@ -36,6 +38,15 @@ const validRe = (p: string) => {
 const posInt = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : undefined);
 const oneOf = <T extends string>(v: unknown, set: readonly T[]) => set.find((x) => x === v);
 
+export function cleanMeta(v: unknown): ProjectMeta | undefined {
+  if (!isObj(v)) return;
+  const str = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : undefined);
+  const name = str(v.name);
+  const label = str(v.label);
+  const m: ProjectMeta = { ...(name && { name }), ...(label && { label }), ...(v.hidden === true && { hidden: true }) };
+  return Object.keys(m).length ? m : undefined;
+}
+
 const file = (appData: string) => `${appData}/prefs.json`;
 
 export async function loadPrefs(host: Host, appData: string): Promise<Prefs> {
@@ -49,13 +60,16 @@ export async function loadPrefs(host: Host, appData: string): Promise<Prefs> {
   const effort = oneOf(c.effort, ["low", "medium", "high"]);
   const maxAgeDays = posInt(t.maxAgeDays);
   const maxEntries = posInt(t.maxEntries);
+  const projects = strs(r.projects, DEFAULT_PREFS.projects).filter((p) => !isHome(host.home, p));
+  const meta = isObj(r.projectMeta) ? r.projectMeta : {};
   return {
     claude: {
       modelTier: oneOf(c.modelTier, ["quick", "default", "complex"]) ?? DEFAULT_PREFS.claude.modelTier,
       ...(model !== undefined && { model }),
       ...(effort && { effort }),
     },
-    projects: strs(r.projects, DEFAULT_PREFS.projects).filter((p) => !isHome(host.home, p)),
+    projects,
+    projectMeta: Object.fromEntries(projects.flatMap((p) => { const m = cleanMeta(meta[p]); return m ? [[p, m]] : []; })),
     includeDesktop: typeof r.includeDesktop === "boolean" ? r.includeDesktop : DEFAULT_PREFS.includeDesktop,
     disabledChecks: strs(r.disabledChecks, DEFAULT_PREFS.disabledChecks),
     driftMs: typeof r.driftMs === "number" && Number.isInteger(r.driftMs) && r.driftMs >= 2000 ? r.driftMs : DEFAULT_PREFS.driftMs,

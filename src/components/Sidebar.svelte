@@ -3,6 +3,7 @@
   import { href, route, PAGES } from "../lib/router.svelte";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "./Icon.svelte";
+  import { APP_VERSION } from "../lib/app";
 
   const errors = $derived(app.findings.filter((f) => f.severity === "error").length);
   const warnings = $derived(app.findings.filter((f) => f.severity === "warning").length);
@@ -22,7 +23,7 @@
       </a>
     {/each}
   </nav>
-  <p class="faint">⌘K Quick open</p>
+  <p class="faint">⌘K Quick open{#if APP_VERSION} · v{APP_VERSION}{/if}</p>
 </aside>
 
 <style>

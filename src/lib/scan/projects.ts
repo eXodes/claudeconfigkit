@@ -6,12 +6,33 @@ import type { Layer } from "./tracked";
 const trim = (p: string) => p.replace(/\/+$/, "") || "/";
 export const isHome = (home: string, p: string) => trim(expandHome(home, p.trim())) === trim(home);
 
+export type ProjectMeta = { name?: string; label?: string; hidden?: boolean };
+
+export const baseName = (p: string) => p.slice(p.lastIndexOf("/") + 1) || p;
+export const projectName = (meta: Record<string, ProjectMeta>, p: string) => meta[p]?.name ?? baseName(p);
+
+// A linked worktree's .git is a file: "gitdir: <repo>/.git/worktrees/<name>". Submodules point at .git/modules instead.
+const linked = (gitFile: string | null) => /^gitdir:.*\/worktrees\//m.test(gitFile ?? "");
+
+// The path check also catches Claude Code worktrees that were deleted but are still listed in ~/.claude.json.
+export async function isWorktree(host: Host, path: string): Promise<boolean> {
+  if (path.includes("/.claude/worktrees/")) return true;
+  const git = await host.stat(`${path}/.git`);
+  // reading a directory throws, so only read when .git is a file
+  return !!git && !git.isDir && linked(await host.read(`${path}/.git`));
+}
+
 export async function suggestProjects(host: Host): Promise<{ path: string; exists: boolean }[]> {
   const text = await host.read(paths(host.home).claudeJson);
   const r = text === null ? null : parseJson(text);
   const projects = r?.ok ? getAt(r.value, ["projects"]) : undefined;
   if (typeof projects !== "object" || projects === null) return [];
-  return Promise.all(Object.keys(projects).filter((p) => !isHome(host.home, p)).map(async (path) => ({ path, exists: (await host.stat(path)) !== null })));
+  const rows = await Promise.all(
+    Object.keys(projects)
+      .filter((p) => !isHome(host.home, p))
+      .map(async (path) => ({ path, exists: (await host.stat(path)) !== null, worktree: await isWorktree(host, path) })),
+  );
+  return rows.filter((r) => !r.worktree).map(({ path, exists }) => ({ path, exists }));
 }
 
 const esc = (s: string) => s.replace(/[.+^${}()|[\]\\?]/g, "\\$&");
@@ -54,7 +75,10 @@ export async function projectFiles(host: Host, root: string, rescan = true): Pro
   ]);
   const ignored = ignorer(await host.read(`${root}/.gitignore`));
   const walk = async (dir: string, rel: string): Promise<void> => {
-    for (const e of await host.list(dir)) {
+    const entries = await host.list(dir);
+    // a worktree nested in the project is its own checkout, not part of this project (the root itself is whatever the user tracked)
+    if (rel && entries.some((e) => e.name === ".git" && !e.isDir) && linked(await host.read(`${dir}/.git`))) return;
+    for (const e of entries) {
       const r = rel ? `${rel}/${e.name}` : e.name;
       if (e.name === "node_modules" || e.name === ".git" || ignored(r, e.isDir)) continue;
       if (e.isDir) await walk(`${dir}/${e.name}`, r);

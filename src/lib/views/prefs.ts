@@ -1,10 +1,10 @@
 import { getAt } from "../json/keypath";
 import type { Item } from "../scan/model";
+import { projectName, type ProjectMeta } from "../scan/projects";
 import { effective, type Column, type Row } from "./effective";
 
 export type Target = { layer: "global" } | { layer: "project-shared" | "project-local"; project: string };
 
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1) || p;
 const RANK: Column[] = ["project-local", "project-shared", "global"];
 
 export function layerFile(home: string, t: Target): string {
@@ -12,9 +12,11 @@ export function layerFile(home: string, t: Target): string {
   return `${t.project}/.claude/settings${t.layer === "project-local" ? ".local" : ""}.json`;
 }
 
-export const targetLabel = (t: Target) => (t.layer === "global" ? "Global" : `${base(t.project)} (${t.layer === "project-local" ? "local" : "shared"})`);
+type Meta = Record<string, ProjectMeta>;
 
-export function targets(projects: string[]): { id: string; label: string; target: Target }[] {
+export const targetLabel = (t: Target, meta: Meta = {}) => (t.layer === "global" ? "Global" : `${projectName(meta, t.project)} (${t.layer === "project-local" ? "local" : "shared"})`);
+
+export function targets(projects: string[], meta: Meta = {}): { id: string; label: string; target: Target }[] {
   const all: Target[] = [
     { layer: "global" },
     ...projects.flatMap((project): Target[] => [
@@ -22,12 +24,12 @@ export function targets(projects: string[]): { id: string; label: string; target
       { layer: "project-local", project },
     ]),
   ];
-  return all.map((t) => ({ id: t.layer === "global" ? "global" : `${t.layer}:${t.project}`, label: targetLabel(t), target: t }));
+  return all.map((t) => ({ id: t.layer === "global" ? "global" : `${t.layer}:${t.project}`, label: targetLabel(t, meta), target: t }));
 }
 
 // Labels of layers above the target that set this key, highest first.
 // rows caches effective() per project; it is computed on demand when absent.
-export function overriddenBy(items: Item[], t: Target, keyPath: string[], projects: string[], rows?: Map<string, Row[]>): string[] {
+export function overriddenBy(items: Item[], t: Target, keyPath: string[], projects: string[], rows?: Map<string, Row[]>, meta: Meta = {}): string[] {
   const [key, ...rest] = keyPath;
   const sets = (v: unknown) => getAt(v, rest) !== undefined;
   const out: string[] = [];
@@ -37,7 +39,7 @@ export function overriddenBy(items: Item[], t: Target, keyPath: string[], projec
     const row = (rows?.get(p) ?? effective(items, p)).find((r) => r.key === `setting:${key}`);
     for (const col of above) {
       const cell = row?.cells[col];
-      if (cell && sets(cell.value)) out.push(targetLabel({ layer: col as "project-local" | "project-shared", project: p }));
+      if (cell && sets(cell.value)) out.push(targetLabel({ layer: col as "project-local" | "project-shared", project: p }, meta));
     }
   }
   return out;

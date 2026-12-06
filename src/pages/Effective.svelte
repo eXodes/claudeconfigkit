@@ -3,6 +3,7 @@
   import { href } from "../lib/router.svelte";
   import { effective, type Column } from "../lib/views/effective";
   import { fullText, truncate, valueText } from "../lib/views/format";
+  import { projectName } from "../lib/scan/projects";
 
   const COLS: [Column, string][] = [
     ["desktop", "Desktop"],
@@ -10,10 +11,10 @@
     ["project-shared", "Project shared"],
     ["project-local", "Project local"],
   ];
-  const base = (p: string) => p.slice(p.lastIndexOf("/") + 1) || p;
 
   let choice = $state<string | null>(null);
-  const project = $derived(choice !== null && app.prefs.projects.includes(choice) ? choice : app.prefs.projects[0]);
+  const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
+  const project = $derived(choice !== null && shown.includes(choice) ? choice : shown[0]);
   const rows = $derived(project ? effective(app.items, project) : []);
   const managed = $derived(new Set(app.items.filter((i) => i.layer === "managed").map((i) => `${i.kind}:${i.name}`)));
 </script>
@@ -21,11 +22,11 @@
 <div class="page">
   <header class="page-head">
     <h1>Effective</h1>
-    {#if app.prefs.projects.length}
+    {#if shown.length}
       <label>
         Project
         <select value={project} onchange={(e) => (choice = e.currentTarget.value)}>
-          {#each app.prefs.projects as p}<option value={p}>{base(p)}</option>{/each}
+          {#each shown as p}<option value={p}>{projectName(app.prefs.projectMeta, p)}</option>{/each}
         </select>
       </label>
     {/if}
