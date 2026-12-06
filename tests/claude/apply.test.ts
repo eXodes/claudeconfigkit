@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyEntry, applySelected, type ProposalEntry, type Writer } from "../../src/lib/claude/apply";
-import type { WriteResult } from "../../src/lib/write";
+import { HistoryStore } from "../../src/lib/history/store";
+import { writeJsonKey, writeText, type Ctx, type WriteResult } from "../../src/lib/write";
+import { createMemoryHost } from "../support/memory-host";
 
 const ok = { ok: true, entry: {} } as unknown as WriteResult;
 const keyed = (file: string, key: string): ProposalEntry => ({
@@ -91,5 +93,50 @@ describe("applySelected", () => {
     const { w, calls } = writer();
     await applySelected(w, es, "q");
     expect(calls).toEqual(["/a.json:a", "/a.json:b"]);
+  });
+});
+
+describe("group apply against the real write path", () => {
+  const F = "/Users/exo/.claude/settings.json";
+  const setup = async () => {
+    const host = createMemoryHost({ [F]: '{"a":1,"b":1}\n' });
+    const ctx: Ctx = { host, store: await HistoryStore.open(host, "/app/history") };
+    const w: Writer = {
+      writeKey: (file, keyPath, value, base, _s, prompt) => writeJsonKey(ctx, file, keyPath, value, base, "claude", prompt === undefined ? undefined : { prompt }),
+      writeFile: (path, text, baseHash, _s, prompt) => writeText(ctx, path, text, baseHash, "claude", prompt === undefined ? undefined : { prompt }),
+    };
+    return { host, w };
+  };
+  const entry = (key: string, base: unknown, value: unknown): ProposalEntry => ({
+    p: { itemId: key, file: F, keyPath: [key], before: "", after: "", reason: "", value, base },
+    status: "open",
+    include: true,
+  });
+
+  it("conflicts a second entry on the same key and leaves a later entry open", async () => {
+    const { host, w } = await setup();
+    const es = [entry("a", 1, 2), entry("a", 1, 3), entry("b", 1, 9)];
+    await applySelected(w, es, "q");
+    expect(es.map((e) => e.status)).toEqual(["applied", "conflict", "open"]);
+    expect(JSON.parse(host.files.get(F)!)).toEqual({ a: 2, b: 1 });
+  });
+
+  it("applies entries on different keys of one file and keeps both changes", async () => {
+    const { host, w } = await setup();
+    const es = [entry("a", 1, 2), entry("b", 1, 3)];
+    await applySelected(w, es, "q");
+    expect(es.map((e) => e.status)).toEqual(["applied", "applied"]);
+    expect(JSON.parse(host.files.get(F)!)).toEqual({ a: 2, b: 3 });
+  });
+
+  it("leaves sibling entries untouched when one is applied or discarded", async () => {
+    const { host, w } = await setup();
+    const es = [entry("a", 1, 2), entry("b", 1, 3), entry("c", undefined, 4)];
+    await applyEntry(w, es[0], "q");
+    es[1].status = "discarded";
+    expect(es.map((e) => e.status)).toEqual(["applied", "discarded", "open"]);
+    expect(es[2].include).toBe(true);
+    expect(es[2].failure).toBeUndefined();
+    expect(JSON.parse(host.files.get(F)!)).toEqual({ a: 2, b: 1 });
   });
 });
