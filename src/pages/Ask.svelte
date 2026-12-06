@@ -32,7 +32,7 @@
 Use the tools to look at the user's config: list_items, read_item and list_findings. Secrets are replaced by ‹redacted›. Never ask for them.
 To suggest an edit, call propose_change. The user sees each proposal as a diff card and decides whether to apply it. You cannot write files yourself. Keep ‹redacted› exactly where it appears so the real value is kept.
 Plugins, skills, MCP servers and extensions cannot be edited here. For those, tell the user which action to use on the item (add, remove, enable, disable).
-Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - or 1. lists, and \`\`\` fenced blocks. Refer to items by name and file.`;
+Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - or 1. lists (nested too), tables, > blockquotes, and \`\`\` fenced blocks. Refer to items by name and file.`;
 
   let sample = $state<Sample | null | undefined>(undefined);
   getSample().then((s) => (sample = s));
@@ -113,7 +113,7 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
 
     <div class="log">
       {#each turns as t (t.id)}
-        <div class="you">{t.prompt}</div>
+        <div class="you"><Markdown text={t.prompt} /></div>
         <div class="answer">
           {#if t.text}<Markdown text={t.text} />{:else if t.status === "running"}<p class="muted">Thinking…</p>{/if}
           {#each t.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
@@ -172,7 +172,6 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
     padding: var(--s2) var(--s3);
     border-radius: var(--r-md);
     background: var(--sel);
-    white-space: pre-wrap;
   }
   .answer {
     display: grid;
