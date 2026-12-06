@@ -7,9 +7,19 @@ export const paths = (home: string) => ({
   desktopConfig: `${home}/Library/Application Support/Claude/claude_desktop_config.json`,
 });
 
-/** Moves the pre-rename "ClaudeKit" data folder to the current one, if only the old exists. */
+/**
+ * Moves the pre-rename "ClaudeKit" data folder to the current one. A current folder that holds no
+ * prefs or history (an earlier build created it empty) is trashed first so it cannot block the move.
+ * Errors propagate: continuing would create a fresh folder and orphan the old data.
+ */
 export async function migrateLegacyAppData(host: Host): Promise<void> {
   const old = `${host.home}/Library/Application Support/ClaudeKit`;
   const next = paths(host.home).appData;
-  if ((await host.stat(old))?.isDir && !(await host.stat(next))) await host.rename(old, next);
+  if (!(await host.stat(old))?.isDir) return;
+  if (await host.stat(next)) {
+    const used = (await host.read(`${next}/prefs.json`)) !== null || (await host.read(`${next}/history/log.jsonl`)) !== null;
+    if (used) return;
+    await host.trash(next);
+  }
+  await host.rename(old, next);
 }

@@ -11,17 +11,24 @@ test("paths for macOS home", () => {
   });
 });
 
-test("migrateLegacyAppData moves the old folder only when the new one is absent", async () => {
+test("migrateLegacyAppData", async () => {
   const old = "/Users/exo/Library/Application Support/ClaudeKit";
   const next = paths("/Users/exo").appData;
-  const run = async (files: Record<string, string>) => {
+  const run = async (files: Record<string, string>, fail = false) => {
     const host = createMemoryHost(files);
-    const renames: string[][] = [];
-    host.rename = async (a, b) => void renames.push([a, b]);
+    const calls: string[] = [];
+    host.rename = async (a, b) => {
+      if (fail) throw new Error("EPERM");
+      calls.push(`mv ${a} ${b}`);
+    };
+    host.trash = async (p) => void calls.push(`trash ${p}`);
     await migrateLegacyAppData(host);
-    return renames;
+    return calls;
   };
-  expect(await run({ [`${old}/prefs.json`]: "{}" })).toEqual([[old, next]]);
+  const mv = `mv ${old} ${next}`;
+  expect(await run({ [`${old}/prefs.json`]: "{}" })).toEqual([mv]);
   expect(await run({ [`${old}/prefs.json`]: "{}", [`${next}/prefs.json`]: "{}" })).toEqual([]);
+  expect(await run({ [`${old}/prefs.json`]: "{}", [`${next}/history/.keep`]: "" })).toEqual([`trash ${next}`, mv]);
   expect(await run({})).toEqual([]);
+  await expect(run({ [`${old}/prefs.json`]: "{}" }, true)).rejects.toThrow("EPERM");
 });

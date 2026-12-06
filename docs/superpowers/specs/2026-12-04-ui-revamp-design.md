@@ -1,10 +1,10 @@
-# ClaudeConfigKit UI revamp — design
+# ClaudeKit UI revamp — design
 
 Date: 2026-12-04 · Status: draft, awaiting approval
 
 ## Intent
 
-ClaudeConfigKit v1 is functionally complete but reads as a developer tool. The owner wants a full UX and visual pass that fixes three things at once:
+ClaudeKit v1 is functionally complete but reads as a developer tool. The owner wants a full UX and visual pass that fixes three things at once:
 
 1. **It looks unfinished.** Flat hierarchy, no spacing or type scale, borders on everything.
 2. **What matters is buried.** Errors show only as a sidebar count and tree dots. The Home pane is empty until you pick an item. Effective winners are double-encoded.

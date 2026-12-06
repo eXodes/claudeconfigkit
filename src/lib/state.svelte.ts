@@ -149,7 +149,7 @@ export class App {
     try {
       if (!this.store) {
         this.host = await createDesktopHost(d);
-        await migrateLegacyAppData(this.host).catch(() => {});
+        await migrateLegacyAppData(this.host);
         this.appData = paths(this.host.home).appData;
         this.store = await HistoryStore.open(this.host, `${this.appData}/history`);
         this.ctx.host = this.host;

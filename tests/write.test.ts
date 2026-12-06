@@ -102,8 +102,8 @@ it("writes through a symlink via the real path only", async () => {
   host.rename = (a, b) => (renames.push([a, b]), r(a, b));
   const res = await writeJsonKey(ctx, P, ["a"], 2, 1, "editor");
   expect(res.ok).toBe(true);
-  expect(renames.filter(([a]) => !a.startsWith("/app/"))).toEqual([[`${real}.claudeconfigkit-tmp`, real]]);
-  expect(writes.filter((p) => !p.startsWith("/app/"))).toEqual([`${real}.claudeconfigkit-tmp`]);
+  expect(renames.filter(([a]) => !a.startsWith("/app/"))).toEqual([[`${real}.claudekit-tmp`, real]]);
+  expect(writes.filter((p) => !p.startsWith("/app/"))).toEqual([`${real}.claudekit-tmp`]);
   expect(JSON.parse(host.files.get(real)!)).toEqual({ a: 2 });
 });
 
@@ -166,7 +166,7 @@ it("rename failure reports io, removes temp, records nothing", async () => {
   const r = await writeText(ctx, P, "{}", await sha256('{"a":1,"b":1}\n'), "editor");
   expect(r).toMatchObject({ ok: false, reason: "io", message: "boom" });
   expect(host.files.get(P)).toBe('{"a":1,"b":1}\n');
-  expect(host.files.has(`${P}.claudeconfigkit-tmp`)).toBe(false);
+  expect(host.files.has(`${P}.claudekit-tmp`)).toBe(false);
   expect(await ctx.store.entries()).toHaveLength(0);
 });
 
@@ -239,11 +239,11 @@ it("copies an existing target to the temp file before writing, so its mode is ke
   host.copy = (a, b) => (calls.push(`copy ${a} ${b}`), c(a, b));
   host.write = (p, d) => (calls.push(`write ${p}`), w(p, d));
   expect((await writeJsonKey(ctx, P, ["a"], 2, 1, "editor")).ok).toBe(true);
-  const T = `${P}.claudeconfigkit-tmp`;
+  const T = `${P}.claudekit-tmp`;
   expect(calls.filter((x) => !x.includes(" /app/"))).toEqual([`copy ${P} ${T}`, `write ${T}`]);
   calls.length = 0;
   expect((await writeText(ctx, "/n/new.md", "x", null, "editor")).ok).toBe(true);
-  expect(calls.filter((x) => !x.includes(" /app/"))).toEqual(["write /n/new.md.claudeconfigkit-tmp"]);
+  expect(calls.filter((x) => !x.includes(" /app/"))).toEqual(["write /n/new.md.claudekit-tmp"]);
 });
 
 it("writes a key inside an array, such as one hook entry", async () => {
