@@ -204,6 +204,10 @@
     stroke: var(--accent);
     stroke-dasharray: 6 3;
   }
+  .edge.inherits {
+    stroke: var(--text-3);
+    stroke-width: 1;
+  }
   .edge.disabled {
     stroke: var(--text-3);
     stroke-dasharray: 6 3;
@@ -287,6 +291,9 @@
   }
   .sw.overrides {
     border-top: 2px dashed var(--accent);
+  }
+  .sw.inherits {
+    border-top: 1px solid var(--text-3);
   }
   .sw.disabled {
     border-top: 2px dashed var(--text-3);

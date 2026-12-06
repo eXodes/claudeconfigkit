@@ -24,18 +24,23 @@ export function lensGraph(items: Item[], project: string, name: (p: string) => s
   const userOn = new Map<string, boolean>();
   const shared = new Map<string, boolean>();
   const local = new Map<string, boolean>();
+  const ids = new Set<string>();
   for (const i of live) {
+    if (i.layer === "plugin" && i.fromPlugin) ids.add(i.fromPlugin);
     if (i.kind !== "plugin") continue;
+    ids.add(i.name);
     if (i.layer === "global") userOn.set(i.name, i.value === true);
     else if (mine(i) && i.layer === "project-shared") shared.set(i.name, i.value === true);
     else if (mine(i) && i.layer === "project-local") local.set(i.name, i.value === true);
   }
   const off = new Set<string>();
-  for (const id of new Set([...userOn.keys(), ...shared.keys(), ...local.keys()])) {
+  for (const id of ids) {
+    // like the scanner: no user entry means on, only an explicit false disables
+    const user = userOn.get(id) !== false;
     const here = local.get(id) ?? shared.get(id);
-    if (!userOn.get(id) && here === undefined) continue;
-    const on = here ?? userOn.get(id)!;
-    const byProject = userOn.get(id) !== true;
+    if (!user && !here) continue;
+    const on = here ?? user;
+    const byProject = !user;
     const from = byProject ? proj : global;
     const p = node({
       id: `plugin:${id}`, label: id, group: "plugin", state: on ? "on" : "off",
@@ -45,26 +50,32 @@ export function lensGraph(items: Item[], project: string, name: (p: string) => s
     edge(from, p, on ? (byProject ? "provides" : "inherits") : "disabled");
   }
 
-  const server = (n: string, owner: string, inherit: Edge["kind"], detail: string, stateKey = n) => {
+  const owners = new Map<string, Set<string>>();
+  const server = (nodeId: string, label: string, owner: string, inherit: Edge["kind"], detail: string, stateKey = label) => {
     const s = states.get(stateKey);
     const on = s?.enabled !== false;
-    node({ id: `mcp:${n}`, label: n, group: "mcp", state: on ? "on" : "off", ...(on ? { detail } : { reason: s?.locked ?? OFF }) });
-    edge(owner, `mcp:${n}`, on ? inherit : "disabled");
+    node({ id: nodeId, label, group: "mcp", state: on ? "on" : "off", ...(on ? { detail } : { reason: s?.locked ?? OFF }) });
+    edge(owner, nodeId, on ? inherit : "disabled");
+    (owners.get(nodeId) ?? owners.set(nodeId, new Set()).get(nodeId)!).add(owner);
   };
 
   for (const i of live) {
     if (i.kind !== "mcp") continue;
-    if (i.layer === "global") server(i.name, global, "inherits", "Inherited from Global");
-    else if ((i.layer === "project-shared" || i.layer === "project-local") && mine(i)) server(i.name, proj, "provides", "Defined in this project");
+    if (i.layer === "global") {
+      if (i.keyPath?.[0] === "claudeAiMcpEverConnected" || baseName(i.file) === ".claude.json") server(`mcp:${i.name}`, i.name, global, "inherits", "Inherited from Global");
+    } else if ((i.layer === "project-shared" || i.layer === "project-local") && mine(i)) server(`mcp:${i.name}`, i.name, proj, "provides", "Defined in this project");
     else if (i.layer === "plugin" && i.fromPlugin && nodes.has(`plugin:${i.fromPlugin}`)) {
       const id = i.fromPlugin;
       const owner = `plugin:${id}`;
+      const nodeId = `mcp:plugin:${id}:${i.name}`;
       if (off.has(id)) {
-        node({ id: `mcp:${i.name}`, label: i.name, group: "mcp", state: "off", reason: "Plugin disabled here" });
-        edge(owner, `mcp:${i.name}`, "disabled");
-      } else server(i.name, owner, "provides", `From plugin ${id}`, `plugin:${id.split("@")[0]}:${i.name}`);
+        node({ id: nodeId, label: i.name, group: "mcp", state: "off", reason: "Plugin disabled here" });
+        edge(owner, nodeId, "disabled");
+      } else server(nodeId, i.name, owner, "provides", `From plugin ${id}`, `plugin:${id.split("@")[0]}:${i.name}`);
     }
   }
+  for (const [id, set] of owners)
+    if (set.size > 1) nodes.get(id)!.warn = `Defined in ${set.size} places: ` + [...set].sort(cmp).map((o) => nodes.get(o)!.label).join(", ");
   return {
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
     edges: [...edges.values()].sort((a, b) => cmp(`${a.from}>${a.to}:${a.kind}`, `${b.from}>${b.to}:${b.kind}`)),
