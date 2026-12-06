@@ -33,9 +33,51 @@ npm run gen:schema                    # regen src/lib/schema/settings-meta.json 
 - **Ask Claude.** `claude/tools.ts` exposes tools to the `sample` model and returns proposals applied as diffs the user approves. `claude/redact.ts` replaces secrets with a placeholder before anything reaches Claude and stops a proposal from setting or revealing one.
 - **Checks.** Each check is a `Check` in `src/lib/checks/`, registered in the `CHECKS` array in `checks/index.ts`. A throwing check contributes nothing.
 
-## Rules (from the PR template)
+## Development workflow (superpowers)
 
+Mandatory for every change. Invoke each skill with the `Skill` tool before any other action, including clarifying questions or reading code. Announce "Using <skill> to <purpose>". User instructions beat skills; skip a step only when the user says so.
+
+### Pipeline
+
+| Step | Skill | Output |
+|---|---|---|
+| 1. Design | `superpowers:brainstorming` | design approved by the user |
+| 2. Spec (projects only) | brainstorming's written design | `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed |
+| 3. Plan | `superpowers:writing-plans` | `docs/superpowers/plans/YYYY-MM-DD-<feature>.md` |
+| 4. Isolate | `superpowers:using-git-worktrees` | worktree on a `feat/` or `fix/` branch; native `EnterWorktree` first, else `.worktrees/` |
+| 5. Execute | Ask with `AskUserQuestion` after every plan, no default: `superpowers:subagent-driven-development` or `superpowers:executing-plans` (inline) | commits per task, ledger in `.superpowers/sdd/` |
+| 6. Every task | `superpowers:test-driven-development` | failing test first, in `tests/**/*.test.ts` |
+| 7. Review | `superpowers:requesting-code-review`, then `superpowers:receiving-code-review` on feedback | findings fixed, or pushed back with evidence |
+| 8. Prove | `superpowers:verification-before-completion` | fresh gate output shown |
+| 9. Finish | `superpowers:finishing-a-development-branch` | push and PR into `main` |
+
+Bugs, failing tests, unexpected behavior: `superpowers:systematic-debugging` first (root cause before any fix), then TDD with a regression test. Two or more independent problems: `superpowers:dispatching-parallel-agents`.
+
+### Sizing
+
+- **Small change**: one concern, at most 2 files, no new behavior. Brainstorming still runs; the short design goes in the plan header or PR Summary, with no spec file. The plan may be a single task.
+- **Project**: anything else. Full spec, full plan.
+- **Never small**: anything touching `src/lib/write.ts`, `src/lib/actions.ts`, `src/lib/history/`, `src/lib/claude/redact.ts`, `src/lib/claude/tools.ts`, `src/lib/platform/host.ts` or the `index.html` manifest. These always get a spec.
+- If the work grows mid-task, stop, say so, and step up a size.
+
+### Gates
+
+Run before claiming done, before every commit that ends a task, and before the PR. All must pass; show the output.
+
+```sh
+npm run check      # 0 errors, 0 warnings
+npx vitest run
+npx vite build
+```
+
+### Hard rules
+
+- Never implement on `main` without explicit consent.
 - Write user files only through the safe-write path; delete only via Trash.
 - Nothing new reaches Claude without redaction.
 - No remote scripts or assets, and no `{@html}` with config values or Claude output.
-- Before a PR: `npm run check`, `npx vitest run`, `npx vite build`.
+- Conventional Commits (release-please reads them). PR body follows `.github/pull_request_template.md`.
+- Plan task numbers and spec section refs stay in `docs/superpowers/`; never in code, tests or comments.
+- Never pick the executor yourself; the user chooses per plan.
+- Name the model explicitly on every subagent dispatch (see "Model Selection" in `superpowers:subagent-driven-development`).
+- Never merge the PR; the user merges.
