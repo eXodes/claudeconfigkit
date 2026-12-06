@@ -20,7 +20,7 @@
 - [ ] `npm run check`
 - [ ] `npx vitest run`
 - [ ] `npx vite build`
-- [ ] Checked in the installed app on macOS (describe what you tried)
+- [ ] Checked in the installed app on macOS
 
 ## Notes
 
