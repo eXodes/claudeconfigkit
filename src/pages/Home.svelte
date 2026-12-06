@@ -18,7 +18,7 @@
 
 <div class="home">
   <div class="pane tree">
-    <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} selected={app.selected} />
+    <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} meta={app.prefs.projectMeta} selected={app.selected} />
   </div>
   <div class="pane main">
     {#if item && editing}

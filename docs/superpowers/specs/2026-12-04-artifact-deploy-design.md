@@ -1,5 +1,7 @@
 # Artifact deploy: preview on PR, live on merge
 
+> Superseded in part by `2026-12-06-project-meta-and-releases-design.md`: live now publishes on a published release (not on push to `main`), and the skill finds artifacts by title or a given id instead of hardcoded slugs. The text below is the original design.
+
 ## Intent
 
 Shipping is manual: build, then republish `dist/index.html` by hand. Automate it:

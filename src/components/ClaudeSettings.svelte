@@ -3,6 +3,7 @@
   import { sha256 } from "../lib/history/hash";
   import { getAt } from "../lib/json/keypath";
   import { parseFrontmatter } from "../lib/scan/frontmatter";
+  import { projectName } from "../lib/scan/projects";
   import { formFields, metaAt, PINNED, rangeError, type Field } from "../lib/schema/settings";
   import { effective } from "../lib/views/effective";
   import { layerFile, overriddenBy, setFrontmatterKey, targets } from "../lib/views/prefs";
@@ -13,7 +14,7 @@
   const ALIASES = ["default", "best", "sonnet", "opus", "haiku", "fable", "sonnet[1m]", "opus[1m]", "opusplan", "opusplan[1m]", "claude-sonnet-5", "claude-opus-5-5"];
   const AGENT_MODELS = ["inherit", "sonnet", "opus", "haiku", "fable", "claude-sonnet-5", "claude-opus-5-5"];
 
-  const options = $derived(targets(app.prefs.projects));
+  const options = $derived(targets(app.prefs.projects, app.prefs.projectMeta));
   let targetId = $state("global");
   const target = $derived((options.find((o) => o.id === targetId) ?? options[0]).target);
   const file = $derived(layerFile(app.host.home, target));
@@ -109,7 +110,7 @@
   <datalist id="agent-models">{#each AGENT_MODELS as a}<option value={a}></option>{/each}</datalist>
 
   {#snippet row(f: Field)}
-    {@const over = overriddenBy(app.items, target, f.key, app.prefs.projects, rows)}
+    {@const over = overriddenBy(app.items, target, f.key, app.prefs.projects, rows, app.prefs.projectMeta)}
     {@const value = shown(f)}
     <span class="label" title={f.description}><code>{id(f)}</code></span>
     <span class="control">
@@ -151,7 +152,7 @@
   {#if agents.length}
     <div class="grid">
       {#each agents as a (a.id)}
-        <span class="label" title={a.file}>{a.name} <small>{a.project ? a.project.slice(a.project.lastIndexOf("/") + 1) : "Global"}</small></span>
+        <span class="label" title={a.file}>{a.name} <small>{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></span>
         <span class="control">
           <input value={agentDrafts[a.file] ?? agentModel(a.value)} oninput={(e) => (agentDrafts[a.file] = e.currentTarget.value)} list="agent-models" placeholder="Not set" aria-label="Model for {a.name}" />
           <button onclick={() => saveAgent(a.file, a.name)} disabled={busy || agentDrafts[a.file] === undefined || agentDrafts[a.file] === agentModel(a.value)}>Save</button>

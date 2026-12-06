@@ -29,3 +29,8 @@ test("landing has the inline logo and a GitHub link without remote assets", () =
   expect(html).toContain("noopener noreferrer");
   expect(html).not.toMatch(/<img[^>]*\ssrc="https?:/);
 });
+
+test("inlines the package version", () => {
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+  expect(html).toContain(`v${version}`);
+});

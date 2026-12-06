@@ -1,14 +1,21 @@
 <script lang="ts">
   import type { Finding } from "../lib/checks";
   import type { Item } from "../lib/scan/model";
+  import type { ProjectMeta } from "../lib/scan/projects";
   import { baseName as name, treeSections, type Group } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
 
-  let { items, findings, projects, missing, selected }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; selected?: string } =
-    $props();
+  let {
+    items,
+    findings,
+    projects,
+    missing,
+    meta = {},
+    selected,
+  }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; selected?: string } = $props();
 
   const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
-  const sections = $derived(treeSections(items, projects, missing));
+  const sections = $derived(treeSections(items, projects, missing, meta));
 
   const severity = $derived.by(() => {
     const m = new Map<string, Finding["severity"]>();
@@ -24,7 +31,8 @@
 </script>
 
 <div class="tree">
-  {#each sections as s (s.key)}
+  {#each sections as s, x (s.key)}
+    {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
     <details open>
       <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
       {#if !s.groups.length}<p class="none">No config files</p>{/if}
@@ -86,6 +94,13 @@
   }
   .group[open] > summary::before {
     content: "\25BE" / "";
+  }
+  .grp {
+    margin: var(--s3) 0 0;
+    padding: 0 var(--s1);
+    font-size: var(--t-xs);
+    font-weight: 600;
+    color: var(--text-2);
   }
   .n {
     margin-left: auto;

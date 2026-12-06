@@ -8,10 +8,10 @@ import { drawIcon } from "./icon";
 import { createDesktopHost } from "./platform/desktop-host";
 import type { Host } from "./platform/host";
 import { paths } from "./platform/paths";
-import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
+import { cleanMeta, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
 import { parseFrontmatter } from "./scan/frontmatter";
 import { buildModel, type Item } from "./scan/model";
-import { suggestProjects } from "./scan/projects";
+import { suggestProjects, type ProjectMeta } from "./scan/projects";
 import { listTracked, trackedScope, type Tracked } from "./scan/tracked";
 import { writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
 
@@ -214,12 +214,24 @@ export class App {
   setTracking(projects: string[], includeDesktop: boolean): Promise<void> {
     return this.exclusive(async () => {
       this.prefs.projects = projects;
+      this.prefs.projectMeta = Object.fromEntries(Object.entries(this.prefs.projectMeta).filter(([p]) => projects.includes(p)));
       this.prefs.includeDesktop = includeDesktop;
       await this.guard("Saving preferences", () => savePrefs(this.host, this.appData, $state.snapshot(this.prefs)), undefined);
       const now = await listTracked(this.host, projects, includeDesktop);
       const based = await this.guard("History baseline", async () => (await trackNewGroups(this.host, this.store, now), true), false);
       if (based) await this.guard("Change tracking", () => detectDrift(this.host, this.store, now, { scope: this.ctx }), null);
       await this.load();
+    });
+  }
+
+  // Name, label and hidden only change what the views show, so no rescan.
+  setProjectMeta(path: string, patch: ProjectMeta): Promise<void> {
+    return this.exclusive(async () => {
+      const { [path]: cur, ...rest } = $state.snapshot(this.prefs.projectMeta);
+      const next = cleanMeta({ ...cur, ...patch });
+      const projectMeta = next ? { ...rest, [path]: next } : rest;
+      await savePrefs(this.host, this.appData, { ...$state.snapshot(this.prefs), projectMeta });
+      this.prefs.projectMeta = projectMeta;
     });
   }
 
@@ -287,10 +299,10 @@ export class App {
   }
 
   // Tracked projects and Desktop change only through setTracking, which baselines them first.
-  updatePrefs(next: Omit<Prefs, "projects" | "includeDesktop">): Promise<void> {
+  updatePrefs(next: Omit<Prefs, "projects" | "projectMeta" | "includeDesktop">): Promise<void> {
     return this.exclusive(async () => {
       const cur = $state.snapshot(this.prefs);
-      const merged: Prefs = { ...cur, ...$state.snapshot(next), projects: cur.projects, includeDesktop: cur.includeDesktop };
+      const merged: Prefs = { ...cur, ...$state.snapshot(next), projects: cur.projects, projectMeta: cur.projectMeta, includeDesktop: cur.includeDesktop };
       await savePrefs(this.host, this.appData, merged);
       this.prefs = merged;
       if (this.phase === "ready") this.start();

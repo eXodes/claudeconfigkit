@@ -9,6 +9,11 @@ const item = (o: Partial<Item> & Pick<Item, "name">): Item =>
 const items = [item({ name: "model" }), item({ name: "github", kind: "mcp", file: "/x/.mcp.json" })];
 
 describe("quickResults", () => {
+  it("leaves out items of hidden projects", () => {
+    const mine = [item({ name: "model", project: "/p" }), item({ name: "model", project: "/q" })];
+    expect(quickResults(mine, "model", 30, ["/p"]).map((r) => r.kind === "item" && r.id)).toEqual([mine[1].id]);
+  });
+
   it("empty query lists pages only", () => {
     const r = quickResults(items, "  ");
     expect(r).toHaveLength(6);

@@ -21,6 +21,19 @@ describe("suggestProjects", () => {
     expect(isHome(H, "/Users")).toBe(false);
   });
 
+  it("skips git worktrees but keeps submodules and normal repos", async () => {
+    const H = "/Users/exo";
+    const cj = JSON.stringify({ projects: { "/r/main": {}, "/r/linked": {}, "/r/sub": {}, "/r/.claude/worktrees/x": {}, "/r/gone/.claude/worktrees/y": {} } });
+    const host = createMemoryHost({
+      [`${H}/.claude.json`]: cj,
+      "/r/main/.git/HEAD": "ref",
+      "/r/linked/.git": "gitdir: /r/main/.git/worktrees/linked\n",
+      "/r/sub/.git": "gitdir: ../.git/modules/sub\n",
+      "/r/.claude/worktrees/x/a": "x",
+    });
+    expect((await suggestProjects(host)).map((s) => s.path)).toEqual(["/r/main", "/r/sub"]);
+  });
+
   it("returns [] when ~/.claude.json is missing or invalid", async () => {
     expect(await suggestProjects(createMemoryHost({}))).toEqual([]);
     expect(await suggestProjects(createMemoryHost({ "/Users/exo/.claude.json": "{" }))).toEqual([]);
@@ -40,6 +53,22 @@ describe("projectFiles", () => {
       [`${R}/x.tmp/CLAUDE.md`]: "x",
       [`${R}/a/CLAUDE.md`]: "x",
     });
+    expect(memory(await projectFiles(host, R))).toEqual([`${R}/a/CLAUDE.md`]);
+  });
+
+  it("does not descend into nested worktrees but does into submodules", async () => {
+    const host = createMemoryHost({
+      [`${R}/.git/HEAD`]: "ref",
+      [`${R}/wt/.git`]: `gitdir: ${R}/.git/worktrees/wt\n`,
+      [`${R}/wt/CLAUDE.md`]: "x",
+      [`${R}/mod/.git`]: "gitdir: ../.git/modules/mod\n",
+      [`${R}/mod/CLAUDE.md`]: "x",
+    });
+    expect(memory(await projectFiles(host, R))).toEqual([`${R}/mod/CLAUDE.md`]);
+  });
+
+  it("still walks a root that is itself a worktree", async () => {
+    const host = createMemoryHost({ [`${R}/.git`]: "gitdir: /m/.git/worktrees/p\n", [`${R}/a/CLAUDE.md`]: "x" });
     expect(memory(await projectFiles(host, R))).toEqual([`${R}/a/CLAUDE.md`]);
   });
 

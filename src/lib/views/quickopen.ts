@@ -24,7 +24,8 @@ export const PAGE_ICON: Record<Page, IconName> = {
   preferences: "gear",
 };
 
-export function quickResults(items: Item[], query: string, limit = 30): QuickResult[] {
+export function quickResults(allItems: Item[], query: string, limit = 30, hidden: string[] = []): QuickResult[] {
+  const items = allItems.filter((i) => !i.project || !hidden.includes(i.project));
   const q = query.trim().toLowerCase();
   const pages = PAGES.filter((p) => PAGE_LABEL[p].toLowerCase().includes(q)).map(
     (page): QuickResult => ({ kind: "page", page, label: PAGE_LABEL[page] }),

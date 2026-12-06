@@ -2,7 +2,7 @@
   import { app } from "../lib/state.svelte";
   import { CHECKS } from "../lib/checks";
   import { expandHome } from "../lib/platform/host";
-  import { isHome, suggestProjects } from "../lib/scan/projects";
+  import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
 
   const snap = () => {
     const { claude, disabledChecks, driftMs, retention, redactPatterns } = $state.snapshot(app.prefs);
@@ -77,6 +77,8 @@
   let suggestions = $state<{ path: string; exists: boolean }[]>([]);
   suggestProjects(app.host).then((s) => (suggestions = s)).catch(() => {});
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
+  const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
+  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
   let newPath = $state("");
   let trackMsg = $state("");
 
@@ -110,11 +112,19 @@
   <h3>Tracked projects</h3>
   <ul>
     {#each app.prefs.projects as p (p)}
-      <li><span>{p}</span><button onclick={() => track(app.prefs.projects.filter((x) => x !== p))} disabled={busy}>Remove</button></li>
+      {@const m = app.prefs.projectMeta[p] ?? {}}
+      <li class="proj" class:dim={m.hidden}>
+        <span>{p}</span>
+        <input value={m.name ?? ""} placeholder={baseName(p)} aria-label="Name for {p}" onchange={(e) => meta(p, { name: e.currentTarget.value })} />
+        <input value={m.label ?? ""} placeholder="Label" list="project-labels" aria-label="Label for {p}" onchange={(e) => meta(p, { label: e.currentTarget.value })} />
+        <label class="check"><input type="checkbox" checked={!m.hidden} onchange={(e) => meta(p, { hidden: !e.currentTarget.checked })} />Show</label>
+        <button onclick={() => track(app.prefs.projects.filter((x) => x !== p))} disabled={busy}>Remove</button>
+      </li>
     {:else}
       <li class="muted">No projects tracked.</li>
     {/each}
   </ul>
+  <datalist id="project-labels">{#each labels as l}<option value={l}></option>{/each}</datalist>
   {#if untracked.length}
     <p class="muted">From your Claude Code history:</p>
     <ul>
@@ -215,6 +225,20 @@
   li span {
     flex: 1;
     word-break: break-all;
+  }
+  .proj {
+    flex-wrap: wrap;
+  }
+  .proj span {
+    flex: 1 1 100%;
+    font-size: var(--t-sm);
+    color: var(--text-2);
+  }
+  .proj input:not([type]) {
+    width: 12rem;
+  }
+  .dim {
+    opacity: 0.6;
   }
   .grid {
     display: grid;

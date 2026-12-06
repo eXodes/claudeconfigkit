@@ -33,7 +33,7 @@ describe("prefs", () => {
     const h = createMemoryHost();
     const p: Prefs = {
       claude: { modelTier: "complex", model: "m", effort: "high" },
-      projects: ["/x"], includeDesktop: false, disabledChecks: ["c"], driftMs: 2000,
+      projects: ["/x"], projectMeta: { "/x": { name: "X", label: "work", hidden: true } }, includeDesktop: false, disabledChecks: ["c"], driftMs: 2000,
       retention: { maxAgeDays: 30, maxEntries: 10 }, redactPatterns: ["sk-.*"],
     };
     await savePrefs(h, A, p);
@@ -49,6 +49,16 @@ describe("prefs", () => {
       p[k].push("x");
       expect(DEFAULT_PREFS[k]).toEqual([]);
     }
+  });
+
+  it("keeps only clean project meta for tracked projects", async () => {
+    const h = createMemoryHost({
+      [F]: JSON.stringify({
+        projects: ["/a", "/b", "/c"],
+        projectMeta: { "/a": { name: "  A  ", label: "work", hidden: true }, "/b": { name: "", label: 3, hidden: false }, "/c": "x", "/gone": { name: "G" } },
+      }),
+    });
+    expect((await loadPrefs(h, A)).projectMeta).toEqual({ "/a": { name: "A", label: "work", hidden: true } });
   });
 
   it("drops redact patterns that are not valid regular expressions", async () => {

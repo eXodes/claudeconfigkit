@@ -2,6 +2,7 @@
   import { getDesktop, isInstalled } from "./lib/platform/claude";
   import { app, boot } from "./lib/state.svelte";
   import { route } from "./lib/router.svelte";
+  import { APP_VERSION } from "./lib/app";
   import Landing from "./pages/Landing.svelte";
   import Home from "./pages/Home.svelte";
   import Ask from "./pages/Ask.svelte";
@@ -33,7 +34,7 @@
         <div class="app">
           <Sidebar />
           <main>
-            <div class="drag"></div>
+            <div class="drag">{#if APP_VERSION}<span class="faint">v{APP_VERSION}</span>{/if}</div>
             {#if issues.length}
               <div class="callout warn" role="status">
                 {#each issues as [feature, reason]}<p><b>{feature} unavailable.</b> {reason}</p>{/each}
@@ -123,6 +124,11 @@
   .drag {
     height: 36px;
     flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 var(--s4);
+    font-size: var(--t-xs);
     -webkit-app-region: drag;
   }
   .callout {
