@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { graph, highlight, related } from "../../src/lib/views/graph";
-import { layout } from "../../src/lib/views/layout";
+import { GAP, HEAD, PAD_L, ROW_H, layout } from "../../src/lib/views/layout";
 import type { Item } from "../../src/lib/scan/model";
 
 let n = 0;
@@ -70,15 +70,41 @@ describe("graph", () => {
 });
 
 describe("layout", () => {
-  it("is deterministic and layered", () => {
-    const g = graph(items, {});
+  const g = graph(items, {});
+  const col = (c: number, colW: number) => PAD_L + c * (colW + GAP);
+  it("puts groups in three columns", () => {
+    const { pos, colW } = layout(g, 800);
+    expect(pos["layer:desktop"].x).toBe(col(0, colW));
+    expect(pos["plugin:pl@m"].x).toBe(col(1, colW));
+    expect(pos["mcp:fs"].x).toBe(col(2, colW));
+    expect(colW).toBe((800 - PAD_L - 2 * GAP) / 3);
+  });
+  it("orders column 0 as layers then projects", () => {
+    const { pos } = layout(g, 800);
+    const ys = ["layer:desktop", "layer:global", "project:/p", "project:/q"].map((id) => pos[id].y);
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+    expect(ys[0]).toBe(HEAD + ROW_H / 2);
+  });
+  it("orders children by the average row of their parents", () => {
+    const cg = {
+      nodes: [
+        { id: "layer:desktop", label: "Desktop", group: "layer" as const },
+        { id: "layer:global", label: "Global", group: "layer" as const },
+        { id: "mcp:a", label: "a", group: "mcp" as const },
+        { id: "mcp:b", label: "b", group: "mcp" as const },
+      ],
+      edges: [
+        { from: "layer:global", to: "mcp:a", kind: "provides" as const },
+        { from: "layer:desktop", to: "mcp:b", kind: "provides" as const },
+      ],
+    };
+    const { pos } = layout(cg, 800);
+    expect(pos["mcp:b"].y).toBeLessThan(pos["mcp:a"].y);
+  });
+  it("is deterministic and sizes the height", () => {
     const a = layout(g, 800);
     expect(layout(graph(items, {}), 800)).toEqual(a);
-    expect(a["layer:desktop"].y).toBe(60);
-    expect(a["project:/p"].y).toBe(180);
-    expect(a["plugin:pl@m"].y).toBe(300);
-    expect(a["mcp:fs"].y).toBe(420);
-    expect(a["layer:desktop"].x).toBe(200);
-    expect(a["layer:global"].x).toBe(600);
+    expect(a.height).toBe(HEAD + ROW_H * 4);
+    expect(layout({ nodes: [], edges: [] }, 800)).toEqual({ pos: {}, colW: (800 - PAD_L - 2 * GAP) / 3, height: HEAD });
   });
 });
