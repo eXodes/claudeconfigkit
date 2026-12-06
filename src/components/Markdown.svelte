@@ -79,9 +79,10 @@
     gap: var(--s1);
   }
   li {
-    display: grid;
-    gap: var(--s1);
     min-width: 0;
+  }
+  li > * + * {
+    margin-top: var(--s1);
   }
   blockquote {
     display: grid;
