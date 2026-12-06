@@ -111,6 +111,7 @@
   {#snippet row(f: Field)}
     {@const over = overriddenBy(app.items, target, f.key, app.prefs.projects, rows, app.prefs.projectMeta)}
     {@const value = shown(f)}
+    {@const ignored = id(f) === "permissions.defaultMode" && target.layer !== "global" && (value === "auto" || value === "bypassPermissions")}
     <div class="field">
       <label for="s-{id(f)}" title={f.description}><code>{id(f)}</code></label>
       <div class="inline">
@@ -126,10 +127,10 @@
         {/if}
         <button onclick={() => save(f)} disabled={busy || drafts[id(f)] === undefined || drafts[id(f)] === show(current(f))}>Save</button>
       </div>
-      {#if over.length || (id(f) === "permissions.defaultMode" && target.layer !== "global" && (value === "auto" || value === "bypassPermissions")) || f.description}
+      {#if over.length || ignored || f.description}
         <span class="help notes">
           {#if over.length}<span class="badge warn">Overridden by {over.join(", ")}</span>{/if}
-          {#if id(f) === "permissions.defaultMode" && target.layer !== "global" && (value === "auto" || value === "bypassPermissions")}
+          {#if ignored}
             <span class="badge warn">Ignored from project files</span>
           {/if}
           {#if !over.length && f.description}<span>{f.description}</span>{/if}

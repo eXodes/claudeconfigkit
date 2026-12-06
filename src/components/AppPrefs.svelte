@@ -68,7 +68,9 @@
   }
 
   let suggestions = $state<{ path: string; exists: boolean }[]>([]);
-  suggestProjects(app.host).then((s) => (suggestions = s)).catch(() => {});
+  $effect(() => {
+    if (section === "projects") suggestProjects(app.host).then((s) => (suggestions = s)).catch(() => {});
+  });
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
   const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
   const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => ((fromAdd = false), (trackMsg = e instanceof Error ? e.message : String(e))));
@@ -222,13 +224,13 @@
       </div>
       <div class="field">
         <label for="app-age">Keep entries for (days)</label>
-        <input id="app-age" bind:value={d.age} inputmode="numeric" placeholder="Forever" aria-invalid={problem.retention ? "true" : undefined} aria-describedby="app-age-help" />
-        <span id="app-age-help" class="help" class:bad={!!problem.retention}>{problem.retention ?? "Leave empty to keep forever"}</span>
+        <input id="app-age" bind:value={d.age} inputmode="numeric" placeholder="Forever" aria-invalid={problem.age ? "true" : undefined} aria-describedby="app-age-help" />
+        <span id="app-age-help" class="help" class:bad={!!problem.age}>{problem.age ?? "Leave empty to keep forever"}</span>
       </div>
       <div class="field">
         <label for="app-entries">Keep at most (entries)</label>
-        <input id="app-entries" bind:value={d.entries} inputmode="numeric" placeholder="No limit" aria-invalid={problem.retention ? "true" : undefined} aria-describedby="app-entries-help" />
-        <span id="app-entries-help" class="help" class:bad={!!problem.retention}>{problem.retention ?? "Leave empty for no limit"}</span>
+        <input id="app-entries" bind:value={d.entries} inputmode="numeric" placeholder="No limit" aria-invalid={problem.entries ? "true" : undefined} aria-describedby="app-entries-help" />
+        <span id="app-entries-help" class="help" class:bad={!!problem.entries}>{problem.entries ?? "Leave empty for no limit"}</span>
       </div>
     </fieldset>
 

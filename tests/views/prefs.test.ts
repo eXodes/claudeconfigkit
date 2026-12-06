@@ -99,7 +99,8 @@ describe("reorder", () => {
 describe("prefProblems", () => {
   const ok = { drift: "5", age: "", entries: "", model: "", patterns: "" };
   const DRIFT = "Check for changes every 2 seconds or more";
-  const RET = "Retention limits must be whole numbers";
+  const AGE = "Use a whole number of days";
+  const ENTRIES = "Use a whole number of entries";
   it("is empty for valid input, including blank retention", () => {
     expect(prefProblems(ok)).toEqual({});
     expect(prefProblems({ ...ok, age: "30", entries: "100", patterns: "foo\n\nbar.*" })).toEqual({});
@@ -109,8 +110,9 @@ describe("prefProblems", () => {
     expect(prefProblems({ ...ok, drift: "abc" })).toEqual({ drift: DRIFT });
   });
   it("flags non-integer retention", () => {
-    expect(prefProblems({ ...ok, age: "1.5" })).toEqual({ retention: RET });
-    expect(prefProblems({ ...ok, entries: "x" })).toEqual({ retention: RET });
+    expect(prefProblems({ ...ok, age: "1.5" })).toEqual({ age: AGE });
+    expect(prefProblems({ ...ok, entries: "x" })).toEqual({ entries: ENTRIES });
+    expect(prefProblems({ ...ok, age: "0", entries: "2.5" })).toEqual({ age: AGE, entries: ENTRIES });
   });
   it("flags quotes in model names", () => {
     expect(prefProblems({ ...ok, model: 'a"b' })).toEqual({ model: "Model names cannot contain quotes" });

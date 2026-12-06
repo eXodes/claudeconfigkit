@@ -307,6 +307,9 @@ pre {
   background: none;
   color: var(--text-2);
 }
+.tabs [role="tab"]:hover:not([aria-selected="true"]) {
+  color: var(--text);
+}
 .tabs [role="tab"][aria-selected="true"] {
   color: var(--text);
   border-bottom-color: var(--accent);

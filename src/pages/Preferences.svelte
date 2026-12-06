@@ -8,7 +8,8 @@
   let appDirty = $state(false);
 
   function onkey(e: KeyboardEvent) {
-    const i = PREF_TABS.findIndex((t) => t.id === tab);
+    if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const i = PREF_TABS.findIndex((t) => `tab-${t.id}` === (e.currentTarget as HTMLElement).id);
     const n = PREF_TABS.length;
     const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
     if (next === undefined) return;
