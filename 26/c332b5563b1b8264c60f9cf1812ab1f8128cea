@@ -1,0 +1,24 @@
+CLAUDE.md
+  s_0ccf6642760a62::t_affe8a25cb95db 36,38-75,79-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26c332b5563b1b8264c60f9cf1812ab1f8128cea",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_0ccf6642760a62": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "046cf269-63ff-48ab-a3fa-1c131d3b0772",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
