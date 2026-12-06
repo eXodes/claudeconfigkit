@@ -1,0 +1,21 @@
+src/lib/claude/apply.ts
+  s_63973009b15ec9::t_fd57aff7f4101f 43-45
+tests/claude/apply.test.ts
+  s_63973009b15ec9::t_d33019f778cf8d 91-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "04359ae6ab6dd464de6aabcde20143342fb9d289",
+  "prompts": {},
+  "sessions": {
+    "s_63973009b15ec9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c41396ad-2ea9-43b3-82c5-1a504626aba6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
