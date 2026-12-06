@@ -4,6 +4,7 @@
   import type { ProjectMeta } from "../lib/scan/projects";
   import { baseName as name, treeSections, type Group } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
+  import { openQuickOpen } from "./QuickOpen.svelte";
 
   let {
     items,
@@ -14,7 +15,17 @@
     selected,
   }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; selected?: string } = $props();
 
-  const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
+  const mac = navigator.platform.startsWith("Mac");
+  let root: HTMLElement;
+  let expanded = $state(true);
+
+  // Native toggles drift from `expanded`, so set every details directly too.
+  function toggle() {
+    expanded = !expanded;
+    for (const d of root.querySelectorAll("details")) d.open = expanded;
+  }
+
+  const dupes =(g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
   const sections = $derived(treeSections(items, projects, missing, meta));
 
   const severity = $derived.by(() => {
@@ -30,15 +41,21 @@
       .join(" · ");
 </script>
 
-<div class="tree">
+<div class="tree" bind:this={root}>
+  <div class="head">
+    <button type="button" class="search" onclick={openQuickOpen}>
+      <span>Search config…</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
+    </button>
+    <button type="button" class="toggle" onclick={toggle}>{expanded ? "Collapse all" : "Expand all"}</button>
+  </div>
   {#each sections as s, x (s.key)}
     {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
-    <details open>
+    <details open={expanded}>
       <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
       {#if !s.groups.length}<p class="none">No config files</p>{/if}
       {#each s.groups as g (g.label)}
         {@const dup = dupes(g)}
-        <details open class="group">
+        <details open={expanded} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>
           <ul>
             {#each g.items as i (i.id)}
@@ -62,6 +79,37 @@
 <style>
   .tree {
     padding: 0 var(--s2) var(--s4);
+  }
+  .head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s1);
+    padding: var(--s2) 0 var(--s1);
+    background: var(--bg);
+  }
+  .search {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 0.35rem var(--s2);
+    color: var(--text-2);
+    text-align: left;
+  }
+  kbd {
+    font: inherit;
+    font-size: var(--t-xs);
+  }
+  .toggle {
+    padding: 0 var(--s1);
+    border-color: transparent;
+    background: transparent;
+    font-size: var(--t-xs);
+    color: var(--text-2);
   }
   summary {
     cursor: default;
