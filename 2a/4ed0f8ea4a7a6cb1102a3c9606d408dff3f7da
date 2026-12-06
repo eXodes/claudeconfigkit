@@ -1,0 +1,28 @@
+tests/build.test.ts
+  s_534caf2345e668::t_fbe1332ad63e1c 35
+src/components/Sidebar.svelte
+  s_534caf2345e668::t_fbe1332ad63e1c 25
+src/App.svelte
+  s_534caf2345e668::t_1223cb24c8663e 5,37,127-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2a4ed0f8ea4a7a6cb1102a3c9606d408dff3f7da",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_534caf2345e668": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1243a356-2334-47c6-ad6d-d4b09ba8e0ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
