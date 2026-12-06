@@ -61,6 +61,9 @@ export class App {
   notice = $state<{ ok: boolean; text: string } | null>(null);
 
   refused = $state(false);
+  bootStep = $state("");
+  bootStepAt = $state(0);
+  bootTimings = $state.raw<{ step: string; ms: number }[]>([]);
   private bootingNow = $state(false);
   private booting: Promise<void> | null = null;
   private accessWatcher = new AccessWatcher(this);
@@ -130,11 +133,26 @@ export class App {
     this.desktop = d;
     this.bootingNow = true;
     this.phase = "loading";
+    this.bootTimings = [];
     try {
       await this.boot1(d);
     } finally {
+      this.step("");
       this.bootingNow = false;
     }
+  }
+
+  // Names the boot step in progress so a stuck load shows where it sits, and logs how long each step took.
+  private step(name: string) {
+    if (!this.bootingNow) return;
+    const now = Date.now();
+    if (this.bootStep) {
+      const ms = now - this.bootStepAt;
+      this.bootTimings = [...this.bootTimings, { step: this.bootStep, ms }];
+      console.info(`[boot] ${this.bootStep} ${ms}ms`);
+    }
+    this.bootStep = name;
+    this.bootStepAt = now;
   }
 
   private async boot1(d: ClaudeDesktop): Promise<void> {
@@ -143,11 +161,13 @@ export class App {
       if (this.windowTries === 1) await this.guard("App icon", async () => d.app.dock.setIcon(drawIcon(256)), undefined);
       this.windowSet = await this.guard("Window style", async () => (await d.window.setOptions(WINDOW_OPTIONS), true), false);
     }
+    this.step("Checking access");
     this.access = await d.permissions.state("full-access").catch(() => "unavailable" as const);
     this.refused = false;
     if (this.access !== "granted" || !d.fs) return this.noAccess();
     try {
       if (!this.store) {
+        this.step("Opening history");
         this.host = await createDesktopHost(d);
         await migrateLegacyAppData(this.host);
         this.appData = paths(this.host.home).appData;
@@ -155,9 +175,12 @@ export class App {
         this.ctx.host = this.host;
         this.ctx.store = this.store;
       }
+      this.step("Loading preferences");
       this.prefs = await loadPrefs(this.host, this.appData);
       if (!this.prefs.projects.length) await this.onboard();
+      this.step("Listing config files");
       const tracked = await listTracked(this.host, this.prefs.projects, this.prefs.includeDesktop);
+      this.step("History baseline");
       const based = await this.guard(
         "History baseline",
         async () => (await ensureBaseline(this.host, this.store, tracked), await trackNewGroups(this.host, this.store, tracked), true),
@@ -165,6 +188,7 @@ export class App {
       );
       const { maxAgeDays, maxEntries } = this.prefs.retention;
       if (maxAgeDays || maxEntries) await this.guard("History pruning", () => this.store.prune(this.prefs.retention), 0);
+      this.step("Change tracking");
       if (based) await this.guard("Change tracking", () => detectDrift(this.host, this.store, tracked, { scope: this.ctx }), null);
       await this.refresh();
       this.unwatch();
@@ -260,10 +284,13 @@ export class App {
 
   private async load(rescan = true) {
     const { projects, includeDesktop, disabledChecks } = this.prefs;
+    this.step("Listing config files");
     const tracked = await this.guard("Config scan", () => listTracked(this.host, projects, includeDesktop, rescan), this.tracked);
+    this.step("Scanning config");
     const model = await this.guard("Config scan", () => buildModel(this.host, tracked), { items: this.items, missingProjects: this.missingProjects });
     const disabled = includeDesktop ? await this.guard("Disabled Desktop servers", () => disabledDesktopServers(this.host), []) : [];
     const items = [...model.items, ...disabled];
+    this.step("Running checks");
     this.findings = await this.guard("Checks", () => runChecks(items, this.host, disabledChecks), []);
     if (this.selected && !items.some((i) => i.id === this.selected)) {
       const prev = this.items.find((i) => i.id === this.selected);
