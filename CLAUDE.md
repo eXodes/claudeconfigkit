@@ -42,7 +42,7 @@ Mandatory for every change. Invoke each skill with the `Skill` tool before any o
 | Step | Skill | Output |
 |---|---|---|
 | 1. Design | `superpowers:brainstorming` | design approved by the user |
-| 2. Spec (projects only) | brainstorming's written design | `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed |
+| 2. Spec | brainstorming's written design: short for a small change, full for a project | `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, committed |
 | 3. Plan | `superpowers:writing-plans` | `docs/superpowers/plans/YYYY-MM-DD-<feature>.md` |
 | 4. Isolate | `superpowers:using-git-worktrees` | worktree on a `feat/` or `fix/` branch; native `EnterWorktree` first, else `.worktrees/` |
 | 5. Execute | Ask with `AskUserQuestion` after every plan, no default: `superpowers:subagent-driven-development` or `superpowers:executing-plans` (inline) | commits per task, ledger in `.superpowers/sdd/` |
@@ -55,8 +55,8 @@ Bugs, failing tests, unexpected behavior: `superpowers:systematic-debugging` fir
 
 ### Sizing
 
-- **Small change**: one concern, at most 2 files, no new behavior. Brainstorming still runs; the short design goes in the plan header or PR Summary, with no spec file. The plan may be a single task.
-- **Project**: anything else. Full spec, full plan.
+- **Small change**: one concern, at most 2 files, no new behavior. Brainstorming still runs and writes a short spec (a line or two per point, with its Approaches part, no builder check). The plan is still written, links that spec in its `Spec:` header, and may be a single task. Both files are committed.
+- **Project**: anything else. Full spec (builder check first), full plan.
 - **Never small**: anything touching `src/lib/write.ts`, `src/lib/actions.ts`, `src/lib/history/`, `src/lib/claude/redact.ts`, `src/lib/claude/tools.ts`, `src/lib/platform/host.ts` or the `index.html` manifest. These always get a spec.
 - If the work grows mid-task, stop, say so, and step up a size.
 
