@@ -1,0 +1,89 @@
+src/pages/Landing.svelte
+  s_ba510643b67126::t_ac08a290819bc1 9
+tests/ui/drift-tick.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 14,26
+src/lib/platform/paths.ts
+  s_ba510643b67126::t_607c7a7b9a4ab1 1-2,4,9,11,13-15
+  s_ba510643b67126::t_6b2cccd8eceb59 10,12
+tests/ui/access.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 8
+CLAUDE.md
+  s_ba510643b67126::t_ac08a290819bc1 7,9,32
+tests/platform/paths.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 7
+  s_ba510643b67126::t_6b2cccd8eceb59 2-3,13-26
+  s_ba510643b67126::t_59c66afd723b5b 27
+docs/superpowers/specs/2026-12-04-artifact-deploy-design.md
+  s_ba510643b67126::t_ac08a290819bc1 33,35,38,43
+tests/actions.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 15
+tests/prefs.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 5
+docs/claude-config-reference.md
+  s_ba510643b67126::t_ac08a290819bc1 3,339
+.claude/skills/publish-artifact/SKILL.md
+  s_ba510643b67126::t_ac08a290819bc1 3,6,12-13,30,42,53
+package.json
+  s_ba510643b67126::t_ac08a290819bc1 2
+docs/superpowers/plans/2026-12-03-claudeconfigkit.md
+  s_ba510643b67126::t_607c7a7b9a4ab1 2-14,16-47,49-50,52,54-97,99-172,174-430,432-435
+  s_ba510643b67126::t_ac08a290819bc1 1,15,48,51,53,98,173,431
+src/components/Onboarding.svelte
+  s_ba510643b67126::t_ac08a290819bc1 16
+tests/build.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 17,27
+index.html
+  s_ba510643b67126::t_ac08a290819bc1 6
+README.md
+  s_ba510643b67126::t_ac08a290819bc1 1,18,20,35,85
+tests/ui/restore.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 9
+src/lib/state.svelte.ts
+  s_ba510643b67126::t_ac08a290819bc1 10
+  s_ba510643b67126::t_55b2b1565962ec 152
+src/pages/Ask.svelte
+  s_ba510643b67126::t_ac08a290819bc1 31
+tests/ui/prefs-write.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 9
+src/lib/write.ts
+  s_ba510643b67126::t_ac08a290819bc1 119
+tests/write.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 105-106,169,242,246
+docs/superpowers/plans/2026-12-04-ui-revamp.md
+  s_ba510643b67126::t_ac08a290819bc1 1,5
+docs/superpowers/specs/2026-12-04-ui-revamp-design.md
+  s_ba510643b67126::t_ac08a290819bc1 1,7
+src/App.svelte
+  s_ba510643b67126::t_ac08a290819bc1 59
+tests/ui/state.test.ts
+  s_ba510643b67126::t_ac08a290819bc1 9
+src/lib/app.ts
+  s_ba510643b67126::t_ac08a290819bc1 1
+docs/superpowers/specs/2026-12-03-claude-config-app-design.md
+  s_ba510643b67126::t_ac08a290819bc1 1,3,156
+.github/pull_request_template.md
+  s_ba510643b67126::t_ac08a290819bc1 11
+package-lock.json
+  s_ba510643b67126::t_beb994648180d8 2,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5ee96de0776728dadafb497ef55cc279b11c550d",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_ba510643b67126": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b2e83951-5592-4678-8d45-0eca4e1614b0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
