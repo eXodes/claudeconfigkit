@@ -176,7 +176,6 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, hea
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    max-width: 52rem;
   }
   .page-head {
     margin-bottom: 0;
