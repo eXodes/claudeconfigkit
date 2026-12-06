@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { Proposal } from "../lib/claude/tools";
+  import type { ProposalEntry } from "../lib/claude/apply";
   import type { ToolEvent } from "../lib/views/segments";
 
   type Turn = {
@@ -10,7 +10,7 @@
     error?: string;
     model?: string;
     truncated?: boolean;
-    proposals: Proposal[];
+    proposals: ProposalEntry[];
     rejected: string[];
     events: ToolEvent[];
   };
@@ -27,6 +27,7 @@
   import { href, route } from "../lib/router.svelte";
   import { getSample, type Sample, type SampleError, type SampleMessage } from "../lib/platform/claude";
   import { makeTools, sampleOptions } from "../lib/claude/tools";
+  import { applyEntry, type Writer } from "../lib/claude/apply";
   import ProposalCard from "../components/ProposalCard.svelte";
   import Markdown from "../components/Markdown.svelte";
   import { segments, toolLabel } from "../lib/views/segments";
@@ -53,6 +54,12 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
     return out;
   }
 
+  // Entries live in $state, so plain copies go to the writer.
+  const writer: Writer = {
+    writeKey: (file, keyPath, value, base, source, prompt) => app.writeKey(file, keyPath, $state.snapshot(value), $state.snapshot(base), source, prompt),
+    writeFile: (path, text, baseHash, source, prompt) => app.writeFile(path, text, baseHash, source, prompt),
+  };
+
   async function send() {
     const prompt = input.trim();
     if (!prompt || running || !sample || blocked) return;
@@ -60,14 +67,14 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
     turns.push({ id: nextId++, prompt, text: "", status: "running", proposals: [], rejected: [], events: [] });
     const t = turns[turns.length - 1];
     const ctl = (controller = new AbortController());
-    const tools = makeTools(() => ({ items: app.items, findings: app.findings, read: (p) => app.host.read(p) }), (p) => t.proposals.push(p), app.prefs.redactPatterns).map((tool) => ({
+    const tools = makeTools(() => ({ items: app.items, findings: app.findings, read: (p) => app.host.read(p) }), (p) => t.proposals.push({ p, status: "open", include: true }), app.prefs.redactPatterns).map((tool) => ({
       ...tool,
       async execute(i: unknown) {
         const at = t.text.length;
         const label = toolLabel(tool.name, i);
         try {
           const r = (await tool.execute(i)) as { ok?: boolean; error?: string };
-          if (tool.name === "propose_change" && !r.ok && r.error) t.rejected.push(r.error);
+          if (tool.name === "propose_change" && !r?.ok && r?.error) t.rejected.push(r.error);
           t.events.push({ name: tool.name, label, ok: r?.ok !== false, at });
           return r;
         } catch (e) {
@@ -128,7 +135,7 @@ Answer in short paragraphs. You may use simple Markdown: **bold**, \`code\`, - o
             {#if t.status === "running"}<p class="muted">Thinking…</p>{/if}
           {/each}
           {#each t.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
-          {#each t.proposals as p}<ProposalCard proposal={p} prompt={t.prompt} />{/each}
+          {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
           {#if t.status === "stopped"}<p class="muted">Stopped.</p>{/if}
           {#if t.truncated}<p class="muted">The answer was cut short.</p>{/if}
           {#if t.error}<p class="callout err">{t.error}</p>{/if}
