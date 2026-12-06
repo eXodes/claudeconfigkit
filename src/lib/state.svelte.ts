@@ -134,12 +134,31 @@ export class App {
     this.bootingNow = true;
     this.phase = "loading";
     this.bootTimings = [];
+    this.trace("run start");
+    if (typeof window !== "undefined" && !this.errorsTraced) {
+      this.errorsTraced = true;
+      window.addEventListener("error", (e) => this.trace(`window error: ${e.message}`));
+      window.addEventListener("unhandledrejection", (e) => this.trace(`unhandled rejection: ${msg(e.reason)}`));
+    }
     try {
       await this.boot1(d);
     } finally {
       this.step("");
+      this.trace(`run end phase=${this.phase}${this.error ? ` error=${this.error}` : ""}`);
       this.bootingNow = false;
     }
+  }
+
+  private errorsTraced = false;
+  private traceQueue: string[] = [];
+  private traceDone: Promise<unknown> = Promise.resolve();
+
+  // Appended to disk once the app data folder is known, so a boot that stalls or reloads can still be read afterwards.
+  private trace(line: string) {
+    this.traceQueue.push(`${new Date().toISOString()} ${line}\n`);
+    if (!this.host || !this.appData) return;
+    const text = this.traceQueue.splice(0).join("");
+    this.traceDone = this.traceDone.then(() => this.host.append(`${this.appData}/boot.log`, text)).catch(() => {});
   }
 
   // Names the boot step in progress so a stuck load shows where it sits, and logs how long each step took.
@@ -153,6 +172,7 @@ export class App {
     }
     this.bootStep = name;
     this.bootStepAt = now;
+    if (name) this.trace(name);
   }
 
   private async boot1(d: ClaudeDesktop): Promise<void> {

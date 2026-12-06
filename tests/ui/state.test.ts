@@ -61,6 +61,17 @@ describe("boot", () => {
     expect(a.phase).toBe("loading");
   });
 
+  it("writes a boot trace to the app data folder, one line per step, ending with the phase", async () => {
+    const host = withPrefs();
+    const a = make();
+    await a.boot(fakeDesktop(host).desktop);
+    await new Promise((r) => setTimeout(r, 20));
+    const lines = (host.files.get(`${DATA}/boot.log`) ?? "").split("\n").filter(Boolean);
+    expect(lines[0]).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z run start$/);
+    expect(lines.some((l) => l.endsWith(" Scanning config"))).toBe(true);
+    expect(lines[lines.length - 1]).toMatch(/ run end phase=ready$/);
+  });
+
   it("names the step from the first call, so a stuck window setup is visible", async () => {
     const { desktop } = fakeDesktop(withPrefs());
     (desktop as unknown as { app: { dock: { setIcon: () => Promise<void> } } }).app.dock.setIcon = () => new Promise(() => {});
