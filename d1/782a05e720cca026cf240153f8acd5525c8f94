@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-07-map-project-lens.md
+  s_be326dfe717087::t_e5bb74c60751ca 1-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1782a05e720cca026cf240153f8acd5525c8f94",
+  "prompts": {},
+  "sessions": {
+    "s_be326dfe717087": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47142cff-ef68-487f-aa4f-b36f437824a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
