@@ -28,7 +28,7 @@
   import ProposalCard from "../components/ProposalCard.svelte";
   import Markdown from "../components/Markdown.svelte";
 
-  const INSTRUCTIONS = `You are the assistant inside ClaudeKit, a Mac app for viewing and editing Claude Code and Claude Desktop configuration.
+  const INSTRUCTIONS = `You are the assistant inside ClaudeConfigKit, a Mac app for viewing and editing Claude Code and Claude Desktop configuration.
 Use the tools to look at the user's config: list_items, read_item and list_findings. Secrets are replaced by ‹redacted›. Never ask for them.
 To suggest an edit, call propose_change. The user sees each proposal as a diff card and decides whether to apply it. You cannot write files yourself. Keep ‹redacted› exactly where it appears so the real value is kept.
 Plugins, skills, MCP servers and extensions cannot be edited here. For those, tell the user which action to use on the item (add, remove, enable, disable).

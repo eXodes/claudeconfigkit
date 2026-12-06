@@ -6,7 +6,7 @@ import { sha256 } from "../../src/lib/history/hash";
 import { APP, homeFiles } from "../fixtures/home";
 
 const H = "/Users/exo";
-const DATA = `${H}/Library/Application Support/ClaudeKit`;
+const DATA = `${H}/Library/Application Support/ClaudeConfigKit`;
 const CLAUDE_MD = `${H}/.claude/CLAUDE.md`;
 
 const apps: App[] = [];

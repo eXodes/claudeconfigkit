@@ -30,17 +30,17 @@ Ruled out: publishing from `claude-code-action` or `claude -p` in Actions.
 
 ## Design
 
-- **Two cloud tasks, one per target**, both on `eXodes/claudekit`, Default
+- **Two cloud tasks, one per target**, both on `eXodes/claudeconfigkit`, Default
   environment, no connectors:
-  - **ClaudeKit preview publish** (`trig_017GCb6RTrvjAQTJx75rT3B7`): GitHub
+  - **ClaudeConfigKit preview publish** (`trig_017GCb6RTrvjAQTJx75rT3B7`): GitHub
     trigger on `pull_request` opened, synchronize, reopened (draft too), filter
     base branch = `main`. Checks out the PR head sha from the event.
-  - **ClaudeKit live publish** (`trig_011Pzda3Zfxkn8RoB9H1KLTK`): GitHub trigger
+  - **ClaudeConfigKit live publish** (`trig_011Pzda3Zfxkn8RoB9H1KLTK`): GitHub trigger
     on `push`, filter branch = `main`. Always builds `origin/main`, never a sha
     from the event.
 - `.claude/skills/publish-artifact/SKILL.md` holds the procedure: checkout, wait
   for the `gates` check run on that commit (polled with `gh api
-  repos/eXodes/claudekit/commits/<sha>/check-runs?check_name=gates`, every 30 s, up
+  repos/eXodes/claudeconfigkit/commits/<sha>/check-runs?check_name=gates`, every 30 s, up
   to 30 min), build, `get_artifact`, `publish_files` with `base_version`, label.
   Any conclusion other than `success`, or a timeout, stops the run. `gh pr checks`
   is not used: the cloud GitHub proxy rejects GraphQL, and it authenticates

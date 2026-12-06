@@ -1,4 +1,4 @@
-# ClaudeKit
+# ClaudeConfigKit
 
 See, edit, check and version every Claude Code and Claude Desktop config on your Mac, in one desktop app.
 
@@ -15,9 +15,9 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 
 ## Install
 
-1. Open the published ClaudeKit artifact in the Claude desktop app.
+1. Open the published ClaudeConfigKit artifact in the Claude desktop app.
 2. Choose **Install as app**.
-3. Allow full access when asked. ClaudeKit needs it to read and write your config files.
+3. Allow full access when asked. ClaudeConfigKit needs it to read and write your config files.
 
 macOS only for now. Windows is planned.
 
@@ -32,7 +32,7 @@ macOS only for now. Windows is planned.
 | `~/Library/Application Support/Claude/` (`claude_desktop_config.json`, extensions) | `mcpServers` and extensions | `mcpServers` only; extensions are read-only |
 | `/Library/Application Support/ClaudeCode/` (managed policy) | yes | never |
 
-App data (history, preferences, disabled Desktop servers) lives in `~/Library/Application Support/ClaudeKit`.
+App data (history, preferences, disabled Desktop servers) lives in `~/Library/Application Support/ClaudeConfigKit`.
 
 ## Safety model
 
@@ -82,7 +82,7 @@ Build, then publish `dist/index.html` as an artifact with the `desktop` and `sam
 - Claude Code MCP servers can be toggled per project only through the `~/.claude.json` enabled and disabled arrays, and only for projects that already have an entry there (open the project in Claude Code once first).
 - claude.ai connectors appear in a project only after they have been toggled once in `/mcp`.
 - MCP servers provided by plugins are not listed in a project's MCP access.
-- A running Claude Code session can overwrite changes ClaudeKit makes to `~/.claude.json`.
+- A running Claude Code session can overwrite changes ClaudeConfigKit makes to `~/.claude.json`.
 - A crash during a write may lose one history entry.
 - The probe for the `claude` binary relies on a timeout backstop.
 - A killed `claude` command is reported as a timeout.

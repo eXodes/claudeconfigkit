@@ -1,4 +1,4 @@
-# ClaudeKit Implementation Plan
+# ClaudeConfigKit Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- App name constant `APP_NAME = "ClaudeKit"`; also the HTML `<title>`.
+- App name constant `APP_NAME = "ClaudeConfigKit"`; also the HTML `<title>`.
 - macOS only for v1. All OS paths come from `src/lib/platform/paths.ts`.
 - Manifest: `<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>`. Capabilities declared after first publish: `{desktop: {}, sample: {}}`.
 - Never load remote scripts. Never render config values or Claude output with `{@html}`.
@@ -45,12 +45,12 @@
 - Produces: `APP_NAME` in `src/lib/app.ts`; `getDesktop(): Promise<ClaudeDesktop | null>` in `src/lib/platform/claude.ts` (wraps `claude.use("desktop")`); `isInstalled(d): boolean` (`!!d?.fs`).
 
 - [ ] **Step 1:** `git init` in `/home/claude`, create the Vite + Svelte 5 + TS project, add `vite-plugin-singlefile` and `vitest`. `.gitignore`: `node_modules`, `dist`.
-- [ ] **Step 2: Write the failing test** `tests/build.test.ts`: runs `vite build`, then asserts `dist/index.html` exists, contains `<title>ClaudeKit</title>`, contains `id="claude-artifacts-manifest"` with `"full-access"`, and contains no `<script src=` or `<link rel="stylesheet" href=`.
+- [ ] **Step 2: Write the failing test** `tests/build.test.ts`: runs `vite build`, then asserts `dist/index.html` exists, contains `<title>ClaudeConfigKit</title>`, contains `id="claude-artifacts-manifest"` with `"full-access"`, and contains no `<script src=` or `<link rel="stylesheet" href=`.
 - [ ] **Step 3:** Run `npx vitest run tests/build.test.ts`. Expected: FAIL.
 - [ ] **Step 4: Implement** `index.html` (title + manifest tag), `main.ts` (mount `App`), `App.svelte` (if `!isInstalled(desktop)` render `Landing`, else a placeholder "Loading config…").
-  `Landing.svelte` content per spec section 9: what ClaudeKit is, one line for each of the six features, why it needs full access, "macOS now, Windows planned". Button logic: `install.state()` `"available"` → **Install** (`install.request()`); `"installed"` and `install.open` → **Open in app**; else the line "ClaudeKit works only as an installed app. Install it from the Claude desktop app on macOS." Re-run `offer` on the promise result as in the `desktop.d.ts` example.
+  `Landing.svelte` content per spec section 9: what ClaudeConfigKit is, one line for each of the six features, why it needs full access, "macOS now, Windows planned". Button logic: `install.state()` `"available"` → **Install** (`install.request()`); `"installed"` and `install.open` → **Open in app**; else the line "ClaudeConfigKit works only as an installed app. Install it from the Claude desktop app on macOS." Re-run `offer` on the promise result as in the `desktop.d.ts` example.
 - [ ] **Step 5:** Run the test. Expected: PASS.
-- [ ] **Step 6: Commit** `feat: scaffold ClaudeKit with landing page`.
+- [ ] **Step 6: Commit** `feat: scaffold ClaudeConfigKit with landing page`.
 
 ### Task 2: Config reference (research)
 
@@ -95,7 +95,7 @@
   createMemoryHost(files?: Record<string, string>, links?: Record<string, string>): Host & { files: Map<string,string> }
   paths(home: string): { appData: string; claudeDir: string; claudeJson: string; desktopConfig: string }
   ```
-  macOS values: `appData = ~/Library/Application Support/ClaudeKit`, `desktopConfig = ~/Library/Application Support/Claude/claude_desktop_config.json`.
+  macOS values: `appData = ~/Library/Application Support/ClaudeConfigKit`, `desktopConfig = ~/Library/Application Support/Claude/claude_desktop_config.json`.
 - [ ] **Step 1: Write failing tests:** memory host round-trips `write`/`read`; `read` of a missing path → `null`; `realpath` follows `links`; `trash` removes and records the path in `host.trashed`. `paths("/Users/exo")` returns the four exact strings above.
 - [ ] **Step 2:** Run `npx vitest run tests/platform`. Expected: FAIL.
 - [ ] **Step 3: Implement.** `desktop-host` maps to `d.fs`/`d.shell.trashItem`/`d.childProcess.exec`, turning `ENOENT` into `null`.
@@ -170,7 +170,7 @@
   writeJsonKey(ctx: Ctx, path: string, keyPath: string[], next: unknown, baseValue: unknown, source: Source, extra?: { prompt?: string }): Promise<WriteResult>
   type Ctx = { host: Host; store: HistoryStore; validate?: (path: string, text: string) => string | null }  // returns error or null
   ```
-  Order: resolve `realpath` → re-read → check base (whole-file hash for text; `getAt` deep-equal for JSON) → build next text → validate → `put` before and after blobs → write to `<real>.claudekit-tmp` → `rename` onto `<real>` → `append` entry. On any failure nothing is written and no entry is appended.
+  Order: resolve `realpath` → re-read → check base (whole-file hash for text; `getAt` deep-equal for JSON) → build next text → validate → `put` before and after blobs → write to `<real>.claudeconfigkit-tmp` → `rename` onto `<real>` → `append` entry. On any failure nothing is written and no entry is appended.
 - [ ] **Step 1: Write failing tests:**
   - text write with a stale `baseHash` → `{ok:false, reason:"conflict", current}`; file unchanged.
   - invalid JSON result → `reason:"invalid"`; file unchanged; no entry.
@@ -428,7 +428,7 @@
 ### Task 18: Publish and verify
 
 - [ ] **Step 1:** Run `npx vitest run && npx vite build`. Expected: all PASS and `dist/index.html` present.
-- [ ] **Step 2:** Call `mcp__claude-artifacts__guide` with topic `pages`, then `publish_files` with `[{as: "index.html", path: "/home/claude/dist/index.html"}]`, title `ClaudeKit`, icon `settings`.
+- [ ] **Step 2:** Call `mcp__claude-artifacts__guide` with topic `pages`, then `publish_files` with `[{as: "index.html", path: "/home/claude/dist/index.html"}]`, title `ClaudeConfigKit`, icon `settings`.
 - [ ] **Step 3:** `declare_capabilities` with `{desktop: {}, sample: {}}`.
 - [ ] **Step 4:** Check the landing page with the `anthropic-skills:artifact-emulator` skill: the title, the feature list, "macOS now, Windows planned", and no console errors.
 - [ ] **Step 5:** Hand Exo the install checklist: install from the Claude desktop app, allow full access, pick projects, confirm the baseline entry in Timeline, make a test edit, then restore it.

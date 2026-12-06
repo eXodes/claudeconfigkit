@@ -6,7 +6,7 @@
   import Icon from "../components/Icon.svelte";
 
   const logo = `data:image/svg+xml,${encodeURIComponent(iconSvg())}`;
-  const REPO = "https://github.com/eXodes/claudekit";
+  const REPO = "https://github.com/eXodes/claudeconfigkit";
   const NAV = PAGES.map((p) => [PAGE_LABEL[p], PAGE_ICON[p]] as const);
 
   let { desktop }: { desktop: ClaudeDesktop | null } = $props();

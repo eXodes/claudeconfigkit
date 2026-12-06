@@ -1,16 +1,16 @@
 ---
 name: publish-artifact
-description: Build ClaudeKit and republish dist/index.html to the preview or live Claude artifact. Use when asked to publish, deploy or ship ClaudeKit, and in the GitHub-triggered publish tasks.
+description: Build ClaudeConfigKit and republish dist/index.html to the preview or live Claude artifact. Use when asked to publish, deploy or ship ClaudeConfigKit, and in the GitHub-triggered publish tasks.
 ---
 
-# Publish ClaudeKit artifact
+# Publish ClaudeConfigKit artifact
 
 Argument: `preview` or `live`. Anything else: stop and say so.
 
 | Target | Artifact | Slug | Title |
 |---|---|---|---|
-| preview | https://claude.ai/artifact/DeK2xbVmu7RgqQmR7vXacb | `66634c0f-abde-48ec-9d16-5ab151c3f774` | `Preview ClaudeKit` |
-| live | https://claude.ai/artifact/WPr38mLgzKMiyy4oZSf6kC | `ee099aa4-b606-4b7e-9648-c282d15132fd` | `ClaudeKit` |
+| preview | https://claude.ai/artifact/DeK2xbVmu7RgqQmR7vXacb | `66634c0f-abde-48ec-9d16-5ab151c3f774` | `Preview ClaudeConfigKit` |
+| live | https://claude.ai/artifact/WPr38mLgzKMiyy4oZSf6kC | `ee099aa4-b606-4b7e-9648-c282d15132fd` | `ClaudeConfigKit` |
 
 The installed app takes its name from the artifact title. A distinct preview title keeps macOS from numbering the preview app when live is also installed.
 
@@ -27,7 +27,7 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
    ```sh
    SHA=$(git rev-parse HEAD)
    for i in $(seq 1 18); do
-     r=$(gh api "repos/eXodes/claudekit/commits/$SHA/check-runs?check_name=gates" \
+     r=$(gh api "repos/eXodes/claudeconfigkit/commits/$SHA/check-runs?check_name=gates" \
        --jq '.check_runs[0] | "\(.status) \(.conclusion) \(.html_url)"')
      case "$r" in completed*) break;; esac
      sleep 30
@@ -39,7 +39,7 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
    - Not completed (no run yet, queued, in progress): run the loop again, up to 30 minutes in all, then stop and report a timeout.
    - Manual run on a working tree: skip the wait and run `npm run check && npx vitest run` locally instead.
 3. **Build.**
-   - preview: `npm ci && VITE_APP_NAME="Preview ClaudeKit" npx vite build`
+   - preview: `npm ci && VITE_APP_NAME="Preview ClaudeConfigKit" npx vite build`
    - live: `npm ci && npx vite build`
 
    If either fails, stop. Do not publish.
@@ -50,7 +50,7 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
    - `files`: `[{ "as": "index.html", "path": "<repo>/dist/index.html" }]`
    - `label`: `pr-<number>@<short sha>` for a PR preview, `main@<short sha>` for live, `local@<short sha>` for a manual run
    - `shared_live`: the `read` value from step 4, only when it is not `owner`
-   - `title`: `Preview ClaudeKit` for preview only. Leave it out for live.
+   - `title`: `Preview ClaudeConfigKit` for preview only. Leave it out for live.
    - Leave icon and contract out so they are kept.
 6. **Conflict?** Re-run step 4 once and retry step 5. A second conflict: stop and report it.
 7. **Report** the target, commit, new version id and artifact URL in the final message.

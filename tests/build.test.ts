@@ -14,7 +14,7 @@ test("builds a single index.html", () => {
 });
 
 test("has title and full-access manifest", () => {
-  expect(html).toContain("<title>ClaudeKit</title>");
+  expect(html).toContain("<title>ClaudeConfigKit</title>");
   expect(html).toMatch(/id="claude-artifacts-manifest"[^>]*>[^<]*"full-access"/);
 });
 
@@ -24,7 +24,7 @@ test("inlines all scripts and styles", () => {
 });
 
 test("landing has the inline logo and a GitHub link without remote assets", () => {
-  expect(html).toContain("https://github.com/eXodes/claudekit");
+  expect(html).toContain("https://github.com/eXodes/claudeconfigkit");
   expect(html).toContain("View on GitHub");
   expect(html).toContain("noopener noreferrer");
   expect(html).not.toMatch(/<img[^>]*\ssrc="https?:/);

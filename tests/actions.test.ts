@@ -12,7 +12,7 @@ import { applyRestore, planUndo } from "../src/lib/history/restore";
 const H = "/Users/exo";
 const CJ = `${H}/.claude.json`;
 const DC = `${H}/Library/Application Support/Claude/claude_desktop_config.json`;
-const STASH = `${H}/Library/Application Support/ClaudeKit/desktop-mcp-disabled.json`;
+const STASH = `${H}/Library/Application Support/ClaudeConfigKit/desktop-mcp-disabled.json`;
 const GS = `${H}/.claude/settings.json`;
 const PRJ = "/work/app";
 

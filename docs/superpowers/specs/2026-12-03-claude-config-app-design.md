@@ -1,6 +1,6 @@
-# ClaudeKit: design
+# ClaudeConfigKit: design
 
-App name: **ClaudeKit** (keep it in one constant).
+App name: **ClaudeConfigKit** (keep it in one constant).
 Date: 2026-12-03. Owner: Exo. Status: draft for approval.
 
 ## 1. Intent and why
@@ -153,7 +153,7 @@ Each check has an id, severity (error / warning / info), and can be toggled in P
 
 ## 11. History and time machine (option 2, chosen by Exo)
 
-**Storage:** app data folder (macOS `~/Library/Application Support/ClaudeKit/`, Windows `%APPDATA%\ClaudeKit\`):
+**Storage:** app data folder (macOS `~/Library/Application Support/ClaudeConfigKit/`, Windows `%APPDATA%\ClaudeConfigKit\`):
 - `blobs/<sha256>`: file contents, content-addressed (`crypto.subtle`).
 - `log.jsonl`: append-only entries.
 - `state.json`: last-known hash per tracked file.
