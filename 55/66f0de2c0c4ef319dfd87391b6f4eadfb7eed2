@@ -1,0 +1,23 @@
+tests/views/graph.test.ts
+  s_be326dfe717087::t_1c43eb80984cbd 2
+  s_be326dfe717087::t_7ffafcb021ee03 29,33-68
+src/lib/views/graph.ts
+  s_be326dfe717087::t_c5223dfa119783 66,69,72-80
+  s_be326dfe717087::t_d50396ebddab47 4-5,26,39-44,46-47,53-65,67-68,70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5566f0de2c0c4ef319dfd87391b6f4eadfb7eed2",
+  "prompts": {},
+  "sessions": {
+    "s_be326dfe717087": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47142cff-ef68-487f-aa4f-b36f437824a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
