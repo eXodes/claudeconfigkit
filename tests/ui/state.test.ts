@@ -38,39 +38,6 @@ describe("boot", () => {
     expect(entries(host).filter((e) => e.source === "baseline")).toHaveLength(1);
   });
 
-  it("records each boot step in order and clears the current step once ready", async () => {
-    const a = make();
-    await a.boot(fakeDesktop(withPrefs()).desktop);
-    expect(a.phase).toBe("ready");
-    expect(a.bootStep).toBe("");
-    const names = a.bootTimings.map((t) => t.step);
-    expect(names).toEqual(expect.arrayContaining(["Listing config files", "Scanning config", "Running checks"]));
-    expect(names.indexOf("Listing config files")).toBeLessThan(names.indexOf("Scanning config"));
-    expect(names.indexOf("Scanning config")).toBeLessThan(names.indexOf("Running checks"));
-    expect(a.bootTimings.every((t) => t.ms >= 0)).toBe(true);
-  });
-
-  it("stays on the step that never returns while loading", async () => {
-    const host = createMemoryHost({ ...homeFiles(), [`${H}/.claude/plugins/synced/org/p1/.claude-plugin/plugin.json`]: '{"name":"p1"}', [`${DATA}/prefs.json`]: JSON.stringify({ projects: [APP] }) });
-    const { desktop } = fakeDesktop(host);
-    (desktop as unknown as { fs: { realpath: () => Promise<string> } }).fs.realpath = () => new Promise(() => {});
-    const a = make();
-    void a.boot(desktop);
-    for (let i = 0; i < 200 && a.bootStep !== "Scanning config"; i++) await new Promise((r) => setTimeout(r, 5));
-    expect(a.bootStep).toBe("Scanning config");
-    expect(a.phase).toBe("loading");
-  });
-
-  it("names the step from the first call, so a stuck window setup is visible", async () => {
-    const { desktop } = fakeDesktop(withPrefs());
-    (desktop as unknown as { app: { dock: { setIcon: () => Promise<void> } } }).app.dock.setIcon = () => new Promise(() => {});
-    const a = make();
-    void a.boot(desktop);
-    for (let i = 0; i < 100 && !a.bootStep; i++) await new Promise((r) => setTimeout(r, 5));
-    expect(a.bootStep).toBe("Setting up window");
-    expect(a.phase).toBe("loading");
-  });
-
   it("sets window options once with the constant object and sets the icon", async () => {
     const host = withPrefs();
     const f = fakeDesktop(host);

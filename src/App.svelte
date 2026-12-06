@@ -25,14 +25,6 @@
   $effect(() => () => app.stop());
 
   const issues = $derived(Object.entries(app.unavailable));
-
-  let now = $state(Date.now());
-  $effect(() => {
-    if (app.phase !== "loading") return;
-    const t = setInterval(() => (now = Date.now()), 1000);
-    return () => clearInterval(t);
-  });
-  const waited = $derived(Math.max(0, Math.floor((now - app.bootStepAt) / 1000)));
 </script>
 
 {#await desktop then d}
@@ -94,7 +86,7 @@
             <button onclick={() => boot(d!)}>Try again</button>
           </section>
         {:else}
-          <p class="center muted">Loading config…{#if app.bootStep}<br /><small>{app.bootStep} · {waited}s</small>{/if}</p>
+          <p class="center muted">Loading config…</p>
         {/if}
       {/if}
     </div>
