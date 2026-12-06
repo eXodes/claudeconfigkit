@@ -85,6 +85,7 @@
     trackMsg = "";
     return app.setProjectOrder(next).catch((e) => (trackMsg = e instanceof Error ? e.message : String(e)));
   };
+  const ROW = "application/x-project-row";
   let dragFrom = -1;
   let newPath = $state("");
   let trackMsg = $state("");
@@ -124,11 +125,17 @@
         class="proj"
         class:dim={m.hidden}
         draggable="true"
-        ondragstart={() => (dragFrom = i)}
-        ondragover={(e) => e.preventDefault()}
+        ondragstart={(e) => {
+          if (e.target !== e.currentTarget) return;
+          dragFrom = i;
+          e.dataTransfer?.setData(ROW, "");
+        }}
+        ondragend={() => (dragFrom = -1)}
+        ondragover={(e) => dragFrom >= 0 && e.dataTransfer?.types.includes(ROW) && e.preventDefault()}
         ondrop={(e) => {
+          if (dragFrom < 0 || !e.dataTransfer?.types.includes(ROW)) return;
           e.preventDefault();
-          if (dragFrom >= 0 && dragFrom !== i) move(dragFrom, i);
+          if (!busy && dragFrom !== i) move(dragFrom, i);
           dragFrom = -1;
         }}
       >
