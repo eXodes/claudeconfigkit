@@ -28,12 +28,17 @@ const apply = () => {
   route.param = r.param;
 };
 
+// The page snapshots paint above the top layer, so they would cover a dialog that is still fading out.
+const dialogFading = () =>
+  document.getAnimations?.().some((a) => (a.effect as KeyframeEffect | null)?.target instanceof HTMLDialogElement) ?? false;
+
 if (typeof window !== "undefined")
   window.addEventListener("hashchange", () => {
     if (
       !document.startViewTransition ||
       parse(location.hash).page === route.page ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      dialogFading()
     )
       return apply();
     document.startViewTransition(() => {

@@ -79,6 +79,16 @@ test("reduced motion skips the transition", () => {
   expect(route.page).toBe("ask");
 });
 
+test("a page change while a dialog fades out skips the transition", () => {
+  const { start } = stubTransitions();
+  const fading = { effect: { target: document.createElement("dialog") } } as unknown as Animation;
+  Object.defineProperty(document, "getAnimations", { value: () => [fading], configurable: true });
+  visit("#/effective");
+  delete (document as { getAnimations?: unknown }).getAnimations;
+  expect(start).not.toHaveBeenCalled();
+  expect(route.page).toBe("effective");
+});
+
 test("reduced motion zeroes every duration", () => {
   const css = readFileSync("src/app.css", "utf8");
   const block = css.match(/@media \(prefers-reduced-motion: reduce\)\s*{\s*:root\s*{([^}]*)}/);
