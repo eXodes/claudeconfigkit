@@ -156,7 +156,9 @@
     cursor: pointer;
   }
   tbody th button:focus-visible {
-    box-shadow: var(--ring-inset);
+    --ring: var(--ring-inset);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
   }
   .detail {
     white-space: normal;
