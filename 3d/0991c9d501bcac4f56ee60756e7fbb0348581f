@@ -1,0 +1,25 @@
+DESIGN.md
+  s_fc712d605845d9::t_005d4ce6332960 232-233
+src/components/DiffView.svelte
+  s_fc712d605845d9::t_005d4ce6332960 27,31
+src/pages/Ask.svelte
+  s_fc712d605845d9::t_005d4ce6332960 66
+src/components/Overview.svelte
+  s_fc712d605845d9::t_005d4ce6332960 58,118-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d0991c9d501bcac4f56ee60756e7fbb0348581f",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
