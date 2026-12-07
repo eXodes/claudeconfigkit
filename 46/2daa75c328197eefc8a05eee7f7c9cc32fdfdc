@@ -1,0 +1,30 @@
+docs/superpowers/plans/2026-12-07-plugin-tree.md
+  s_4b2dc9a70375ca::t_449b454dc7c270 198-199,201,204,214
+tests/ui/tree.svelte.test.ts
+  s_4b2dc9a70375ca::t_cbda9fc3747c8a 54-60
+docs/superpowers/specs/2026-12-07-plugin-tree-design.md
+  s_4b2dc9a70375ca::t_449b454dc7c270 62-63,67,69,74-75,131
+src/lib/views/tree.ts
+  s_4b2dc9a70375ca::t_449b454dc7c270 6,28,42,55-57
+tests/views/tree.test.ts
+  s_4b2dc9a70375ca::t_cbda9fc3747c8a 55,65,117-118
+src/components/Tree.svelte
+  s_4b2dc9a70375ca::t_449b454dc7c270 57,166-170
+  s_4b2dc9a70375ca::t_6d1662fd340f3a 171-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "462daa75c328197eefc8a05eee7f7c9cc32fdfdc",
+  "prompts": {},
+  "sessions": {
+    "s_4b2dc9a70375ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b13b951e-6d4e-4c8a-b2d5-2de2caa0a54c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
