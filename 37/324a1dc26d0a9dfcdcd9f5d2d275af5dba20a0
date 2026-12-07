@@ -1,0 +1,20 @@
+docs/superpowers/specs/2026-12-08-settings-typed-editor-design.md
+  s_997b7484e30e87::t_e1d04d6082d78f 71
+  s_997b7484e30e87::t_205e3149569208 1-70,72-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37324a1dc26d0a9dfcdcd9f5d2d275af5dba20a0",
+  "prompts": {},
+  "sessions": {
+    "s_997b7484e30e87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1deed3c1-2340-499b-96c8-746572f343c2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
