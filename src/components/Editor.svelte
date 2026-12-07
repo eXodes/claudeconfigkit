@@ -2,19 +2,25 @@
   import { sha256 } from "../lib/history/hash";
   import { getAt, parseJson } from "../lib/json/keypath";
   import { app, validateText } from "../lib/state.svelte";
-  import { isSettingsFile, settingWarnings } from "../lib/schema/settings";
+  import { formParts, formValue, isSettingsFile, settingWarnings, showField } from "../lib/schema/settings";
   import type { Item } from "../lib/scan/model";
   import DiffView from "./DiffView.svelte";
+  import SettingInput from "./SettingInput.svelte";
 
   let { item, onclose }: { item: Item; onclose: () => void } = $props();
 
   const keyed = $derived(!!item.keyPath);
   const pretty = (v: unknown) => JSON.stringify(v, null, 2) ?? "";
+  const settingKey = $derived(item.kind === "setting" && isSettingsFile(item.file) ? item.keyPath : undefined);
 
   let original = $state("");
   let text = $state("");
   let baseHash = $state<string | null>(null);
   let baseValue = $state<unknown>(undefined);
+  let mode = $state<"form" | "json">("json");
+  let formBase = $state.raw<unknown>(undefined);
+  // Replaced, never mutated: an entry exists only once its control was edited.
+  let drafts = $state.raw<Record<string, string>>({});
   let loaded = $state(false);
   let saving = $state(false);
   let showDiff = $state(false);
@@ -27,8 +33,12 @@
     if (item.keyPath) {
       const raw = current === undefined ? await app.host.read(item.file) : current;
       const p = raw === null ? null : parseJson(raw);
-      baseValue = p?.ok ? getAt(p.value, item.keyPath) : current === undefined ? item.value : undefined;
-      original = text = pretty(baseValue);
+      const value = p?.ok ? getAt(p.value, item.keyPath) : current === undefined ? item.value : undefined;
+      baseValue = value;
+      original = text = pretty(value);
+      formBase = value;
+      drafts = {};
+      mode = settingKey && formParts(settingKey, value) ? "form" : "json";
     } else {
       const raw = current === undefined ? await app.host.read(item.file) : current;
       baseHash = raw === null ? null : await sha256(raw);
@@ -40,7 +50,12 @@
   // Home remounts the editor per item id; refreshes hand in a new item object and must not reload the text.
   load().catch((e) => (failure = `Could not read ${item.file}: ${e instanceof Error ? e.message : e}`));
 
+  const parts = $derived(settingKey ? formParts(settingKey, formBase) : null);
+  const result = $derived(mode === "form" ? formValue(parts!, formBase, drafts) : null);
+  const current = $derived(result === null ? text : typeof result === "string" ? original : pretty(result.value));
+
   const error = $derived.by(() => {
+    if (result !== null) return typeof result === "string" ? result : null;
     if (keyed || item.file.endsWith(".json")) {
       const p = parseJson(text);
       return p.ok ? null : `Invalid JSON: ${p.error}`;
@@ -50,16 +65,37 @@
 
   const warnings = $derived.by(() => {
     if (error || !isSettingsFile(item.file)) return [];
-    const p = parseJson(text);
+    const p = parseJson(current);
     return p.ok ? settingWarnings(item.keyPath ?? [], p.value) : [];
   });
+
+  const canToggle = $derived.by(() => {
+    if (mode === "form") return !error && current !== "";
+    const p = parseJson(text);
+    return p.ok && !!formParts(settingKey!, p.value);
+  });
+
+  function toggle() {
+    if (mode === "form") {
+      text = current;
+      mode = "json";
+    } else {
+      formBase = JSON.parse(text);
+      drafts = {};
+      mode = "form";
+    }
+  }
+
+  const shown = (name: string) => drafts[name] ?? showField(name ? getAt(formBase, [name]) : formBase);
 
   async function save() {
     saving = true;
     failure = "";
     let r;
     try {
-      r = keyed ? await app.saveKey(item, JSON.parse(text), baseValue) : await app.saveText(item.file, text, baseHash);
+      r = keyed
+        ? await app.saveKey(item, result && typeof result !== "string" ? result.value : JSON.parse(text), baseValue)
+        : await app.saveText(item.file, text, baseHash);
     } catch (e) {
       failure = `Save failed: ${e instanceof Error ? e.message : e}`;
       return;
@@ -88,7 +124,7 @@
   {#if conflict}
     <div class="conflict">
       <p class="callout warn">This changed on disk since you opened it. The current content is shown below with your edits as changes.</p>
-      <DiffView before={conflictText} after={text} />
+      <DiffView before={conflictText} after={current} />
       <div class="row">
         <button onclick={() => load(conflict!.current)}>Reload</button>
         <button onclick={() => (conflict = null)}>Keep editing</button>
@@ -97,17 +133,30 @@
   {/if}
 
   {#if loaded}
-    <textarea bind:value={text} spellcheck="false" aria-invalid={!!error}></textarea>
-    {#if error}<p class="callout err">{error}</p>{:else}<p class="status">{text === original ? "No changes" : "Valid"}</p>{/if}
+    {#if mode === "form"}
+      <div class="fields">
+        {#each parts! as { name, field } (name)}
+          {@const id = name ? `setting-${name}` : "setting"}
+          <div class="field">
+            <label for={id} title={field.description}>{field.key.at(-1)}</label>
+            <SettingInput {id} {field} value={shown(name)} oninput={(s) => (drafts = { ...drafts, [name]: s })} />
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <textarea bind:value={text} spellcheck="false" aria-invalid={!!error}></textarea>
+    {/if}
+    {#if error}<p class="callout err">{error}</p>{:else}<p class="status">{current === original ? "No changes" : "Valid"}</p>{/if}
     {#each warnings as w}<p class="callout warn">{w}</p>{/each}
-    {#if showDiff && text !== original}<DiffView before={original} after={text} />{/if}
+    {#if showDiff && current !== original}<DiffView before={original} after={current} />{/if}
   {/if}
   {#if failure}<p class="callout err">{failure}</p>{/if}
 
   <div class="row">
-    <button class="primary" onclick={save} disabled={!loaded || saving || !!error || text === original || !!conflict}>Save</button>
-    <button onclick={() => (showDiff = !showDiff)} disabled={text === original}>{showDiff ? "Hide changes" : "Show changes"}</button>
+    <button class="primary" onclick={save} disabled={!loaded || saving || !!error || current === original || !!conflict}>Save</button>
+    <button onclick={() => (showDiff = !showDiff)} disabled={current === original}>{showDiff ? "Hide changes" : "Show changes"}</button>
     <button onclick={onclose}>Cancel</button>
+    {#if loaded && settingKey}<button onclick={toggle} disabled={!canToggle}>{mode === "form" ? "Edit as JSON" : "Edit as form"}</button>{/if}
   </div>
 </section>
 
