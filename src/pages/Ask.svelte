@@ -146,6 +146,9 @@
   }
   .answer {
     display: grid;
+    /* a long unbroken word must wrap, not widen the column past the page */
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--s2);
   }
   .chip {

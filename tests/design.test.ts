@@ -150,3 +150,8 @@ test("long diff lines wrap instead of scrolling out of their highlight", () => {
   expect(diff).toMatch(/white-space: pre-wrap;/);
   expect(diff).toMatch(/overflow-wrap: anywhere;/);
 });
+
+test("a long unbroken word in an answer wraps inside the page", () => {
+  const ask = readFileSync("src/pages/Ask.svelte", "utf8");
+  expect(ask).toMatch(/\.answer\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/);
+});
