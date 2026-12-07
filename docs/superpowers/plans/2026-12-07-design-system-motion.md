@@ -216,3 +216,12 @@ Markup and CSS only.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Add the preference and checkbox; style both modes.
 - [ ] **Step 4:** Gates, browser check, commit `feat(prefs): make diff line wrapping optional`.
+
+### Task 12: Reveal the selected item in the tree
+
+**Files:** `src/components/Tree.svelte`, `tests/ui/tree.svelte.test.ts`.
+
+- [ ] **Step 1: Failing test:** with everything collapsed, setting `selected` opens the sections around it; a later items refresh does not reopen a section closed by hand.
+- [ ] **Step 2:** Run — FAIL.
+- [ ] **Step 3:** An effect that depends on `selected` only: open ancestor `details`, wait for their open animation, scroll to the middle if outside the visible list.
+- [ ] **Step 4:** Gates, browser check, commit `feat(home): reveal the selected item in the tree`.

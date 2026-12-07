@@ -141,6 +141,10 @@ Rejected: a looping bar (cannot tell where it is or whether it is stuck); a skel
 - Diff lines do not wrap: they scroll sideways, and the red and green highlight covers each whole line.
 - "Wrap long lines in diffs" (Preferences, App; off by default) wraps them instead, indented past the +/- mark. It applies to every diff.
 
+### Finding the selected item
+
+Selecting an item from outside the tree (a Home issue, Quick open) opens the collapsed sections holding it and, if it is out of view, scrolls it to the middle. Focus does not move. A row already in view does not scroll, and background refreshes never reopen or scroll anything.
+
 ### Polish
 
 - Separate surfaces with background and spacing before borders.

@@ -6,6 +6,7 @@
   import { baseName as name, treeSections, type Group, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
+  import { dur } from "../lib/motion";
   import Icon from "./Icon.svelte";
 
   let {
@@ -36,6 +37,26 @@
     for (const f of findings) if (rank[f.severity] > rank[m.get(f.itemId) ?? "info"] || !m.has(f.itemId)) m.set(f.itemId, f.severity);
     return m;
   });
+
+  let root: HTMLElement;
+  let head: HTMLElement;
+
+  // Depends on `selected` alone, so a refresh never reopens or scrolls what the user arranged.
+  $effect(() => {
+    if (selected) void reveal(selected);
+  });
+
+  async function reveal(id: string) {
+    const row = root.querySelector<HTMLAnchorElement>("a.sel");
+    if (!row) return;
+    for (let d = row.closest("details"); d; d = d.parentElement!.closest("details")) d.open = true;
+    // the row has no final position until the sections finish opening
+    await Promise.allSettled((root.getAnimations?.({ subtree: true }) ?? []).map((a) => a.finished));
+    if (id !== selected) return;
+    const at = row.getBoundingClientRect();
+    const hidden = at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
+    if (hidden) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
+  }
 
   const detail = (i: Item, dup: Set<string>) =>
     [i.detail ?? (dup.has(i.name) ? name(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
@@ -71,8 +92,8 @@
   </details>
 {/snippet}
 
-<div class="tree">
-  <div class="head">
+<div class="tree" bind:this={root}>
+  <div class="head" bind:this={head}>
     <button type="button" class="search" onclick={openQuickOpen}>
       <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>

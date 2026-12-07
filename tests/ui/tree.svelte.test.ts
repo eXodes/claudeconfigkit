@@ -75,3 +75,23 @@ it("keeps a manually opened group when items refresh", () => {
   expect(document.querySelector<HTMLDetailsElement>("details.group")!.open).toBe(true);
   expect(all().filter((d) => d.open)).toEqual([group]);
 });
+
+it("opens the way to a newly selected item and leaves it alone on a refresh", async () => {
+  const props = $state({ items: [item(1)], findings: [], projects: ["/a/app"], missing: [] as string[], selected: undefined as string | undefined });
+  cmp = mount(Tree, { target: document.body, props });
+  flushSync();
+  document.querySelector<HTMLButtonElement>("button.toggle")!.click();
+  flushSync();
+  const settle = () => new Promise((r) => setTimeout(r));
+
+  props.selected = "/a/app:model";
+  flushSync();
+  await settle();
+  expect([...document.querySelectorAll("details")].every((d) => d.open)).toBe(true);
+
+  document.querySelector<HTMLDetailsElement>("details.group")!.open = false;
+  props.items = [item(2)];
+  flushSync();
+  await settle();
+  expect(document.querySelector<HTMLDetailsElement>("details.group")!.open).toBe(false);
+});
