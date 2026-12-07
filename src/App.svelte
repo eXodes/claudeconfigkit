@@ -118,6 +118,7 @@
     min-width: 0;
   }
   .view {
+    view-transition-name: view;
     flex: 1;
     min-height: 0;
   }

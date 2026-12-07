@@ -104,6 +104,14 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
 /* Ramps, not aliases: Landing is light-only and renders straight on body. */
 body {
   margin: 0;
@@ -342,6 +350,31 @@ dialog[open] {
   }
   dialog[open] {
     scale: 0.97;
+  }
+}
+
+/* Only the page area transitions on navigation; the rest of the window stays live. */
+:root {
+  view-transition-name: none;
+}
+::view-transition-group(view) {
+  animation-duration: var(--dur-fast);
+}
+::view-transition-old(view) {
+  animation: view-out var(--dur-fast) var(--ease-out) both;
+}
+::view-transition-new(view) {
+  animation: view-in var(--dur-fast) var(--ease-out) both;
+}
+@keyframes view-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes view-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
   }
 }
 

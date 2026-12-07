@@ -150,7 +150,7 @@
   .chev {
     display: flex;
     color: var(--text-3);
-    transition: transform 0.1s;
+    transition: transform var(--dur-fast) var(--ease-out);
   }
   [aria-expanded="true"] .chev {
     transform: rotate(90deg);

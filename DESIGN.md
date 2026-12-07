@@ -203,11 +203,11 @@ Motion explains a change; it never decorates. No springs, staggers or hover lift
 
 | Step | Duration | Easing | Use |
 |---|---|---|---|
-| `fast` | 120ms | `--ease-out` | Hover, press, selection |
+| `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
 | `base` | 180ms | `--ease-out` | Content entering, disclosure |
-| `slow` | 260ms | `--ease-emph` | Dialogs, page changes |
+| `slow` | 260ms | `--ease-emph` | Dialogs |
 
-Respect `prefers-reduced-motion`: changes become instant. A browser without a CSS feature gets the instant change too, never a broken control.
+Respect `prefers-reduced-motion`: changes become instant. It sets every step to 0ms and skips view transitions, so time all motion with a step, never a literal. A browser without a CSS feature gets the instant change too, never a broken control.
 
 ## Voice & Content Strategy
 

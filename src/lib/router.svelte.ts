@@ -1,3 +1,5 @@
+import { flushSync } from "svelte";
+
 export const PAGES = ["home", "map", "effective", "timeline", "ask", "preferences"] as const;
 export type Page = (typeof PAGES)[number];
 export type Route = { page: Page; param?: string };
@@ -19,11 +21,25 @@ export const href = (page: Page, param?: string) => `#/${page}${param ? `/${enco
 
 export const route = $state<Route>(parse(typeof location === "undefined" ? "" : location.hash));
 
+// Reads the hash when it runs, so a delayed transition callback never restores a stale route.
+const apply = () => {
+  const r = parse(location.hash);
+  route.page = r.page;
+  route.param = r.param;
+};
+
 if (typeof window !== "undefined")
   window.addEventListener("hashchange", () => {
-    const r = parse(location.hash);
-    route.page = r.page;
-    route.param = r.param;
+    if (
+      !document.startViewTransition ||
+      parse(location.hash).page === route.page ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return apply();
+    document.startViewTransition(() => {
+      apply();
+      flushSync();
+    });
   });
 
 export const go = (page: Page, param?: string) => {

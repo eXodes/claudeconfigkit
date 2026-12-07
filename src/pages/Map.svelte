@@ -203,7 +203,7 @@
     fill: none;
     stroke: var(--text-2);
     stroke-width: 1.5;
-    transition: opacity 0.15s;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .edge.overrides {
     stroke: var(--accent);
@@ -224,7 +224,7 @@
   .node {
     cursor: pointer;
     outline: none;
-    transition: opacity 0.15s;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .node rect {
     fill: var(--side);
@@ -251,12 +251,6 @@
   }
   .dim {
     opacity: 0.15;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .edge,
-    .node {
-      transition: none;
-    }
   }
   .sr {
     position: absolute;
