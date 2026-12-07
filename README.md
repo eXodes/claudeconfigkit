@@ -34,7 +34,7 @@ Live always publishes the original project's latest release, not your local chan
 
 To target a specific artifact, pass its id or link: `/publish-artifact live https://claude.ai/artifact/<id>`.
 
-No skill available? Paste this instead:
+No skill available? Paste this instead. It builds your current checkout, not the latest release:
 
 ```text
 Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an artifact titled "ClaudeConfigKit" in my account, updating my existing one if there is one. Then declare its `desktop` and `sample` capabilities.
