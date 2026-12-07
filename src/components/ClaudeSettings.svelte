@@ -6,14 +6,14 @@
   import { getAt } from "../lib/json/keypath";
   import { parseFrontmatter } from "../lib/scan/frontmatter";
   import { projectName } from "../lib/scan/projects";
-  import { formFields, metaAt, PINNED, rangeError, type Field } from "../lib/schema/settings";
+  import { formFields, parseField, PINNED, showField, type Field } from "../lib/schema/settings";
   import { effective } from "../lib/views/effective";
   import { layerFile, overriddenBy, setFrontmatterKey, targets } from "../lib/views/prefs";
+  import SettingInput from "./SettingInput.svelte";
 
   const FIELDS = formFields();
   const common = FIELDS.filter((f) => PINNED.includes(f.key.join(".")));
   const rest = FIELDS.filter((f) => !PINNED.includes(f.key.join(".")));
-  const ALIASES = ["default", "best", "sonnet", "opus", "haiku", "fable", "sonnet[1m]", "opus[1m]", "opusplan", "opusplan[1m]", "claude-sonnet-5", "claude-opus-5-5"];
   const AGENT_MODELS = ["inherit", "sonnet", "opus", "haiku", "fable", "claude-sonnet-5", "claude-opus-5-5"];
 
   const options = $derived(targets(app.prefs.projects, app.prefs.projectMeta));
@@ -31,19 +31,7 @@
     const it = app.items.find((i) => i.file === file && i.kind === "setting" && i.name === f.key[0]);
     return it ? getAt(it.value, f.key.slice(1)) : undefined;
   };
-  const show = (v: unknown) => (v === undefined ? "" : typeof v === "boolean" ? (v ? "on" : "off") : String(v));
-  const shown = (f: Field) => drafts[id(f)] ?? show(current(f));
-
-  function parse(f: Field, s: string): { value: unknown } | string {
-    const t = s.trim();
-    if (!t) return { value: undefined };
-    if (f.type === "bool") return { value: t === "on" };
-    if (f.type === "int" && !/^-?\d+$/.test(t)) return "Use a whole number";
-    if (f.type === "number" && !Number.isFinite(Number(t))) return "Use a number";
-    if (f.type !== "int" && f.type !== "number") return { value: t };
-    const range = rangeError(metaAt(f.key), Number(t));
-    return range ? `${id(f)} must be ${range}` : { value: Number(t) };
-  }
+  const shown = (f: Field) => drafts[id(f)] ?? showField(current(f));
 
   async function run(fn: () => Promise<{ ok: true } | { ok: false; reason: string; message: string }>, done: string) {
     busy = true;
@@ -65,7 +53,7 @@
   }
 
   async function save(f: Field) {
-    const p = parse(f, drafts[id(f)] ?? "");
+    const p = parseField(f, drafts[id(f)] ?? "");
     if (typeof p === "string") return void (status = { ok: false, text: p });
     const label = options.find((o) => o.id === targetId)?.label ?? "Global";
     if (await run(() => app.writeKey(file, f.key, p.value, current(f), "preferences"), `Saved ${id(f)} in ${label}.`)) delete drafts[id(f)];
@@ -107,7 +95,6 @@
     <span class="help"><code>{file.replace(app.host.home, "~")}</code></span>
   </div>
 
-  <datalist id="model-aliases">{#each ALIASES as a}<option value={a}></option>{/each}</datalist>
   <datalist id="agent-models">{#each AGENT_MODELS as a}<option value={a}></option>{/each}</datalist>
 
   {#snippet row(f: Field)}
@@ -117,17 +104,8 @@
     <div class="field">
       <label for="s-{id(f)}" title={f.description}><code>{id(f)}</code></label>
       <div class="inline">
-        {#if f.type === "select" || f.type === "bool"}
-          <select id="s-{id(f)}" value={value} onchange={(e) => (drafts[id(f)] = e.currentTarget.value)}>
-            <option value="">Not set</option>
-            {#if f.type === "select" && value && !f.options!.includes(value)}<option value={value}>{value}</option>{/if}
-            {#each f.type === "bool" ? ["on", "off"] : f.options! as o}<option value={o}>{f.type === "bool" ? (o === "on" ? "On" : "Off") : o}</option>{/each}
-          </select>
-        {:else}
-          <input id="s-{id(f)}" value={value} oninput={(e) => (drafts[id(f)] = e.currentTarget.value)} list={id(f) === "model" ? "model-aliases" : f.suggest ? `opts-${id(f)}` : undefined} inputmode={f.type === "int" ? "numeric" : f.type === "number" ? "decimal" : undefined} placeholder="Not set" />
-          {#if f.suggest}<datalist id="opts-{id(f)}">{#each f.suggest as o}<option value={o}></option>{/each}</datalist>{/if}
-        {/if}
-        <button onclick={() => save(f)} disabled={busy || drafts[id(f)] === undefined || drafts[id(f)] === show(current(f))}>Save</button>
+        <SettingInput id="s-{id(f)}" field={f} {value} oninput={(s) => (drafts[id(f)] = s)} />
+        <button onclick={() => save(f)} disabled={busy || drafts[id(f)] === undefined || drafts[id(f)] === showField(current(f))}>Save</button>
       </div>
       {#if over.length || ignored || f.description}
         <span class="help notes">
@@ -207,7 +185,7 @@
     display: flex;
     gap: var(--s2);
   }
-  .field .inline :is(input, select) {
+  .field .inline :global(:is(input, select, textarea)) {
     flex: 1;
     min-width: 0;
     width: auto;
