@@ -1,0 +1,24 @@
+docs/research/2026-12-08-icloud-config-sync.md
+  s_ec98b09b56b8d3::t_58f1b045b1e5ae 1-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "19fefc96082b8a93138ecaf3cd165d296dcc9a98",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_ec98b09b56b8d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb1f817f-4224-4dca-8f1b-6cf85c067dc4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
