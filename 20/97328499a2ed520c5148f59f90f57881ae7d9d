@@ -1,0 +1,28 @@
+tests/design.test.ts
+  s_997b7484e30e87::t_2ed29df8bff029 143-146
+src/components/Combobox.svelte
+  s_997b7484e30e87::t_475d2508c3f84a 47-48
+  s_997b7484e30e87::t_7532511ddb59fe 87
+  s_997b7484e30e87::t_69071c3867cc68 38
+  s_997b7484e30e87::t_014acea95ab312 2
+src/components/AppPrefs.svelte
+  s_997b7484e30e87::t_b108044cfda2b0 313-315
+tests/ui/combobox.svelte.test.ts
+  s_997b7484e30e87::t_a26a0240123d3e 71-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2097328499a2ed520c5148f59f90f57881ae7d9d",
+  "prompts": {},
+  "sessions": {
+    "s_997b7484e30e87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1deed3c1-2340-499b-96c8-746572f343c2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
