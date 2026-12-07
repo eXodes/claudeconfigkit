@@ -1,0 +1,32 @@
+src/pages/Ask.svelte
+  s_fc712d605845d9::t_bf592eb6f914cb 20,51-58,82-83,85,87,92
+docs/superpowers/specs/2026-12-07-design-system-motion-design.md
+  s_fc712d605845d9::t_140daf5dd4ee29 137-141
+tests/design.test.ts
+  s_fc712d605845d9::t_140daf5dd4ee29 147-152
+src/components/DiffView.svelte
+  s_fc712d605845d9::t_bf592eb6f914cb 22-26
+docs/superpowers/plans/2026-12-07-design-system-motion.md
+  s_fc712d605845d9::t_140daf5dd4ee29 197-207
+tests/views/segments.test.ts
+  s_fc712d605845d9::t_140daf5dd4ee29 2,52-69
+  s_fc712d605845d9::t_215b61024ea3a6 70
+src/lib/views/segments.ts
+  s_fc712d605845d9::t_bf592eb6f914cb 18-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a8a96586be517dda2b1c19952c50582d3aaae96",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
