@@ -51,7 +51,7 @@
       if (r.ok) status = { ok: true, text: done };
       else if (r.reason === "conflict") {
         status = { ok: false, text: "This changed on disk. The current value is shown now." };
-        await app.refresh();
+        await app.refresh(false);
       } else status = { ok: false, text: r.message };
       return r.ok || r.reason === "conflict";
     } catch (e) {

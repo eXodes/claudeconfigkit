@@ -273,14 +273,15 @@ export class App {
     });
   }
 
-  refresh(): Promise<void> {
-    return this.exclusive(() => this.load());
+  refresh(relist = true): Promise<void> {
+    return this.exclusive(() => this.load(true, relist));
   }
 
-  private async load(rescan = true) {
+  // `relist` asks the claude CLI for plugins again; otherwise that happens only when plugin files or settings change.
+  private async load(rescan = true, relist = false) {
     const { projects, includeDesktop, disabledChecks } = this.prefs;
     const tracked = await this.guard("Config scan", () => listTracked(this.host, projects, includeDesktop, rescan), this.tracked);
-    const plugins = await this.guard("Plugin list", () => loadPlugins(this.host, projects, rescan), this.plugins);
+    const plugins = await this.guard("Plugin list", () => loadPlugins(this.host, projects, relist), this.plugins);
     const model = await this.guard("Config scan", () => buildModel(this.host, tracked, plugins), { items: this.items, missingProjects: this.missingProjects, plugins: this.plugins });
     const disabled = includeDesktop ? await this.guard("Disabled Desktop servers", () => disabledDesktopServers(this.host), []) : [];
     const items = [...model.items, ...disabled];

@@ -147,7 +147,7 @@ describe("drift", () => {
 });
 
 describe("plugin list", () => {
-  it("is set after a scan and not asked for again by an unchanged tick", async () => {
+  const booted = async () => {
     const list = `${shellQuote("/bin/claude")} ${PLUGIN_LIST_ARGS}`;
     const out = (stdout: string) => ({ stdout, stderr: "", code: 0 });
     const host = createMemoryHost({ ...homeFiles(), [`${DATA}/prefs.json`]: JSON.stringify({ projects: [APP] }) }, {}, {
@@ -156,13 +156,28 @@ describe("plugin list", () => {
     });
     const a = make();
     await a.boot(fakeDesktop(host).desktop);
+    return { a, asked: () => host.execs.filter((c) => c === list).length };
+  };
+
+  it("is set after a scan and not asked for again by an unchanged tick", async () => {
+    const { a, asked } = await booted();
     expect(a.plugins).toEqual([{ id: "b@builtin", source: "builtin", enabled: true }]);
-    const asked = () => host.execs.filter((c) => c === list).length;
     const before = asked();
     expect(before).toBeGreaterThan(0);
     await a.tick();
     expect(asked()).toBe(before);
     expect(a.plugins).toHaveLength(1);
+  });
+
+  it("is not asked for again by a save that leaves plugins alone, only by a rescan", async () => {
+    const { a, asked } = await booted();
+    const before = asked();
+    const model = a.items.find((i) => i.kind === "setting" && i.name === "model" && i.layer === "global")!;
+    expect((await a.saveKey(model, "opus", model.value)).ok).toBe(true);
+    await a.refresh(false);
+    expect(asked()).toBe(before);
+    await a.refresh();
+    expect(asked()).toBe(before + 1);
   });
 });
 
