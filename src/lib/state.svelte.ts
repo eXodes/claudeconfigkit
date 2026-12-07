@@ -278,7 +278,7 @@ export class App {
   private async load(rescan = true) {
     const { projects, includeDesktop, disabledChecks } = this.prefs;
     const tracked = await this.guard("Config scan", () => listTracked(this.host, projects, includeDesktop, rescan), this.tracked);
-    const model = await this.guard("Config scan", () => buildModel(this.host, tracked), { items: this.items, missingProjects: this.missingProjects });
+    const model = await this.guard("Config scan", () => buildModel(this.host, tracked), { items: this.items, missingProjects: this.missingProjects, plugins: [] });
     const disabled = includeDesktop ? await this.guard("Disabled Desktop servers", () => disabledDesktopServers(this.host), []) : [];
     const items = [...model.items, ...disabled];
     this.findings = await this.guard("Checks", () => runChecks(items, this.host, disabledChecks), []);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildModel, type Item } from "../../src/lib/scan/model";
+import type { Plugin } from "../../src/lib/scan/plugins";
 import { listTracked } from "../../src/lib/scan/tracked";
 import { createMemoryHost } from "../support/memory-host";
 import { APP, GONE, homeFiles } from "../fixtures/home";
@@ -182,15 +183,15 @@ describe("buildModel", () => {
     expect(missingProjects).toEqual([GONE]);
     expect(items.some((i) => i.project === APP)).toBe(true);
     const host = createMemoryHost(homeFiles());
-    const r = await buildModel(host, [{ path: `${GONE}/.claude/settings.json`, layer: "project-shared", project: GONE, mode: "json" }]);
-    expect(r).toEqual({ items: [], missingProjects: [GONE] });
+    const r = await buildModel(host, [{ path: `${GONE}/.claude/settings.json`, layer: "project-shared", project: GONE, mode: "json" }], []);
+    expect(r).toEqual({ items: [], missingProjects: [GONE], plugins: [] });
   });
 
   it("handles non-object JSON and an empty tracked list", async () => {
     const host = createMemoryHost({ [`${H}/.claude/settings.json`]: "[1]" });
     const r = await buildModel(host, [{ path: `${H}/.claude/settings.json`, layer: "global", mode: "json" }]);
     expect(r.items[0].error).toMatch(/^invalid-json/);
-    expect(await buildModel(host, [])).toEqual({ items: [], missingProjects: [] });
+    expect(await buildModel(host, [])).toEqual({ items: [], missingProjects: [], plugins: [] });
   });
 });
 
@@ -322,8 +323,7 @@ describe("connectors and plugins", () => {
   it("an unparseable plugin.json yields a bad-json item and the scan continues", async () => {
     const pj = `${IP}/.claude-plugin/plugin.json`;
     const { items } = await scan({ ...synced(), [pj]: "{,", [`${LINEAR}/.claude-plugin/plugin.json`]: "{," });
-    for (const f of [pj, `${LINEAR}/.claude-plugin/plugin.json`])
-      expect(items.find((i) => i.file === f)).toMatchObject({ layer: "plugin", readonly: true, error: expect.stringMatching(/^invalid-json/) });
+    expect(items.find((i) => i.file === pj)).toMatchObject({ layer: "plugin", readonly: true, error: expect.stringMatching(/^invalid-json/) });
     expect(items.find((i) => i.name === "fmt-server")).toBeDefined();
     expect(items.find((i) => i.kind === "skill" && i.name === "lint")).toBeDefined();
     expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")).toBeDefined();
@@ -331,12 +331,12 @@ describe("connectors and plugins", () => {
     expect(items.some((i) => i.kind === "setting" && i.name === "model" && i.layer === "global")).toBe(true);
   });
 
-  it("scans synced plugins", async () => {
+  it("scans synced plugins, whole marketplace checkouts included", async () => {
     const { items } = await scan(synced());
     expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")).toMatchObject({ layer: "plugin", fromPlugin: "stripe@synced", readonly: true, file: `${STRIPE}/.mcp.json` });
     expect(items.find((i) => i.kind === "skill" && i.name === "pay")?.fromPlugin).toBe("stripe@synced");
     expect(items.find((i) => i.kind === "mcp" && i.name === "linear")?.fromPlugin).toBe("linear@synced");
-    expect(items.some((i) => i.fromPlugin === "market@synced" || i.name === "market-server")).toBe(false);
+    expect(items.find((i) => i.kind === "mcp" && i.name === "market-server")?.fromPlugin).toBe("market@synced");
   });
 
   it("marks servers of disabled plugins as disabled", async () => {
@@ -361,6 +361,89 @@ describe("connectors and plugins", () => {
     const empty = rows(`${H}/work/empty`);
     expect(empty["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" });
     expect(empty.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
+  });
+});
+
+describe("plugin components", () => {
+  const ROOT = `${H}/.claude/plugins/synced/acc/one`;
+  const json = (v: unknown) => JSON.stringify(v);
+  const md = (name: string) => `---\nname: ${name}\n---\nbody\n`;
+  const plugin = (manifest: Record<string, unknown>, files: Record<string, string> = {}): Record<string, string> => ({
+    ...homeFiles(),
+    [`${ROOT}/.claude-plugin/plugin.json`]: json({ name: "ui", ...manifest }),
+    ...Object.fromEntries(Object.entries(files).map(([f, v]) => [`${ROOT}/${f}`, v])),
+  });
+  const mine = (items: Item[]) => items.filter((i) => i.fromPlugin === "ui@synced");
+  const names = (items: Item[]) => mine(items).map((i) => `${i.kind}:${i.name}`).sort();
+
+  it("reads components at custom paths", async () => {
+    const files = plugin(
+      { skills: ["./ui"], agents: "./helpers/rev.md", commands: ["./cmds"], hooks: { Stop: [{ hooks: [] }] } },
+      { "ui/SKILL.md": md("look"), "helpers/rev.md": md("rev"), "cmds/go.md": "Go\n" },
+    );
+    const { items, plugins } = await scan(files);
+    expect(names(items)).toEqual(["agent:rev", "command:go", "hook:Stop", "skill:look"]);
+    expect(mine(items).every((i) => i.layer === "plugin" && i.readonly)).toBe(true);
+    expect(plugins.map((p) => p.id)).toContain("ui@synced");
+  });
+
+  it("a skills path may be a folder of skill folders", async () => {
+    const files = plugin({ skills: "./extra" }, { "extra/one/SKILL.md": md("one"), "skills/two/SKILL.md": md("two") });
+    expect(names((await scan(files)).items)).toEqual(["skill:one", "skill:two"]);
+  });
+
+  it("the plugin root itself may be a skill", async () => {
+    const files = plugin({ skills: "./" }, { "SKILL.md": md("root") });
+    expect(names((await scan(files)).items)).toEqual(["skill:root"]);
+  });
+
+  it("hooks may be a file path", async () => {
+    const hooks = (event: string) => json({ hooks: { [event]: [{ hooks: [] }] } });
+    const other = plugin({ hooks: "./h.json" }, { "h.json": hooks("Stop"), "hooks/hooks.json": hooks("PreCompact") });
+    expect(names((await scan(other)).items)).toEqual(["hook:PreCompact", "hook:Stop"]);
+    const same = plugin({ hooks: "./hooks/hooks.json" }, { "hooks/hooks.json": hooks("Stop") });
+    expect(names((await scan(same)).items)).toEqual(["hook:Stop"]);
+  });
+
+  it("a file reached twice counts once", async () => {
+    const files = plugin({ skills: ["./skills", "./skills/two", "./skills/two/SKILL.md"] }, { "skills/two/SKILL.md": md("two") });
+    expect(names((await scan(files)).items)).toEqual(["skill:two"]);
+  });
+
+  it("component paths stay inside the root", async () => {
+    const out = `${H}/elsewhere`;
+    const files = {
+      ...plugin({ skills: ["../other", "/etc", "./link"], agents: "./agent.md", commands: "./link", hooks: "../other/h.json" }),
+      [`${H}/.claude/plugins/synced/acc/other/SKILL.md`]: md("sibling"),
+      [`${H}/.claude/plugins/synced/acc/other/h.json`]: json({ hooks: { Stop: [{ hooks: [] }] } }),
+      "/etc/SKILL.md": md("etc"),
+      [`${out}/SKILL.md`]: md("linked"),
+      [`${out}/a.md`]: md("agent"),
+    };
+    const host = createMemoryHost(files, { [`${ROOT}/link`]: out, [`${ROOT}/agent.md`]: `${out}/a.md` });
+    const listed: string[] = [];
+    const list = host.list.bind(host);
+    host.list = (p) => (listed.push(p), list(p));
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    expect(mine(items)).toEqual([]);
+    expect(listed.some((p) => p === `${ROOT}/link` || p === out || p === "/etc")).toBe(false);
+  });
+
+  const EMPTY = `${H}/work/empty`;
+  const server = (id: string, extra: Partial<Plugin>): Plugin => ({ id, source: "marketplace", enabled: true, installPath: ROOT, ...extra });
+  const rows = async (files: Record<string, string>, plugins: Plugin[]) => {
+    const host = createMemoryHost({ ...files, [`${ROOT}/.mcp.json`]: json({ mcpServers: { srv: { command: "s" } } }), [`${EMPTY}/README`]: "x" });
+    const { items } = await buildModel(host, await listTracked(host, [APP, EMPTY], true), plugins);
+    return items.filter((i) => i.kind === "mcp-state" && i.name === "plugin:ck:srv").map((i) => i.project);
+  };
+
+  it("a project-only plugin serves only its project", async () => {
+    expect(await rows(homeFiles(), [server("ck@m", { projects: [APP], enabledIn: [APP] })])).toEqual([APP]);
+  });
+
+  it("a project's enabledPlugins overrides the user state in MCP access", async () => {
+    const files = { ...homeFiles(), [`${APP}/.claude/settings.local.json`]: json({ enabledPlugins: { "ck@m": true } }) };
+    expect(await rows(files, [server("ck@m", { enabled: false })])).toEqual([APP]);
   });
 });
 

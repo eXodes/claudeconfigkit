@@ -1,4 +1,5 @@
 import type { Item } from "./model";
+import { pluginOn, type Plugin } from "./plugins";
 
 export type Origin = "local" | "project" | "user" | "connector" | "plugin" | "managed";
 export type McpState = { origin: Origin; enabled: boolean; locked?: string };
@@ -15,13 +16,11 @@ const isConnector = (i: Item) => i.keyPath?.[0] === "claudeAiMcpEverConnected";
 // (enabledMcpServers/disabledMcpServers) or, for .mcp.json servers, from disabledMcpjsonServers.
 // A name in both arrays counts as disabled. `known` is the set of projects ~/.claude.json has an entry for;
 // without one the toggle would have to create it, so it is locked.
-export function mcpStateItems(items: Item[], projects: string[], claudeJson: string, known: ReadonlySet<string>): Item[] {
+export function mcpStateItems(items: Item[], projects: string[], claudeJson: string, known: ReadonlySet<string>, plugins: Plugin[]): Item[] {
   const live = items.filter((i) => !i.error);
   const servers = (f: (i: Item) => boolean) => live.filter((i) => i.kind === "mcp" && f(i)).map((i) => i.name);
   const user = servers((i) => i.layer === "global" && i.file === claudeJson && !isConnector(i));
   const connectors = servers((i) => i.layer === "global" && isConnector(i));
-  // Claude Code names a plugin's server plugin:<plugin>:<server>, without the @marketplace suffix
-  const plugin = live.filter((i) => i.kind === "mcp" && i.fromPlugin && !i.disabled).map((i) => `plugin:${i.fromPlugin!.split("@")[0]}:${i.name}`);
   const managed = servers((i) => i.layer === "managed");
   return projects.flatMap((p) => {
     const mine = (i: Item) => i.project === p;
@@ -30,6 +29,9 @@ export function mcpStateItems(items: Item[], projects: string[], claudeJson: str
     const off = new Set(list("disabledMcpServers", (f) => f === claudeJson));
     const localOff = new Set(list("disabledMcpjsonServers", (f) => f === `${p}/.claude/settings.local.json`));
     const sharedOff = new Set(list("disabledMcpjsonServers", (f) => f === `${p}/.claude/settings.json`));
+    const on = new Set(plugins.filter((x) => pluginOn(x, live, p)).map((x) => x.id));
+    // Claude Code names a plugin's server plugin:<plugin>:<server>, without the @marketplace suffix
+    const plugin = live.filter((i) => i.kind === "mcp" && i.fromPlugin && on.has(i.fromPlugin)).map((i) => `plugin:${i.fromPlugin!.split("@")[0]}:${i.name}`);
     const rows = new Map<string, Origin>();
     const add = (ns: string[], o: Origin) => ns.forEach((n) => rows.has(n) || rows.set(n, o));
     add(servers((i) => mine(i) && i.file === claudeJson), "local");
