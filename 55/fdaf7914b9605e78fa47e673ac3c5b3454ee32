@@ -1,0 +1,21 @@
+src/lib/router.svelte.ts
+  s_fc712d605845d9::t_70e32b1c701717 31-34,40-41
+tests/ui/motion.test.ts
+  s_fc712d605845d9::t_9a49e09cf43dfa 82-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "55fdaf7914b9605e78fa47e673ac3c5b3454ee32",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
