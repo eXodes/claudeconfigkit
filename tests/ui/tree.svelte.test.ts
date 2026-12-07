@@ -95,3 +95,17 @@ it("opens the way to a newly selected item and leaves it alone on a refresh", as
   await settle();
   expect(document.querySelector<HTMLDetailsElement>("details.group")!.open).toBe(false);
 });
+
+it("does not reveal when a refresh renames the selected item", async () => {
+  const props = $state({ items: [item(1)], findings: [], projects: ["/a/app"], missing: [] as string[], selected: "/a/app:model" });
+  cmp = mount(Tree, { target: document.body, props });
+  flushSync();
+  const group = document.querySelector<HTMLDetailsElement>("details.group")!;
+  group.open = false;
+
+  props.items = [{ ...item(1), id: "/a/app:model:moved" }];
+  props.selected = "/a/app:model:moved";
+  flushSync();
+  await new Promise((r) => setTimeout(r));
+  expect(document.querySelector<HTMLDetailsElement>("details.group")!.open).toBe(false);
+});

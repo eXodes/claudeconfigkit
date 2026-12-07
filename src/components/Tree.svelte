@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Finding } from "../lib/checks";
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
@@ -41,9 +42,15 @@
   let root: HTMLElement;
   let head: HTMLElement;
 
+  let last: string | undefined;
+
   // Depends on `selected` alone, so a refresh never reopens or scrolls what the user arranged.
   $effect(() => {
-    if (selected) void reveal(selected);
+    const id = selected;
+    // A previous id that no longer exists means a refresh renamed the item; the user picked nothing.
+    const renamed = last !== undefined && !untrack(() => items.some((i) => i.id === last));
+    last = id;
+    if (id && !renamed) void reveal(id);
   });
 
   async function reveal(id: string) {
