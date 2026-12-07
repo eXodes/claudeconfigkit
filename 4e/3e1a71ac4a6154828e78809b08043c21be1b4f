@@ -1,0 +1,23 @@
+src/components/Sidebar.svelte
+  s_fc712d605845d9::t_d79b3f73107293 55-59
+src/pages/Map.svelte
+  s_fc712d605845d9::t_d79b3f73107293 196-197,203
+tests/design.test.ts
+  s_fc712d605845d9::t_d79b3f73107293 135-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e3e1a71ac4a6154828e78809b08043c21be1b4f",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
