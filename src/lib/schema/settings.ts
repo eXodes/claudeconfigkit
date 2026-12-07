@@ -131,8 +131,8 @@ export function parseField(f: Field, s: string): { value: unknown } | string {
   if (f.type === "list") return { value: t.split("\n").map((l) => l.trim()).filter(Boolean) };
   if (f.type === "bool") return { value: t === "on" };
   if (f.type === "int" && !/^-?\d+$/.test(t)) return "Use a whole number";
-  if (f.type === "number" && !Number.isFinite(Number(t))) return "Use a number";
   if (f.type !== "int" && f.type !== "number") return { value: t };
+  if (!Number.isFinite(Number(t))) return "Use a number";
   const range = rangeError(metaAt(f.key), Number(t));
   return range ? `${f.key.join(".")} must be ${range}` : { value: Number(t) };
 }
@@ -180,5 +180,6 @@ export function formValue(parts: Part[], base: unknown, drafts: Record<string, s
     else next[name] = p.value;
     value = next;
   }
+  if (base === undefined && value && !Object.keys(value).length) return { value: undefined };
   return { value };
 }

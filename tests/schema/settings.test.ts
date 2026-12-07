@@ -107,6 +107,10 @@ describe("typed fields", () => {
     expect(showField(true)).toBe("on");
   });
 
+  it("rejects numbers too large to be finite", () => {
+    expect(parseField(f("cleanupPeriodDays"), "9".repeat(400))).toBe("Use a number");
+  });
+
   it("offers a form only for values that fit", () => {
     expect(formParts(["model"], "opus")).toHaveLength(1);
     expect(formParts(["model"], "a\nb")).toBeNull();
@@ -125,5 +129,11 @@ describe("typed fields", () => {
     expect(formValue(parts, base, { deny: "Read(.env)", defaultMode: "" })).toEqual({ value: { allow: [], custom: 1, deny: ["Read(.env)"] } });
     expect(formValue(formParts(["model"], "opus")!, "opus", { "": "" })).toEqual({ value: undefined });
     expect(typeof formValue(formParts(["cleanupPeriodDays"], 5)!, 5, { "": "abc" })).toBe("string");
+  });
+
+  it("does not create an empty permissions object", () => {
+    const parts = formParts(["permissions"], undefined)!;
+    expect(formValue(parts, undefined, { deny: "", defaultMode: "" })).toEqual({ value: undefined });
+    expect(formValue(parts, {}, { deny: "" })).toEqual({ value: {} });
   });
 });
