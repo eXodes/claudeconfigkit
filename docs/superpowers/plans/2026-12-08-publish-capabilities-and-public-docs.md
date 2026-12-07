@@ -157,3 +157,72 @@ Publishing goes through the `publish-artifact` skill (`/publish-artifact preview
 - [ ] **Step 3: Verify.** `git diff --stat docs/superpowers/specs` shows only those two files, additions in the notes only.
 
 - [ ] **Step 4: Commit** `docs: note newer publish design in past specs`
+
+### Task 4: Simplify the publish skill
+
+> Replaces the skill text from Task 1 and the publish commands in Task 2.
+
+**Files:**
+- Modify: `.claude/skills/publish-artifact/SKILL.md`, `README.md`, `CLAUDE.md`
+
+- [ ] **Step 1: Replace the whole skill file** with:
+
+````markdown
+---
+name: publish-artifact
+description: Build ClaudeConfigKit and publish it to your own Claude artifact, live by default or preview when asked. Use when asked to publish, deploy, ship or update ClaudeConfigKit.
+---
+
+# Publish ClaudeConfigKit
+
+Arguments: `[preview|live] [<artifact id or claude.ai link>]`. No target means live. Anything else: stop and say so.
+
+| Target | Artifact title | Builds |
+|---|---|---|
+| live | `ClaudeConfigKit` | the latest release of the original project |
+| preview | `Preview ClaudeConfigKit` | your working tree |
+
+## Steps
+
+1. **Find the artifact.** An id or link: use it. Otherwise `list_artifacts` with `query` set to the title, keeping entries marked `mine` with exactly that title. More than one: list them and ask for an id. None: step 3 creates it.
+2. **Build.**
+   - preview: `npm ci && VITE_APP_NAME="Preview ClaudeConfigKit" npx vite build`. Output: `dist/index.html`.
+   - live: find the release. `SRC` is the original of a fork, else this repo. Run as one shell call:
+     ```sh
+     SRC=$(gh api 'repos/{owner}/{repo}' --jq '.source.full_name // .full_name') &&
+     gh api "repos/$SRC/releases/latest" --jq '"\(.tag_name) \(.published_at) '"$SRC"'"'
+     ```
+     If the artifact's last-changed time (`list_artifacts`) is after that `published_at`, it is up to date: skip to step 4. Each new version re-asks the user for full access. Otherwise build the tag in the ignored `dist/release` folder, leaving the checkout alone. Run each line on its own, with the values filled in:
+     ```sh
+     git fetch https://github.com/<SRC> tag <TAG>
+     rm -rf dist/release && mkdir -p dist/release
+     git archive -o dist/release/src.tar <TAG>
+     cd dist/release && tar -xf src.tar && npm ci && npx vite build
+     ```
+     Output: `dist/release/dist/index.html`.
+
+   Any failure: stop and report it. A 403 saying access `is not enabled for this session` means the scheduled task must also select the `SRC` repository.
+3. **Publish** with `publish_files`: the output as `index.html`, `label` the tag (live) or `preview@<short sha>`. Existing artifact: `slug`, `base_version` from `get_artifact`, and `shared_live` when `read` is not `owner` (for `public`, also `artifact_title`). New artifact: `title` from the table and `icon` `settings`. On a conflict, read again and retry once.
+4. **Declare capabilities.** `read_declaration`. If `desktop` or `sample` is missing, `declare_capabilities` with the existing declaration plus the missing ones as `{}` (same `shared_live` rule). If that fails, say the capabilities are not declared.
+5. **Report** the target, tag or commit, and artifact URL, or that it was already up to date. New artifact: it is private; open it, choose Install as app, allow full access.
+
+## Never
+
+- Publish to an artifact the user does not own, or change its sharing or icon.
+- Remove a declared capability, or add any other than `desktop` and `sample`.
+- Publish live from anything but a release tag.
+````
+
+- [ ] **Step 2: README.** `/publish-artifact live` becomes `/publish-artifact` everywhere. The id example becomes `/publish-artifact https://claude.ai/artifact/<id>`. "Keep it updated" becomes:
+
+```markdown
+Run `/publish-artifact` again. It fetches the latest release itself and does nothing if your artifact is already newer.
+
+To automate it, create a Claude Code scheduled task that runs `/publish-artifact` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
+```
+
+- [ ] **Step 3: CLAUDE.md.** In the "Publishing goes through" paragraph, the command becomes `` `/publish-artifact [preview] [id or link]`, live by default ``. Nothing else changes.
+
+- [ ] **Step 4: Verify.** Run the two live shell blocks of the new skill here (skip nothing, publish nothing): they print this repo and its tag, and `dist/release/dist/index.html` exists. Then delete `dist/release`. `grep -rn "gates" .claude/skills` prints nothing. Run `npm run check`, `npx vitest run`, `npx vite build`.
+
+- [ ] **Step 5: Commit** `refactor(publish): live by default and no repository gates`
