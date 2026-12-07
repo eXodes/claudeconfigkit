@@ -1,5 +1,10 @@
 # ClaudeConfigKit
 
+[![CI](https://github.com/eXodes/claudeconfigkit/actions/workflows/ci.yml/badge.svg)](https://github.com/eXodes/claudeconfigkit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/eXodes/claudeconfigkit)](https://github.com/eXodes/claudeconfigkit/releases/latest)
+![Bundle size](https://img.shields.io/badge/bundle-327%20kB%20(107%20kB%20gzip)-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 See, edit, check and version every Claude Code and Claude Desktop config on your Mac, in one desktop app.
 
 ![ClaudeConfigKit home view](docs/screenshot.png)
@@ -17,41 +22,34 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 
 ## Install
 
-1. Open the published ClaudeConfigKit artifact in the Claude desktop app.
-2. Choose **Install as app**.
-3. Allow full access when asked. ClaudeConfigKit needs it to read and write your config files.
+ClaudeConfigKit ships as one file that you publish as a Claude artifact in your own account.
 
-macOS only for now. Windows is planned.
+You need macOS (Windows is planned), the Claude desktop app, Claude Code, Node 22 and a signed-in [GitHub CLI](https://cli.github.com).
 
-## Publish your own clone
-
-ClaudeConfigKit ships as one file, `dist/index.html`, that you publish as a Claude artifact in your own account. Nothing in this repo points at someone else's artifact.
-
-1. Clone or fork the repo and run `npm ci`.
-2. In Claude Code, from the repo, paste:
+1. Clone or fork this repo, then run `npm ci`.
+2. In Claude Code, from the repo, run:
 
    ```text
-   /publish-artifact live
+   /publish-artifact
    ```
 
-   No skill available? Paste this instead:
+3. Open the link it prints, choose **Install as app**, and allow full access. ClaudeConfigKit needs it to read and write your config files.
 
-   ```text
-   Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an artifact titled "ClaudeConfigKit" in my account. If I already have one with that title, update it instead of creating a new one.
-   ```
+Live always publishes the original project's latest release, not your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
 
-3. Open the link it prints, choose **Install as app**, and allow full access.
-4. To update later, pull and run the same prompt. It finds your artifact by title and republishes it.
+To target a specific artifact, pass the id or link of an artifact you own: `/publish-artifact https://claude.ai/artifact/<id>`.
 
-To target a specific artifact, or one with a different title, pass its id or link:
+No skill available? Paste this instead. It builds your current checkout, not the latest release:
 
 ```text
-/publish-artifact live https://claude.ai/artifact/<id>
+Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an artifact titled "ClaudeConfigKit" in my account, updating my existing one if there is one. Then declare its `desktop` and `sample` capabilities.
 ```
 
-Use `preview` instead of `live` to publish to a separate "Preview ClaudeConfigKit" artifact for testing a branch.
+### Keep it updated
 
-**Automate it (optional).** Releases are cut by release-please from Conventional Commit messages: merge the "release" PR it opens and a `vX.Y.Z` GitHub Release is created with `index.html` attached. In Claude Code, create scheduled tasks with a GitHub trigger (PRs into `main` for preview, a published release for live) whose prompt is `/publish-artifact preview` or `/publish-artifact live`. In the repo settings, allow Actions to create pull requests (Settings, Actions, General).
+Run `/publish-artifact` again. It fetches the latest release itself and does nothing if your artifact is already newer.
+
+To automate it, create a Claude Code scheduled task that runs `/publish-artifact` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
 
 ## What it reads and writes
 
@@ -74,11 +72,23 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 - **Redaction before Claude.** Keys, tokens, env values and headers are replaced with a placeholder before anything is sent to Claude, and a proposal cannot set or reveal a secret.
 - **No remote code.** The app is a single self-contained HTML file with no external scripts, styles or images.
 
-## License
+## Known limitations
 
-[MIT](LICENSE)
+- Claude Code MCP servers can be toggled per project only through the `~/.claude.json` enabled and disabled arrays, and only for projects that already have an entry there (open the project in Claude Code once first).
+- claude.ai connectors appear in a project only after they have been toggled once in `/mcp`.
+- MCP servers provided by plugins are not listed in a project's MCP access.
+- A running Claude Code session can overwrite changes ClaudeConfigKit makes to `~/.claude.json`.
+- A crash during a write may lose one history entry.
+- The probe for the `claude` binary relies on a timeout backstop.
+- A killed `claude` command is reported as a timeout.
 
 ## Development
+
+Changes follow the [superpowers](https://github.com/obra/superpowers) workflow described in [CLAUDE.md](CLAUDE.md). The repo enables the plugin for Claude Code, but each contributor installs it once:
+
+```sh
+claude plugin install superpowers@claude-plugins-official --scope project
+```
 
 ```sh
 npm ci
@@ -103,22 +113,12 @@ Layout of `src/lib`:
 
 Top-level files in `src/lib` hold app state (`state.svelte.ts`), the safe write path (`write.ts`), actions (`actions.ts`) and preferences (`prefs.ts`). Pages are in `src/pages`, shared components in `src/components`.
 
-## Publishing
-
-Build, then publish `dist/index.html` as an artifact with the `desktop` and `sample` capabilities.
-
 ## Docs
 
 - [Design specs](docs/superpowers/specs/): one file per feature, named `YYYY-MM-DD-<topic>-design.md`
 - [Implementation plans](docs/superpowers/plans/): step-by-step build plans, named `YYYY-MM-DD-<topic>.md`
 - [Claude config reference](docs/claude-config-reference.md)
 
-## Known limitations
+## License
 
-- Claude Code MCP servers can be toggled per project only through the `~/.claude.json` enabled and disabled arrays, and only for projects that already have an entry there (open the project in Claude Code once first).
-- claude.ai connectors appear in a project only after they have been toggled once in `/mcp`.
-- MCP servers provided by plugins are not listed in a project's MCP access.
-- A running Claude Code session can overwrite changes ClaudeConfigKit makes to `~/.claude.json`.
-- A crash during a write may lose one history entry.
-- The probe for the `claude` binary relies on a timeout backstop.
-- A killed `claude` command is reported as a timeout.
+[MIT](LICENSE)

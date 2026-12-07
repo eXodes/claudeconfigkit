@@ -1,5 +1,7 @@
 # Project names, labels, hiding, worktree exclusion, releases and license
 
+> Superseded in part by `2026-12-08-publish-capabilities-and-public-docs-design.md`: live publishes the source repo's release (the original project, in a fork), and the skill declares the `desktop` and `sample` capabilities. The text below is the original design.
+
 ## Intent
 
 Tracked projects were a bare list of paths labelled by folder name, with no way to rename, group or hide one, and Claude Code worktrees cluttered the suggestions. The repo also had no license, no versions and no release flow, and the publish skill carried the owner's artifact ids, so nobody else could use it.
