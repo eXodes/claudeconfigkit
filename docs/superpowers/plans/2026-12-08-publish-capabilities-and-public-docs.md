@@ -230,3 +230,5 @@ To automate it, create a Claude Code scheduled task that runs `/publish-artifact
 - [ ] **Step 4: Verify.** Run the two live shell blocks of the new skill here (skip nothing, publish nothing): they print this repo and its tag, and `dist/release/dist/index.html` exists. Then delete `dist/release`. `grep -rn "gates" .claude/skills` prints nothing. Run `npm run check`, `npx vitest run`, `npx vite build`.
 
 - [ ] **Step 5: Commit** `refactor(publish): live by default and no repository gates`
+
+- [ ] **Step 6: Cloud sessions.** Add a paragraph before "## Steps" in the skill on using the `Artifact` tool where the named tools are missing.

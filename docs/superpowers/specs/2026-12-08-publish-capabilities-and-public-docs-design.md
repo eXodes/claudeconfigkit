@@ -51,6 +51,7 @@ Arguments: `[preview|live] [id or link]`. No target means live.
 - **Preview** builds the current working tree.
 - **Up to date.** Live does not publish when the target artifact changed after the release was published, because each new version re-asks for full access. It still runs the declare step.
 - **Declare capabilities** after publishing: add `desktop` and `sample` when missing, never remove or add others, never change sharing. Report if it fails.
+- Cloud sessions offer an `Artifact` tool in place of the named tools; the skill says to use it.
 - No CI wait and no event handling. No release, or an unreadable source repo: stop and report.
 
 ### Owner's triggers (not in the repo)

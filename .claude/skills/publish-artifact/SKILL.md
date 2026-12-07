@@ -12,6 +12,8 @@ Arguments: `[preview|live] [<artifact id or claude.ai link>]`. No target means l
 | live | `ClaudeConfigKit` | the latest release of the original project |
 | preview | `Preview ClaudeConfigKit` | your working tree |
 
+Tool names differ by session. Where `publish_files` and the other tools named here are missing (cloud sessions), use the `Artifact` tool's matching actions, and pass `capabilities` on publish: the existing declaration plus `desktop` and `sample`. If the last-changed time cannot be read there, the artifact is up to date when its live version is labelled with the tag.
+
 ## Steps
 
 Run all commands from the repo root.
