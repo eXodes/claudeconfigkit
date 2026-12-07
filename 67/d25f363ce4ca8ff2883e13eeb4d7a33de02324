@@ -1,0 +1,31 @@
+tests/checks/checks.test.ts
+  s_4b2dc9a70375ca::t_b61c82e5ca6918 43-46
+src/lib/scan/plugins.ts
+  s_4b2dc9a70375ca::t_fbc8b1f8009601 65-71,73,80,88,90,147-149,156-158,161
+src/lib/scan/model.ts
+  s_4b2dc9a70375ca::t_fbc8b1f8009601 214-217
+src/lib/checks/hook-missing-script.ts
+  s_4b2dc9a70375ca::t_fbc8b1f8009601 50
+docs/superpowers/specs/2026-12-07-plugin-tree-design.md
+  s_4b2dc9a70375ca::t_fbc8b1f8009601 109
+tests/scan/plugins.test.ts
+  s_4b2dc9a70375ca::t_b61c82e5ca6918 168-189
+tests/scan/model.test.ts
+  s_4b2dc9a70375ca::t_b61c82e5ca6918 336-353
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "67d25f363ce4ca8ff2883e13eeb4d7a33de02324",
+  "prompts": {},
+  "sessions": {
+    "s_4b2dc9a70375ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b13b951e-6d4e-4c8a-b2d5-2de2caa0a54c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
