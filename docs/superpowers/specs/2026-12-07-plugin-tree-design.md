@@ -59,19 +59,20 @@ The user chose A, and chose "one node per plugin" over keeping the lists grouped
 ### What the user sees
 
 ```text
-PLUGINS ON
+Plugins
+  On
 ▸ caveman          caveman · global
 ▸ ck               cavekit · edda only
 ▸ superpowers      synced · default
-PLUGINS OFF
+  Off
 ▸ stripe           synced · global
-BUILT-IN
+  Built-in
 ▸ easel            on
 ▸ you-should-know  off
 ```
 
-- Three headed groups: `Plugins on`, `Plugins off`, `Built-in`. One collapsible section per plugin, where the old Plugins section was.
-- Inside `Plugins on` and `Plugins off`, rows are ordered by who decided (`managed`, `global`, project only, `default`), then by name.
+- One `Plugins` heading, like `Projects`, with plain sub-headings `On`, `Off` and `Built-in`. One collapsible section per plugin, where the old Plugins section was.
+- Under `On` and `Off`, rows are ordered by who decided (`managed`, `global`, project only, `default`), then by name.
 - `Built-in` lists on before off, then by name.
 - A row's title is the plugin name: no `@source`, and no `cc-plugin-` on built-ins.
 - Grey text is `<source> · <who decided>`, where source is `synced` or the marketplace name without a trailing `-marketplace`. Built-ins show `on` or `off`, plus the decider when a setting names them.
@@ -127,7 +128,7 @@ Internal names and signatures, timeout value, how the plugin list travels from t
 
 ## Success
 
-Home lists every plugin the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` sits under `Plugins on` and reads `cavekit · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
+Home lists every plugin the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` sits under `On` and reads `cavekit · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
 
 ## Known gaps
 

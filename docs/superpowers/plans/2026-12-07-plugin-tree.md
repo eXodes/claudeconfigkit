@@ -195,13 +195,13 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 **Spec:** `docs/superpowers/specs/2026-12-07-plugin-tree-design.md`, "What the user sees".
 
 **Files:**
-- Modify: `src/lib/views/tree.ts`
-- Test: `tests/views/tree.test.ts`
+- Modify: `src/lib/views/tree.ts`, `src/components/Tree.svelte`
+- Test: `tests/views/tree.test.ts`, `tests/ui/tree.svelte.test.ts`
 
-**Interfaces:** `treeSections` signature and section keys (`plugin:<id>`) are unchanged; only order, `group`, `label` and `note` change.
+**Interfaces:** `treeSections` signature and section keys (`plugin:<id>`) are unchanged; order, `group`, `label` and `note` change, and `Section` gains `sub`.
 
 - [ ] **Step 1: Write failing tests.**
-  - order: on rows `managed`, `global`, `<project> only`, `default`, each A-Z by name; then off rows the same way; then built-ins on before off. Groups `Plugins on`, `Plugins off`, `Built-in`.
+  - order: on rows `managed`, `global`, `<project> only`, `default`, each A-Z by name; then off rows the same way; then built-ins on before off. One `Plugins` group with sub-headings `On`, `Off`, `Built-in` (`Section.sub`, rendered as `h4` in `Tree.svelte`); ownerless plugin files come first.
   - labels: `caveman@caveman` shows `caveman`; `cc-plugin-easel@builtin` shows `easel`.
   - notes: `caveman · global`, `cavekit · edda only` (from `ck@cavekit-marketplace`), `synced · default`; built-in `on`, `off`, and `off · global` when a setting names it.
 - [ ] **Step 2:** `npx vitest run tests/views/tree.test.ts`. Expect FAIL.
@@ -211,4 +211,4 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 
 ## After the tasks
 
-Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` sits under `Plugins on` and reads `cavekit · edda only`.
+Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` sits under `On` and reads `cavekit · edda only`.

@@ -51,6 +51,13 @@ it("marks only plugin sections for plain-case, muted styling", () => {
   expect([...document.querySelectorAll("details")].map((d) => d.classList.contains("plugin"))).toEqual([true, false]);
 });
 
+it("shows one Plugins heading with a sub-heading per state", () => {
+  const plugins = [["a@m", true], ["b@m", true], ["c@m", false]].map(([id, enabled]) => ({ id: id as string, source: "marketplace" as const, enabled: enabled as boolean }));
+  cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: ["/a/app"], missing: [], plugins } });
+  flushSync();
+  expect([...document.querySelectorAll("h3, h4")].map((h) => `${h.tagName} ${h.textContent}`)).toEqual(["H3 Plugins", "H4 On", "H4 Off", "H3 Projects"]);
+});
+
 it("keeps a manually opened group when items refresh", () => {
   const { props, toggle, all } = setup();
   toggle.click();

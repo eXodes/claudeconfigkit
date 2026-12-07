@@ -52,7 +52,7 @@ const setting = (layer: Item["layer"], id: string): Item => ({
   id: `${layer}:${id}`, kind: "plugin", name: id, layer, file: "/s.json", value: true, readonly: false,
 });
 
-it("groups plugins into on, off and built-in, between the layers and the projects", () => {
+it("heads all plugins as Plugins, split into On, Off and Built-in, between the layers and the projects", () => {
   const items = [setting("managed", "z@m"), owned("z@m")];
   const builtin = { source: "builtin" } as const;
   const s = treeSections(items, ["/a/app"], [], {}, [
@@ -62,7 +62,7 @@ it("groups plugins into on, off and built-in, between the layers and the project
     plugin("cc-plugin-z@builtin", true, builtin),
   ]);
   expect(s.map((x) => x.key)).toEqual(["layer:managed", "plugin:z@m", "plugin:a@m", "plugin:cc-plugin-z@builtin", "plugin:cc-plugin-b@builtin", "project:/a/app"]);
-  expect(s.slice(1, 5).map((x) => [x.label, x.group])).toEqual([["z", "Plugins on"], ["a", "Plugins off"], ["z", "Built-in"], ["b", "Built-in"]]);
+  expect(s.slice(1, 5).map((x) => [x.label, x.group, x.sub])).toEqual([["z", "Plugins", "On"], ["a", "Plugins", "Off"], ["z", "Plugins", "Built-in"], ["b", "Plugins", "Built-in"]]);
 });
 
 it("orders rows by who decided, then by name", () => {
@@ -114,6 +114,6 @@ it("heads unlabelled projects as Projects when plugins precede them", () => {
 it("keeps plugin files without an owner visible", () => {
   const bad: Item = { id: "bad", kind: "setting", name: "plugin.json", layer: "plugin", file: "/p/plugin.json", value: null, readonly: true, error: "invalid-json: x" };
   const s = treeSections([bad, owned("a@m")], [], [], {}, [plugin("a@m")]);
-  expect(s.map((x) => x.key)).toEqual(["plugin:a@m", "layer:plugin"]);
-  expect(s[1]).toEqual({ key: "layer:plugin", label: "Plugin files", groups: [{ label: "Settings", items: [bad] }] });
+  expect(s.map((x) => x.key)).toEqual(["layer:plugin", "plugin:a@m"]);
+  expect(s[0]).toEqual({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: [{ label: "Settings", items: [bad] }] });
 });

@@ -3,7 +3,7 @@ import { decidedBy, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
 export type Group = { label: string; items: Item[] };
-export type Section = { key: string; label: string; note?: string; group?: string; groups: Group[] };
+export type Section = { key: string; label: string; note?: string; group?: string; sub?: string; groups: Group[] };
 
 const KINDS: [Kind, string][] = [
   ["setting", "Settings"],
@@ -25,7 +25,7 @@ const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 const byKind = (list: Item[]): Group[] =>
   KINDS.map(([k, label]) => ({ label, items: list.filter((i) => i.kind === k) })).filter((g) => g.items.length);
 
-const PLUGIN_GROUPS = ["Plugins on", "Plugins off", "Built-in"];
+const PLUGIN_STATES = ["On", "Off", "Built-in"];
 
 function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, ProjectMeta>): Section[] {
   const rows = plugins.map((p) => {
@@ -39,7 +39,7 @@ function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, P
     // built-ins have no deciding order worth showing, so on comes first there
     const rank = builtin ? Number(!p.enabled) : by === "managed" ? 0 : by === "global" ? 1 : by === "default" ? 3 : 2;
     const note = builtin ? (by === "builtin" ? state : `${state} · ${by}`) : `${source} · ${by}`;
-    const section = { key: `plugin:${p.id}`, label: name, group: PLUGIN_GROUPS[group], note, groups: byKind(items.filter((i) => i.fromPlugin === p.id)) };
+    const section = { key: `plugin:${p.id}`, label: name, group: "Plugins", sub: PLUGIN_STATES[group], note, groups: byKind(items.filter((i) => i.fromPlugin === p.id)) };
     return { group, rank, section };
   });
   return rows.sort((a, b) => a.group - b.group || a.rank - b.rank || a.section.label.localeCompare(b.section.label)).map((r) => r.section);
@@ -51,9 +51,10 @@ export function treeSections(items: Item[], projects: string[], missing: string[
     const list = items.filter((i) => i.layer === layer);
     if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list) });
   }
-  out.push(...pluginSections(items, plugins, meta));
   const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
-  if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", groups: byKind(orphans) });
+  if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: byKind(orphans) });
+  // after the ownerless files, which would otherwise read as part of the last sub-heading
+  out.push(...pluginSections(items, plugins, meta));
   const lab = (p: string) => meta[p]?.label;
   const order = [...new Set([...projects, ...items.flatMap((i) => (i.project ? [i.project] : [])), ...missing])].filter((p) => !meta[p]?.hidden);
   // a label group sits where its first project is; unlabelled last. The sort is stable, so order holds inside a group.
