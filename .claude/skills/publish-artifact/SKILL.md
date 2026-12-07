@@ -39,7 +39,8 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
      git checkout --detach "$TAG"
      ```
      Any failure: stop and report it. If the `test` line fails, there are local changes that the build would bundle: ask the user to commit or stash them. A 403 saying access `is not enabled for this session` means the cloud task must also select the `$SRC` repository.
-   - No release exists yet: stop and say so. Do not publish live from a branch.2. **Wait for CI.** The `gates` job in `.github/workflows/ci.yml` checks this commit. Poll its check run over REST (`gh pr checks` uses GraphQL, which the cloud GitHub proxy rejects; no token needed, the proxy authenticates `gh api`):
+   - No release exists yet: stop and say so. Do not publish live from a branch.
+2. **Wait for CI.** The `gates` job in `.github/workflows/ci.yml` checks this commit. Poll its check run over REST (`gh pr checks` uses GraphQL, which the cloud GitHub proxy rejects; no token needed, the proxy authenticates `gh api`):
    `REPO` is the repo that owns the commit: `$SRC` for live, `origin`'s for preview. Shell variables may not survive between calls, so for live set `SRC` again as in step 1.
    ```sh
    REPO=${SRC:-$(git remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}   # SRC is set for live only
