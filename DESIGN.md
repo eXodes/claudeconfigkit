@@ -137,7 +137,7 @@ components:
     padding: 8px 12px
   tab:
     textColor: "{colors.light.text-2}"
-    padding: 8px 0
+    padding: 8px 4px
   dialog:
     backgroundColor: "{colors.light.panel}"
     textColor: "{colors.light.text}"
@@ -175,7 +175,7 @@ Warm greys carry the surfaces. One terracotta accent marks selection, focus and 
 
 ## Typography
 
-The system font, so the app reads as native. `md` is body text, `xl` is the page title, `xs` is for badges and eyebrow labels. Paths, keys and code use `--mono`. Weight 600 is the only bold.
+The system font, so the app reads as native. `md` is body text, `xl` is the page title, `xs` is for badges and eyebrow labels. Paths, keys and code use `--mono`. Weight 600 is the only bold (`.badge` uses 500).
 
 ## Layout
 
@@ -183,7 +183,7 @@ Spacing steps run from `s1` (4px) to `s8` (64px). Use a step, not a literal. Sep
 
 ## Elevation & Depth
 
-Elevation is only for things that float or can be pressed.
+Elevation is for cards, buttons and things that float.
 
 | Property | Value | Use |
 |---|---|---|
@@ -235,5 +235,5 @@ Style native elements globally. Do not wrap one in a component to style it.
 - Do keep focus rings visible and uncropped.
 - Do check light and dark for text contrast.
 - Don't load remote fonts, images, scripts or styles.
-- Don't add elevation to static surfaces.
+- Don't add elevation to page backgrounds or layout regions.
 - Don't render config values or model output as raw HTML.

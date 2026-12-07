@@ -101,16 +101,8 @@
     width: min(560px, 90vw);
     margin-top: 15vh;
     padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--panel);
-    color: var(--text);
-    box-shadow: var(--shadow-lg);
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.25);
-  }
-  input {
+  dialog input {
     width: 100%;
     box-sizing: border-box;
     padding: var(--s3) var(--s4);
@@ -120,7 +112,14 @@
     color: inherit;
     font: inherit;
     font-size: var(--t-lg);
+    /* follows the dialog corners, which would otherwise crop the ring */
+    border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+    box-shadow: none;
+  }
+  dialog input:focus-visible {
+    outline-color: var(--accent);
     outline-offset: -2px;
+    box-shadow: none;
   }
   ul {
     list-style: none;
@@ -128,6 +127,9 @@
     padding: var(--s1);
     max-height: 50vh;
     overflow-y: auto;
+  }
+  ul:focus-visible {
+    outline-offset: -2px;
   }
   li {
     display: flex;

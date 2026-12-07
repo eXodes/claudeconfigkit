@@ -61,6 +61,7 @@
     border-color: transparent;
     background: none;
     padding-left: 0;
+    box-shadow: none;
   }
   .toggle:hover:not(:disabled) {
     background: var(--hover);

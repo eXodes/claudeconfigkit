@@ -48,7 +48,7 @@
   }
   ul {
     list-style: none;
-    padding: 0;
+    padding: var(--s1);
     margin: var(--s4) 0;
     border-radius: var(--r-md);
     background: var(--panel);

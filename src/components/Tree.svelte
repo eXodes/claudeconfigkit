@@ -112,10 +112,6 @@
     color: var(--text-2);
     text-align: left;
   }
-  kbd {
-    font: inherit;
-    font-size: var(--t-xs);
-  }
   .toggle {
     display: inline-flex;
     align-items: center;
@@ -127,19 +123,17 @@
     font-size: var(--t-xs);
     color: var(--text-2);
     cursor: pointer;
+    box-shadow: none;
   }
   .toggle:hover {
     color: var(--text);
   }
   summary {
-    cursor: default;
-    padding: var(--s1);
     font-size: var(--t-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-2);
-    list-style-position: inside;
   }
   .group summary {
     display: flex;
@@ -150,18 +144,6 @@
     font-weight: 500;
     text-transform: none;
     letter-spacing: normal;
-    list-style: none;
-  }
-  /* flex needs a drawn marker: the native one vanishes in Chromium and misplaces in WebKit */
-  .group summary::-webkit-details-marker {
-    display: none;
-  }
-  .group summary::before {
-    content: "\25B8" / "";
-    font-size: var(--t-xs);
-  }
-  .group[open] > summary::before {
-    content: "\25BE" / "";
   }
   .grp {
     margin: var(--s3) 0 0;
@@ -214,6 +196,9 @@
   }
   a:hover {
     background: var(--hover);
+  }
+  a:focus-visible {
+    outline-offset: -2px;
   }
   a.sel {
     background: var(--sel);

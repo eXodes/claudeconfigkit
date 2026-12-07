@@ -78,6 +78,26 @@ test("component references resolve", () => {
   expect(refs.filter((ref) => !paths.some((p) => p === ref || p.startsWith(`${ref}.`)))).toEqual([]);
 });
 
+test("native elements are restyled", () => {
+  expect(appCss).toMatch(/appearance:\s*none/);
+  for (const part of [
+    "select",
+    'input[type="checkbox"]',
+    "::details-content",
+    "overflow-clip-margin: 4px",
+    "::backdrop",
+    "@starting-style",
+    "data:image/svg+xml",
+    "scrollbar-color",
+    "::selection",
+  ])
+    expect(appCss).toContain(part);
+});
+
+test("checkboxes and radios keep the platform control in forced colours", () => {
+  expect(appCss).toMatch(/forced-colors: active\)[^@]*appearance:\s*auto/);
+});
+
 test("the landing page is excluded from dark mode", () => {
   expect(appCss).toContain(":root:not(:has(.landing))");
   expect(readFileSync("src/pages/Landing.svelte", "utf8")).toContain('<main class="landing">');

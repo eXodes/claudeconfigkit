@@ -138,7 +138,11 @@
     text-align: left;
     border-color: transparent;
     background: none;
-    padding: var(--s1) 0;
+    padding: var(--s1);
+    box-shadow: none;
+  }
+  .summary:focus-visible {
+    outline-offset: -2px;
   }
   .summary:hover:not(:disabled) {
     background: var(--hover);
