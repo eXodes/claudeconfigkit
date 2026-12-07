@@ -71,9 +71,9 @@ export function createMemoryHost(
     async remove(p) {
       fs.delete(resolve(x(p)));
     },
-    async exec(cmd) {
+    async exec(cmd, cwd) {
       host.execs.push(cmd);
-      return handlers[cmd] ?? { stdout: "", stderr: "", code: 0 };
+      return handlers[`${cwd}$ ${cmd}`] ?? handlers[cmd] ?? { stdout: "", stderr: "", code: 0 };
     },
     now: () => 0,
   };
