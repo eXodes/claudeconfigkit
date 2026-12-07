@@ -72,6 +72,10 @@ Order: intro, Features, Install (with "Keep it updated"), What it reads and writ
 
 The "What this is" release paragraph becomes the maintainer reference: release-please and the "allow Actions to create pull requests" setting, which events trigger preview and live, the preview title and `VITE_APP_NAME`, and that a new artifact needs `desktop` and `sample` declared (the skill does it). Steps live in the skill.
 
+### Contributor setup
+
+`.claude/settings.json` enables `superpowers@claude-plugins-official`. Project settings cannot install a plugin, so README "Development" gives the one command. The official marketplace needs no `extraKnownMarketplaces` entry.
+
 ### Past specs
 
 The 2026-12-06 releases and 2026-12-04 deploy specs get a "Superseded in part by" note pointing here. Their text stays as written.

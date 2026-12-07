@@ -84,6 +84,12 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 
 ## Development
 
+Changes follow the [superpowers](https://github.com/obra/superpowers) workflow described in [CLAUDE.md](CLAUDE.md). The repo enables the plugin for Claude Code, but each contributor installs it once:
+
+```sh
+claude plugin install superpowers@claude-plugins-official --scope project
+```
+
 ```sh
 npm ci
 npm run check      # svelte-check, 0 errors and warnings

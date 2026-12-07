@@ -232,3 +232,7 @@ To automate it, create a Claude Code scheduled task that runs `/publish-artifact
 - [ ] **Step 5: Commit** `refactor(publish): live by default and no repository gates`
 
 - [ ] **Step 6: Cloud sessions.** Add a paragraph before "## Steps" in the skill on using the `Artifact` tool where the named tools are missing.
+
+### Task 5: Enable superpowers for contributors
+
+- [ ] Add `"enabledPlugins": {"superpowers@claude-plugins-official": true}` to `.claude/settings.json`, and the install command to README "Development". Verify the file parses and run the gates.
