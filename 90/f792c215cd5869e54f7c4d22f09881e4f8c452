@@ -1,0 +1,23 @@
+src/components/SettingInput.svelte
+  s_997b7484e30e87::t_4761d841d43379 1-21
+tests/ui/setting-input.svelte.test.ts
+  s_997b7484e30e87::t_a4582ea10855c5 1-39
+src/components/ClaudeSettings.svelte
+  s_997b7484e30e87::t_0c51888abbbf01 9,12,34,56,107-108,188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90f792c215cd5869e54f7c4d22f09881e4f8c452",
+  "prompts": {},
+  "sessions": {
+    "s_997b7484e30e87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1deed3c1-2340-499b-96c8-746572f343c2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
