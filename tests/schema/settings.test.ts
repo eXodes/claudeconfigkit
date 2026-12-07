@@ -107,6 +107,20 @@ describe("typed fields", () => {
     expect(showField(true)).toBe("on");
   });
 
+  it("keeps a cleared list as an empty list", () => {
+    expect(parseField(f("allowedHttpHookUrls"), "")).toEqual({ value: [] });
+    expect(parseField(f("claudeMdExcludes"), " \n \n")).toEqual({ value: [] });
+    const base = { deny: ["Read(.env)"] };
+    expect(formValue(formParts(["permissions"], base)!, base, { deny: "" })).toEqual({ value: { deny: [] } });
+  });
+
+  it("does not add an absent list that was cleared", () => {
+    const base = { defaultMode: "plan" };
+    expect(formValue(formParts(["permissions"], base)!, base, { allow: "" })).toStrictEqual({ value: base });
+    expect(formValue(formParts(["permissions"], undefined)!, undefined, { allow: "" })).toEqual({ value: undefined });
+    expect(formValue(formParts(["allowedHttpHookUrls"], undefined)!, undefined, { "": "" })).toEqual({ value: undefined });
+  });
+
   it("rejects numbers too large to be finite", () => {
     expect(parseField(f("cleanupPeriodDays"), "9".repeat(400))).toBe("Use a number");
   });

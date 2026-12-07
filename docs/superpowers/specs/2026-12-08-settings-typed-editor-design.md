@@ -67,14 +67,15 @@ Numbers use a text input because `type="number"` reports an empty value for unpa
 
 - A field the user has not edited keeps its original value exactly (so `"allow": []` stays).
 - An edited field is trimmed and parsed. List lines are trimmed and blank lines dropped.
-- An edited field left empty removes the key, as in Preferences. Under `permissions` it removes that sub-key.
+- An edited scalar left empty removes the key, as in Preferences. Under `permissions` it removes that sub-key.
+- An edited list left empty is saved as `[]`, since for allowlists a missing key means no restriction and `[]` blocks all. A list that was absent stays absent.
 - Removal is a valid form result: Save stays enabled, "Show changes" shows the value going away, and nothing tries to parse the empty text as JSON.
 - Sub-keys of `permissions` that the schema does not list are preserved.
-- A parse or range error shows under the form and disables Save.
+- A parse or range error shows under the form, marks the offending control invalid and disables Save.
 
 ### Form and JSON
 
-The pretty-printed value is still what drives validation, warnings, "Show changes" and the conflict view. "Edit as JSON" starts from the form's current value. "Edit as form" is available only when the JSON parses and fits.
+The pretty-printed value is still what drives validation, warnings, "Show changes" and the conflict view. "Edit as JSON" starts from the form's current value. The toggle shows only for keys that can have a form. "Edit as form" is available only when the JSON parses and fits.
 
 After a conflict, "Reload" re-reads the value and picks the editor again.
 

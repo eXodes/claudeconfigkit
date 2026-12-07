@@ -10,8 +10,8 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const show = (key: string[], value: string, oninput: (s: string) => void = () => {}) => {
-  cmp = mount(SettingInput, { target: document.body, props: { id: "x", field: fieldAt(key)!, value, oninput } });
+const show = (key: string[], value: string, oninput: (s: string) => void = () => {}, errorId?: string) => {
+  cmp = mount(SettingInput, { target: document.body, props: { id: "x", field: fieldAt(key)!, value, oninput, errorId } });
   flushSync();
   return document.querySelector<HTMLInputElement>("#x")!;
 };
@@ -36,4 +36,15 @@ it("renders a list as a textarea and reports typing", () => {
   el.value = "a";
   el.dispatchEvent(new Event("input", { bubbles: true }));
   expect(got).toBe("a");
+});
+
+it("marks every kind of control invalid and points at the message", () => {
+  for (const key of [["model"], ["effortLevel"], ["claudeMdExcludes"]]) {
+    const el = show(key, "", () => {}, "why");
+    expect(el.getAttribute("aria-invalid")).toBe("true");
+    expect(el.getAttribute("aria-describedby")).toBe("why");
+    unmount(cmp);
+    document.body.innerHTML = "";
+  }
+  show(["model"], "");
 });

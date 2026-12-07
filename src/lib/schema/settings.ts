@@ -127,8 +127,9 @@ export const showField = (v: unknown): string =>
 // An undefined value means "remove the key"; a string result is the error message.
 export function parseField(f: Field, s: string): { value: unknown } | string {
   const t = s.trim();
-  if (!t) return { value: undefined };
+  // An empty list stays: a missing allowlist means no restriction, an empty one blocks all.
   if (f.type === "list") return { value: t.split("\n").map((l) => l.trim()).filter(Boolean) };
+  if (!t) return { value: undefined };
   if (f.type === "bool") return { value: t === "on" };
   if (f.type === "int" && !/^-?\d+$/.test(t)) return "Use a whole number";
   if (f.type !== "int" && f.type !== "number") return { value: t };
@@ -174,6 +175,8 @@ export function formValue(parts: Part[], base: unknown, drafts: Record<string, s
     if (!Object.hasOwn(drafts, name)) continue;
     const p = parseField(field, drafts[name]);
     if (typeof p === "string") return p;
+    const had = name ? (value as Record<string, unknown> | undefined)?.[name] : value;
+    if (had === undefined && Array.isArray(p.value) && !p.value.length) continue;
     if (!name) return p;
     const next = { ...(value as Record<string, unknown> | undefined) };
     if (p.value === undefined) delete next[name];

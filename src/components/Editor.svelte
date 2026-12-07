@@ -2,7 +2,7 @@
   import { sha256 } from "../lib/history/hash";
   import { getAt, parseJson } from "../lib/json/keypath";
   import { app, validateText } from "../lib/state.svelte";
-  import { formParts, formValue, isSettingsFile, settingWarnings, showField } from "../lib/schema/settings";
+  import { fieldAt, formParts, formValue, isSettingsFile, parseField, settingWarnings, showField } from "../lib/schema/settings";
   import type { Item } from "../lib/scan/model";
   import DiffView from "./DiffView.svelte";
   import SettingInput from "./SettingInput.svelte";
@@ -12,6 +12,7 @@
   const keyed = $derived(!!item.keyPath);
   const pretty = (v: unknown) => JSON.stringify(v, null, 2) ?? "";
   const settingKey = $derived(item.kind === "setting" && isSettingsFile(item.file) ? item.keyPath : undefined);
+  const hasForm = $derived(settingKey?.length === 1 && (settingKey[0] === "permissions" || !!fieldAt(settingKey)));
 
   let original = $state("");
   let text = $state("");
@@ -52,6 +53,9 @@
 
   const parts = $derived(settingKey ? formParts(settingKey, formBase) : null);
   const result = $derived(mode === "form" ? formValue(parts!, formBase, drafts) : null);
+  const invalid = $derived(
+    typeof result === "string" ? parts!.find((p) => Object.hasOwn(drafts, p.name) && typeof parseField(p.field, drafts[p.name]) === "string")?.name : undefined,
+  );
   const current = $derived(result === null ? text : typeof result === "string" ? original : pretty(result.value));
 
   const error = $derived.by(() => {
@@ -139,14 +143,14 @@
           {@const id = name ? `setting-${name}` : "setting"}
           <div class="field">
             <label for={id} title={field.description}>{field.key.at(-1)}</label>
-            <SettingInput {id} {field} value={shown(name)} oninput={(s) => (drafts = { ...drafts, [name]: s })} />
+            <SettingInput {id} {field} value={shown(name)} oninput={(s) => (drafts = { ...drafts, [name]: s })} errorId={name === invalid ? "setting-error" : undefined} />
           </div>
         {/each}
       </div>
     {:else}
       <textarea bind:value={text} spellcheck="false" aria-invalid={!!error}></textarea>
     {/if}
-    {#if error}<p class="callout err">{error}</p>{:else}<p class="status">{current === original ? "No changes" : "Valid"}</p>{/if}
+    {#if error}<p id="setting-error" class="callout err">{error}</p>{:else}<p class="status">{current === original ? "No changes" : "Valid"}</p>{/if}
     {#each warnings as w}<p class="callout warn">{w}</p>{/each}
     {#if showDiff && current !== original}<DiffView before={original} after={current} />{/if}
   {/if}
@@ -156,7 +160,7 @@
     <button class="primary" onclick={save} disabled={!loaded || saving || !!error || current === original || !!conflict}>Save</button>
     <button onclick={() => (showDiff = !showDiff)} disabled={current === original}>{showDiff ? "Hide changes" : "Show changes"}</button>
     <button onclick={onclose}>Cancel</button>
-    {#if loaded && settingKey}<button onclick={toggle} disabled={!canToggle}>{mode === "form" ? "Edit as JSON" : "Edit as form"}</button>{/if}
+    {#if loaded && hasForm}<button onclick={toggle} disabled={!canToggle}>{mode === "form" ? "Edit as JSON" : "Edit as form"}</button>{/if}
   </div>
 </section>
 

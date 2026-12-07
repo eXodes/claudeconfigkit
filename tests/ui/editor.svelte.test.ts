@@ -73,6 +73,30 @@ it("removes the key when the field is cleared", async () => {
   expect(await saved()).toEqual({ fastMode: true });
 });
 
+it("saves an empty list when a list setting is cleared", async () => {
+  const { saved } = await open({ allowedHttpHookUrls: ["https://a.test/*"] }, "allowedHttpHookUrls");
+  type(q("#setting"), "");
+  expect(await saved()).toEqual({ allowedHttpHookUrls: [] });
+});
+
+it("ties the parse error to the offending control", async () => {
+  await open({ cleanupPeriodDays: 5 }, "cleanupPeriodDays");
+  const el = q("#setting");
+  expect(el.hasAttribute("aria-invalid")).toBe(false);
+  type(el, "abc");
+  expect(el.getAttribute("aria-invalid")).toBe("true");
+  expect(document.getElementById(el.getAttribute("aria-describedby")!)?.textContent).toBe("Use a whole number");
+  type(el, "6");
+  expect(el.hasAttribute("aria-invalid")).toBe(false);
+  expect(el.hasAttribute("aria-describedby")).toBe(false);
+});
+
+it("offers no form toggle for a key without a form", async () => {
+  await open({ env: { A: "1" } }, "env");
+  expect(button("Edit as form")).toBeUndefined();
+  expect(button("Edit as JSON")).toBeUndefined();
+});
+
 it("opens a mismatched value as JSON", async () => {
   await open({ fastMode: "yes" }, "fastMode");
   expect(q<HTMLTextAreaElement>("textarea").value).toBe('"yes"');
