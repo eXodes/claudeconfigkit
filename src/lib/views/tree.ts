@@ -1,4 +1,5 @@
 import type { Item, Kind } from "../scan/model";
+import { decidedBy, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
 export type Group = { label: string; items: Item[] };
@@ -16,7 +17,7 @@ const KINDS: [Kind, string][] = [
   ["memory", "CLAUDE.md"],
   ["extension", "Extensions"],
 ];
-const LAYERS = [["desktop", "Desktop"], ["global", "Global"], ["managed", "Managed"], ["plugin", "Plugins"]] as const;
+const LAYERS = [["desktop", "Desktop"], ["global", "Global"], ["managed", "Managed"]] as const;
 
 export { baseName };
 const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
@@ -24,12 +25,23 @@ const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 const byKind = (list: Item[]): Group[] =>
   KINDS.map(([k, label]) => ({ label, items: list.filter((i) => i.kind === k) })).filter((g) => g.items.length);
 
-export function treeSections(items: Item[], projects: string[], missing: string[], meta: Record<string, ProjectMeta> = {}): Section[] {
+export function treeSections(items: Item[], projects: string[], missing: string[], meta: Record<string, ProjectMeta> = {}, plugins: Plugin[] = []): Section[] {
   const out: Section[] = [];
   for (const [layer, label] of LAYERS) {
     const list = items.filter((i) => i.layer === layer);
     if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list) });
   }
+  for (const p of [...plugins].sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.id.localeCompare(b.id))) {
+    out.push({
+      key: `plugin:${p.id}`,
+      label: p.id,
+      group: "Plugins",
+      note: `${p.enabled ? "on" : "off"} · ${decidedBy(p, items, (x) => projectName(meta, x))}`,
+      groups: byKind(items.filter((i) => i.fromPlugin === p.id)),
+    });
+  }
+  const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
+  if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", groups: byKind(orphans) });
   const lab = (p: string) => meta[p]?.label;
   const order = [...new Set([...projects, ...items.flatMap((i) => (i.project ? [i.project] : [])), ...missing])].filter((p) => !meta[p]?.hidden);
   // a label group sits where its first project is; unlabelled last. The sort is stable, so order holds inside a group.

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Finding } from "../lib/checks";
   import type { Item } from "../lib/scan/model";
+  import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
   import { baseName as name, treeSections, type Group } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
@@ -13,8 +14,9 @@
     projects,
     missing,
     meta = {},
+    plugins = [],
     selected,
-  }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; selected?: string } = $props();
+  }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; plugins?: Plugin[]; selected?: string } = $props();
 
   const mac = navigator.platform.startsWith("Mac");
   let expanded = $state(true);
@@ -26,7 +28,7 @@
   };
 
   const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
-  const sections = $derived(treeSections(items, projects, missing, meta));
+  const sections = $derived(treeSections(items, projects, missing, meta, plugins));
 
   const severity = $derived.by(() => {
     const m = new Map<string, Finding["severity"]>();
@@ -36,7 +38,7 @@
   });
 
   const detail = (i: Item, dup: Set<string>) =>
-    [i.detail ?? (dup.has(i.name) ? name(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.fromPlugin ?? "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
+    [i.detail ?? (dup.has(i.name) ? name(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
       .filter(Boolean)
       .join(" · ");
 </script>
@@ -54,7 +56,7 @@
     {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
     <details {@attach follow}>
       <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
-      {#if !s.groups.length}<p class="none">No config files</p>{/if}
+      {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
       {#each s.groups as g (g.label)}
         {@const dup = dupes(g)}
         <details {@attach follow} class="group">

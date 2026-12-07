@@ -46,7 +46,7 @@
 
 <div class="home" class:dragging bind:this={homeEl} style:--tree-w="{width}px">
   <div class="pane tree">
-    <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} meta={app.prefs.projectMeta} selected={app.selected} />
+    <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} meta={app.prefs.projectMeta} plugins={app.plugins} selected={app.selected} />
   </div>
   <!-- a focusable separator is a widget per WAI-ARIA; svelte only knows it as non-interactive -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->

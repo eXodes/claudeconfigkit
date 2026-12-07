@@ -35,6 +35,15 @@ it("collapse and expand all drive every section and group", () => {
   expect(all().every((d) => d.open)).toBe(true);
 });
 
+it("says a plugin has no components, and does not repeat its id on its items", () => {
+  const skill: Item = { id: "s", kind: "skill", name: "tdd", layer: "plugin", file: "/i/a/SKILL.md", value: {}, readonly: true, fromPlugin: "a@m" };
+  const plugins = ["a@m", "b@m"].map((id) => ({ id, source: "marketplace" as const, enabled: true }));
+  cmp = mount(Tree, { target: document.body, props: { items: [skill], findings: [], projects: [], missing: [], plugins } });
+  flushSync();
+  expect(document.querySelector("a")!.textContent!.trim()).toBe("tdd");
+  expect(document.querySelector(".none")!.textContent).toBe("No components");
+});
+
 it("keeps a manually opened group when items refresh", () => {
   const { props, toggle, all } = setup();
   toggle.click();

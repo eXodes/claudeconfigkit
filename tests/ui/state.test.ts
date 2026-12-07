@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { canEdit, createApp, WINDOW_OPTIONS, type App } from "../../src/lib/state.svelte";
-import { availableActions } from "../../src/lib/actions";
+import { availableActions, shellQuote } from "../../src/lib/actions";
+import { CLAUDE_PROBE } from "../../src/lib/platform/claude-bin";
+import { PLUGIN_LIST_ARGS } from "../../src/lib/scan/plugins";
 import { createMemoryHost, type MemoryHost } from "../support/memory-host";
 import { fakeDesktop } from "../support/fake-desktop";
 import { APP, homeFiles } from "../fixtures/home";
@@ -141,6 +143,26 @@ describe("drift", () => {
     const es = entries(host);
     expect(es.filter((e) => e.source === "drift")).toHaveLength(0);
     expect(es.filter((e) => e.source === "editor")).toHaveLength(1);
+  });
+});
+
+describe("plugin list", () => {
+  it("is set after a scan and not asked for again by an unchanged tick", async () => {
+    const list = `${shellQuote("/bin/claude")} ${PLUGIN_LIST_ARGS}`;
+    const out = (stdout: string) => ({ stdout, stderr: "", code: 0 });
+    const host = createMemoryHost({ ...homeFiles(), [`${DATA}/prefs.json`]: JSON.stringify({ projects: [APP] }) }, {}, {
+      [CLAUDE_PROBE]: out("/bin/claude\n"),
+      [list]: out(JSON.stringify([{ id: "b@builtin", enabled: true, scope: "user" }])),
+    });
+    const a = make();
+    await a.boot(fakeDesktop(host).desktop);
+    expect(a.plugins).toEqual([{ id: "b@builtin", source: "builtin", enabled: true }]);
+    const asked = () => host.execs.filter((c) => c === list).length;
+    const before = asked();
+    expect(before).toBeGreaterThan(0);
+    await a.tick();
+    expect(asked()).toBe(before);
+    expect(a.plugins).toHaveLength(1);
   });
 });
 

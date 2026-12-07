@@ -11,6 +11,7 @@ import { migrateLegacyAppData, paths } from "./platform/paths";
 import { cleanMeta, clampTreeWidth, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
 import { parseFrontmatter } from "./scan/frontmatter";
 import { buildModel, type Item } from "./scan/model";
+import { loadPlugins, type Plugin } from "./scan/plugins";
 import { suggestProjects, type ProjectMeta } from "./scan/projects";
 import { listTracked, trackedScope, type Tracked } from "./scan/tracked";
 import { writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
@@ -53,6 +54,7 @@ export class App {
   prefs = $state<Prefs>(structuredClone(DEFAULT_PREFS));
   tracked = $state.raw<Tracked[]>([]);
   items = $state.raw<Item[]>([]);
+  plugins = $state.raw<Plugin[]>([]);
   findings = $state.raw<Finding[]>([]);
   missingProjects = $state.raw<string[]>([]);
   suggestions = $state.raw<{ path: string; exists: boolean }[]>([]);
@@ -278,7 +280,8 @@ export class App {
   private async load(rescan = true) {
     const { projects, includeDesktop, disabledChecks } = this.prefs;
     const tracked = await this.guard("Config scan", () => listTracked(this.host, projects, includeDesktop, rescan), this.tracked);
-    const model = await this.guard("Config scan", () => buildModel(this.host, tracked), { items: this.items, missingProjects: this.missingProjects, plugins: [] });
+    const plugins = await this.guard("Plugin list", () => loadPlugins(this.host, projects, rescan), this.plugins);
+    const model = await this.guard("Config scan", () => buildModel(this.host, tracked, plugins), { items: this.items, missingProjects: this.missingProjects, plugins: this.plugins });
     const disabled = includeDesktop ? await this.guard("Disabled Desktop servers", () => disabledDesktopServers(this.host), []) : [];
     const items = [...model.items, ...disabled];
     this.findings = await this.guard("Checks", () => runChecks(items, this.host, disabledChecks), []);
@@ -288,6 +291,7 @@ export class App {
     }
     this.tracked = tracked;
     this.items = items;
+    this.plugins = model.plugins;
     this.missingProjects = model.missingProjects;
   }
 
