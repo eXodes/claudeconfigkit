@@ -1,0 +1,21 @@
+CLAUDE.md
+  s_f4cc8da4d59f9e::t_77b797b248830b 9-11
+README.md
+  s_f4cc8da4d59f9e::t_77b797b248830b 20,22,24-25,31,33,35,37,40,43,45-47,70,72-78,111,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cb2e31399e9f5df82bee64f1a9278f45ea04e8ab",
+  "prompts": {},
+  "sessions": {
+    "s_f4cc8da4d59f9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55cdbead-72f7-4ffa-8477-eca975e14a08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
