@@ -2,6 +2,8 @@
 
 See, edit, check and version every Claude Code and Claude Desktop config on your Mac, in one desktop app.
 
+![ClaudeConfigKit home view](docs/screenshot.png)
+
 ## Features
 
 - **Home**: every config item in a layered tree (Desktop, Global, Managed, Plugins, each project) with an inspector that shows the source file, key, description and what overrides it.

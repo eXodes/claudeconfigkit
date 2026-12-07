@@ -46,6 +46,18 @@
     }
   };
 
+  // Sample data for the preview, shaped like the Home view.
+  const TREE: [string, [string, [string, string?][]][]][] = [
+    ["Global", [["Settings", [["model"], ["theme"]]], ["Hooks", [["PreToolUse", "error"]]], ["MCP servers", [["github", "warning"]]], ["CLAUDE.md", [["CLAUDE.md"]]]]],
+    ["demo-shop", [["Settings", [["permissions"]]], ["MCP servers", [["github", "warning"]]]]],
+  ];
+  const duplicate = 'MCP server "github" is defined in multiple scopes';
+  const FINDINGS = [
+    ["hook-missing-script", [["error", "PreToolUse", "Hook script not found: ~/.claude/hooks/format.sh", "~/.claude/settings.json"]]],
+    ["mcp-duplicate", [["warning", "github", duplicate, "~/.claude.json"], ["warning", "github", duplicate, "~/demo-shop/.mcp.json"]]],
+  ] as const;
+  const CHANGES = ["Edited in app · 2 min ago · ~/.claude/settings.json", "Changed outside the app · yesterday · ~/demo-shop/.mcp.json"];
+
   const features = [
     ["Home", "Open on a health overview of errors and warnings, then browse every config item in a layered tree with a source and override inspector."],
     ["Map", "See how layers, projects, plugins and MCP servers connect in one graph."],
@@ -76,32 +88,42 @@
   </section>
 
   <div class="preview" aria-hidden="true">
-    <div class="bar"><i></i><i></i><i></i></div>
-    <div class="body">
-      <nav>
-        {#each NAV as [label, icon], i}
-          <span class:active={i === 0}><Icon name={icon} size={14} />{label}{#if i === 0}<b class="count">1</b>{/if}</span>
+    <div class="side">
+      <div class="lights"><i></i><i></i><i></i></div>
+      {#each NAV as [label, icon], i}
+        <span class="row" class:active={i === 0}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
+      {/each}
+    </div>
+    <div class="tree">
+      <span class="btn search">Quick open<kbd>⌘K</kbd></span>
+      <span class="toggle"><Icon name="collapse" size={12} />Collapse all</span>
+      {#each TREE as [section, groups]}
+        <span class="row label"><Icon name="chevron" size={10} />{section}</span>
+        {#each groups as [group, items]}
+          <span class="row group"><Icon name="chevron" size={10} />{group}<small class="faint">{items.length}</small></span>
+          {#each items as [name, severity]}
+            <span class="row item">{name}{#if severity}<i class="dot {severity}"></i>{/if}</span>
+          {/each}
         {/each}
-        <small class="hint">⌘K Quick open</small>
-      </nav>
-      <div class="tree">
-        <em>Global</em>
-        <span>model</span>
-        <span>hooks <i class="dot err"></i></span>
-        <span>CLAUDE.md</span>
-        <em>my-app</em>
-        <span>permissions</span>
-        <span>github <i class="dot warn"></i></span>
+      {/each}
+    </div>
+    <div class="overview">
+      <strong>1 error · 2 warnings</strong>
+      <div class="compose">
+        <span class="field faint">Describe a change to your config</span>
+        <span class="btn send">Send</span>
       </div>
-      <div class="overview">
-        <strong>1 error · 2 warnings</strong>
-        <em>Hook script missing</em>
-        <span><i class="dot err"></i>PreToolUse <small>~/.claude/settings.json</small></span>
-        <em>Duplicate MCP server</em>
-        <span><i class="dot warn"></i>github <small>my-app/.mcp.json</small></span>
-        <em>Recent changes</em>
-        <span class="faint">You · 2 min ago · settings.json</span>
-      </div>
+      {#each FINDINGS as [check, rows]}
+        <em>{check}</em>
+        {#each rows as [severity, name, message, file]}
+          <span class="row"><i class="dot {severity}"></i><b>{name}</b><span class="message muted">{message}</span><span class="path faint">{file}</span></span>
+        {/each}
+      {/each}
+      <em>Recent changes</em>
+      {#each CHANGES as change}
+        <span class="row muted">{change}</span>
+      {/each}
+      <span class="more">View all</span>
     </div>
   </div>
 
@@ -190,111 +212,189 @@
     border-radius: var(--r-md);
     background: #fff;
   }
-  .error {
+  .note.error {
     margin-top: var(--s2);
     border-color: var(--accent-200);
     color: #8a3b1f;
   }
+  /* Wider than the text column: the three panes of the app do not fit in it. */
   .preview {
-    margin: var(--s6) 0 0;
-    border: 1px solid var(--grey-200);
-    border-radius: var(--r-md);
-    background: #fff;
-    overflow: hidden;
-    font-size: var(--t-sm);
-    box-shadow: var(--shadow-sm);
-  }
-  .bar {
-    display: flex;
-    gap: var(--s1);
-    padding: var(--s2) var(--s3);
-    background: var(--grey-100);
-  }
-  .bar i {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--grey-300);
-  }
-  .body {
     display: grid;
-    grid-template-columns: 8.5rem 1fr 1.4fr;
-    min-height: 12rem;
+    grid-template-columns: 10rem 12rem 1fr;
+    width: min(60rem, 100vw - 2 * var(--s5));
+    margin: var(--s6) 0 0 50%;
+    translate: -50%;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+    animation: appear var(--dur-slow) var(--ease-emph);
   }
-  .body > * {
-    padding: var(--s3);
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  .preview > * {
     display: flex;
     flex-direction: column;
-    gap: var(--s1);
     min-width: 0;
+    padding: var(--s3) var(--s2) var(--s4);
   }
-  .body span {
+  .row {
     display: flex;
     align-items: center;
     gap: var(--s2);
+    min-width: 0;
+    min-height: 26px;
     white-space: nowrap;
   }
-  nav {
-    background: var(--grey-100);
-    border-right: 1px solid var(--grey-200);
-    color: var(--grey-700);
+  .side {
+    background: var(--side);
+    gap: 1px;
   }
-  nav span {
-    padding: 2px var(--s2);
+  .lights {
+    display: flex;
+    gap: var(--s2);
+    padding: 0 var(--s1) var(--s5);
+  }
+  .lights i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--grey-300);
+  }
+  .side .row {
+    padding: 0 var(--s2);
     border-radius: var(--r-sm);
+    color: var(--text-2);
   }
-  nav .active {
-    background: var(--accent-100);
-    color: var(--accent-700);
+  .side .active {
+    background: var(--sel);
+    color: var(--sel-text);
   }
-  .count {
+  .side .badge {
     margin-left: auto;
-    padding: 0 var(--s1);
-    border-radius: 999px;
-    background: #f6dedb;
-    color: #9a2a22;
-    font-size: var(--t-xs);
   }
-  .hint {
-    margin-top: auto;
-    color: var(--grey-550);
-    font-size: var(--t-xs);
+  .tree {
+    border-right: 1px solid var(--line);
   }
+  .btn {
+    padding: var(--s1) var(--s3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow-sm);
+  }
+  .search {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: var(--s2);
+    color: var(--text-2);
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    align-self: flex-end;
+    gap: var(--s1);
+    margin-block: var(--s1);
+    font-size: var(--t-xs);
+    color: var(--text-2);
+  }
+  .label,
   em {
     font-style: normal;
     font-weight: 600;
     font-size: var(--t-xs);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--grey-600);
-    margin-top: var(--s1);
+    color: var(--text-2);
   }
-  .tree span {
-    padding-left: var(--s3);
+  .tree .row :global(svg) {
+    rotate: 90deg;
   }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex: none;
+  .group {
+    padding: 0 var(--s2) 0 var(--s3);
+    font-weight: 500;
+    color: var(--text-2);
   }
-  .tree .dot {
+  .group small {
+    margin-left: auto;
+    font-weight: 400;
+    font-size: var(--t-xs);
+  }
+  .item {
+    padding: 0 var(--s2) 0 var(--s6);
+  }
+  .item .dot {
     margin-left: auto;
   }
-  .dot.err {
-    background: #b3261e;
-  }
-  .dot.warn {
-    background: #93600a;
+  .preview > .overview {
+    padding-inline: var(--s5);
   }
   .overview strong {
-    font-size: var(--t-lg);
+    font-size: var(--t-xl);
   }
-  .overview small,
-  .faint {
-    color: var(--grey-550);
+  .compose {
+    display: flex;
+    gap: var(--s2);
+    margin-top: var(--s4);
+  }
+  .field {
+    flex: 1;
+    min-width: 0;
+    padding: var(--s1) var(--s2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--panel);
+    box-shadow: var(--inset);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .send {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+    opacity: 0.5;
+  }
+  em {
+    margin: var(--s5) 0 var(--s1);
+  }
+  .overview b {
+    flex: none;
+    color: var(--link);
+    font-weight: 500;
+  }
+  .message,
+  .path,
+  .overview .row.muted {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .message {
+    flex: 1;
+    min-width: 0;
+  }
+  .path {
+    max-width: 35%;
+  }
+  .overview .row.muted {
+    display: block;
+    line-height: 26px;
+    flex: none;
+  }
+  .more {
+    color: var(--link);
+    text-decoration: underline;
+  }
+  @media (max-width: 40rem) {
+    .preview {
+      grid-template-columns: 9rem 1fr;
+    }
+    .tree {
+      display: none;
+    }
   }
   .features {
     list-style: none;

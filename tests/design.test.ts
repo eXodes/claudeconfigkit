@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { beforeAll, expect, test } from "vitest";
 
 /** Custom properties derived in CSS, which the design tokens do not carry. */
@@ -106,4 +106,9 @@ test("the scrollbar thumb and a focused invalid field stay visible", () => {
 test("the landing page is excluded from dark mode", () => {
   expect(appCss).toContain(":root:not(:has(.landing))");
   expect(readFileSync("src/pages/Landing.svelte", "utf8")).toContain('<main class="landing">');
+});
+
+test("the README shows the screenshot", () => {
+  expect(readFileSync("README.md", "utf8")).toContain("](docs/screenshot.png)");
+  expect(existsSync("docs/screenshot.png")).toBe(true);
 });
