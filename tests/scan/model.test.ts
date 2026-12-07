@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hookMissingScript } from "../../src/lib/checks/hook-missing-script";
 import { buildModel, type Item } from "../../src/lib/scan/model";
 import type { Plugin } from "../../src/lib/scan/plugins";
 import { listTracked } from "../../src/lib/scan/tracked";
@@ -323,7 +324,8 @@ describe("connectors and plugins", () => {
   it("an unparseable plugin.json yields a bad-json item and the scan continues", async () => {
     const pj = `${IP}/.claude-plugin/plugin.json`;
     const { items } = await scan({ ...synced(), [pj]: "{,", [`${LINEAR}/.claude-plugin/plugin.json`]: "{," });
-    expect(items.find((i) => i.file === pj)).toMatchObject({ layer: "plugin", readonly: true, error: expect.stringMatching(/^invalid-json/) });
+    for (const f of [pj, `${LINEAR}/.claude-plugin/plugin.json`])
+      expect(items.find((i) => i.file === f)).toMatchObject({ layer: "plugin", readonly: true, error: expect.stringMatching(/^invalid-json/) });
     expect(items.find((i) => i.name === "fmt-server")).toBeDefined();
     expect(items.find((i) => i.kind === "skill" && i.name === "lint")).toBeDefined();
     expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")).toBeDefined();
@@ -406,7 +408,7 @@ describe("plugin components", () => {
   });
 
   it("a file reached twice counts once", async () => {
-    const files = plugin({ skills: ["./skills", "./skills/two", "./skills/two/SKILL.md"] }, { "skills/two/SKILL.md": md("two") });
+    const files = plugin({ skills: ["./skills", "./skills/two"] }, { "skills/two/SKILL.md": md("two") });
     expect(names((await scan(files)).items)).toEqual(["skill:two"]);
   });
 
@@ -427,6 +429,34 @@ describe("plugin components", () => {
     const { items } = await buildModel(host, await listTracked(host, [APP], true));
     expect(mine(items)).toEqual([]);
     expect(listed.some((p) => p === `${ROOT}/link` || p === out || p === "/etc")).toBe(false);
+  });
+
+  it("declared commands and agents replace the default folders, skills add to theirs", async () => {
+    const files = plugin(
+      { commands: "./cmds", agents: ["./helpers/rev.md"], skills: "./extra" },
+      { "cmds/go.md": "Go\n", "commands/old.md": "Old\n", "helpers/rev.md": md("rev"), "agents/old.md": md("old"), "extra/one/SKILL.md": md("one"), "skills/two/SKILL.md": md("two") },
+    );
+    expect(names((await scan(files)).items)).toEqual(["agent:rev", "command:go", "skill:one", "skill:two"]);
+  });
+
+  it("agents and skills are declared as files and folders respectively", async () => {
+    const files = plugin({ agents: "./helpers", skills: "./notes/loose.md" }, { "helpers/rev.md": md("rev"), "notes/loose.md": md("loose") });
+    expect(names((await scan(files)).items)).toEqual([]);
+  });
+
+  it("hooks and mcpServers take a list of paths and inline objects", async () => {
+    const stop = { Stop: [{ hooks: [] }] };
+    const files = plugin(
+      { hooks: ["./h.json", stop, stop], mcpServers: ["./m.json", { two: { command: "b" } }] },
+      { "h.json": json({ hooks: { PreCompact: [{ hooks: [] }] } }), "hooks/hooks.json": json({ hooks: { SessionStart: [{ hooks: [] }] } }), "m.json": json({ mcpServers: { one: { command: "a" } } }), ".mcp.json": json({ mcpServers: { std: { command: "c" } } }) },
+    );
+    expect(names((await scan(files)).items)).toEqual(["hook:PreCompact", "hook:SessionStart", "hook:Stop", "hook:Stop", "mcp:one", "mcp:std", "mcp:two"]);
+  });
+
+  it("finds a missing script of a hook declared outside hooks.json", async () => {
+    const host = createMemoryHost(plugin({ hooks: { Stop: [{ hooks: [{ type: "command", command: "${CLAUDE_PLUGIN_ROOT}/gone.sh" }] }] } }));
+    const { items } = await buildModel(host, []);
+    expect((await hookMissingScript.run(mine(items), host)).map((f) => f.message)).toEqual([`Hook script not found: ${ROOT}/gone.sh`]);
   });
 
   const EMPTY = `${H}/work/empty`;

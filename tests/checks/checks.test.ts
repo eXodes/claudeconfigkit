@@ -35,7 +35,7 @@ describe("hook-missing-script", () => {
       hook("b", "~/bin/gone.sh"),
       hook("c", "${CLAUDE_PROJECT_DIR}/.claude/hooks/missing.sh", { layer: "project-shared", project: "/proj" }),
       hook("d", "$CLAUDE_PROJECT_DIR/.claude/hooks/missing2.sh", { layer: "project-shared", project: "/proj" }),
-      hook("e", "${CLAUDE_PLUGIN_ROOT}/scripts/gone.sh", { layer: "plugin", fromPlugin: "p@m", file: "/plug/hooks/hooks.json" }),
+      hook("e", "${CLAUDE_PLUGIN_ROOT}/scripts/gone.sh", { layer: "plugin", fromPlugin: "p@m", pluginRoot: "/plug", file: "/plug/hooks/hooks.json" }),
     ], host);
     expect(f.map((x) => x.itemId)).toEqual(["a", "b", "c", "d", "e"]);
     expect(f.every((x) => x.severity === "error")).toBe(true);
@@ -62,7 +62,7 @@ describe("hook-missing-script", () => {
       hook("b", "node script.js"),
       hook("c", "${CLAUDE_PROJECT_DIR}/x.sh"),
       hook("d", "${CLAUDE_PROJECT_DIR}/.claude/hooks/a.sh", { layer: "project-shared", project: "/proj" }),
-      hook("e", "${CLAUDE_PLUGIN_ROOT}/scripts/p.sh", { layer: "plugin", fromPlugin: "p@m", file: "/plug/hooks/hooks.json" }),
+      hook("e", "${CLAUDE_PLUGIN_ROOT}/scripts/p.sh", { layer: "plugin", fromPlugin: "p@m", pluginRoot: "/plug", file: "/plug/hooks/hooks.json" }),
       hook("f", "./nope.sh"),
       item({ id: "g", kind: "hook", name: "Stop", value: { hooks: [{ type: "http", url: "/x" }] } }),
       item({ id: "h", kind: "hook", name: "Stop", value: "garbage" }),

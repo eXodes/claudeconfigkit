@@ -10,11 +10,11 @@ import { extensionFiles, MAX_BYTES, readText, type Layer, type Tracked } from ".
 export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "skill" | "agent" | "command" | "memory" | "extension";
 export type Item = {
   id: string; kind: Kind; name: string; layer: Layer; project?: string; file: string;
-  keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; error?: string; disabled?: boolean;
+  keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; pluginRoot?: string; error?: string; disabled?: boolean;
   detail?: string; sources?: { file: string; value: unknown }[];
 };
 
-type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string };
+type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string; pluginRoot?: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
@@ -25,7 +25,7 @@ function mk(c: Ctx, kind: Kind, name: string, value: unknown, keyPath?: string[]
     id: `${c.layer}:${c.project ?? ""}:${c.file}#${keyPath?.join(".") ?? ""}:${kind}:${name}`,
     kind, name, layer: c.layer, ...(c.project ? { project: c.project } : {}), file: c.file,
     ...(keyPath ? { keyPath } : {}), value, readonly: c.readonly,
-    ...(c.fromPlugin ? { fromPlugin: c.fromPlugin } : {}), ...(error ? { error } : {}),
+    ...(c.fromPlugin ? { fromPlugin: c.fromPlugin } : {}), ...(c.pluginRoot ? { pluginRoot: c.pluginRoot } : {}), ...(error ? { error } : {}),
   };
 }
 
@@ -117,20 +117,22 @@ function insideRoot(root: string, rel: string): string | null {
 
 const COMPONENTS = [["agents", "agent"], ["commands", "command"], ["skills", "skill"]] as const;
 
+// A symlink inside a plugin can point anywhere; only paths that resolve under the plugin root are read or listed.
+async function realWithin(host: Host, realRoot: string, p: string): Promise<string | null> {
+  try {
+    const real = await host.realpath(p);
+    return real === realRoot || real.startsWith(`${realRoot}/`) ? real : null;
+  } catch {
+    return null;
+  }
+}
+
 async function pluginRootItems(host: Host, id: string, root: string): Promise<Item[]> {
-  const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id });
+  const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id, pluginRoot: root });
   const out: Item[] = [];
   const realRoot = await host.realpath(root).catch(() => null);
   if (realRoot === null) return out;
-  // A symlink inside the plugin can point anywhere; only paths that resolve under the plugin root are read or listed.
-  const realInside = async (p: string): Promise<string | null> => {
-    try {
-      const real = await host.realpath(p);
-      return real === realRoot || real.startsWith(`${realRoot}/`) ? real : null;
-    } catch {
-      return null;
-    }
-  };
+  const realInside = (p: string) => realWithin(host, realRoot, p);
   const readInside = async (f: string): Promise<string | null> => {
     const real = await realInside(f);
     return real === null ? null : readText(host, real).catch(() => null);
@@ -155,19 +157,22 @@ async function pluginRootItems(host: Host, id: string, root: string): Promise<It
   };
   const defaults = await extensionFiles(host, root);
   for (const [key, kind] of COMPONENTS) {
-    for (const f of defaults) if (f.startsWith(`${root}/${key}/`)) await add(f, kind);
-    for (const rel of strings([manifest?.[key]].flat())) {
+    const declared = manifest?.[key];
+    // declared command and agent paths replace the default folder; declared skill paths add to it
+    const replaced = kind !== "skill" && (typeof declared === "string" || Array.isArray(declared));
+    if (!replaced) for (const f of defaults) if (f.startsWith(`${root}/${key}/`)) await add(f, kind);
+    for (const rel of strings([declared].flat())) {
       const p = insideRoot(root, rel);
       const real = p && (await realInside(p));
       if (!p || !real) continue;
       // stat and list the real path: the desktop stat does not follow a symlink
       if (!(await host.stat(real))?.isDir) {
-        if (p.endsWith(".md")) await add(p, kind);
-      } else if (kind !== "skill") {
+        if (kind !== "skill" && p.endsWith(".md")) await add(p, kind);
+      } else if (kind === "command") {
         for (const e of await host.list(real)) if (!e.isDir && e.name.endsWith(".md")) await add(`${p}/${e.name}`, kind);
-      } else if (await host.stat(`${real}/SKILL.md`)) {
+      } else if (kind === "skill" && (await host.stat(`${real}/SKILL.md`))) {
         await add(`${p}/SKILL.md`, kind);
-      } else {
+      } else if (kind === "skill") {
         for (const e of await host.list(real)) if (await host.stat(`${real}/${e.name}/SKILL.md`)) await add(`${p}/${e.name}/SKILL.md`, kind);
       }
     }
@@ -177,7 +182,7 @@ async function pluginRootItems(host: Host, id: string, root: string): Promise<It
     if (t !== null) out.push(textItem(ctx(f), t, undefined, kind));
   }
 
-  // each has a default file, and plugin.json may add an inline object or one more file
+  // each has a default file, and plugin.json may add files and inline objects, alone or in a list
   for (const [key, toItems, standard] of [["hooks", hookItems, "hooks/hooks.json"], ["mcpServers", mcpItems, ".mcp.json"]] as const) {
     const fromFile = async (f: string) => {
       const v = await obj(f);
@@ -186,9 +191,32 @@ async function pluginRootItems(host: Host, id: string, root: string): Promise<It
     };
     await fromFile(`${root}/${standard}`);
     const declared = manifest?.[key];
-    if (isObj(declared)) out.push(...toItems(ctx(pj), declared, [key]));
-    const named = typeof declared === "string" ? insideRoot(root, declared) : null;
-    if (named && named !== `${root}/${standard}`) await fromFile(named);
+    for (const [n, entry] of [declared].flat().entries()) {
+      // the list position keeps the ids of two inline objects apart
+      if (isObj(entry)) out.push(...toItems(ctx(pj), entry, Array.isArray(declared) ? [key, String(n)] : [key]));
+      const named = typeof entry === "string" ? insideRoot(root, entry) : null;
+      if (named && named !== `${root}/${standard}`) await fromFile(named);
+    }
+  }
+  return out;
+}
+
+// A synced plugin is named by its plugin.json, so one that does not parse is in no plugin list.
+async function brokenSyncedItems(host: Host): Promise<Item[]> {
+  const top = paths(host.home).syncedPlugins;
+  const out: Item[] = [];
+  for (const a of await host.list(top)) {
+    if (!a.isDir) continue;
+    for (const b of await host.list(`${top}/${a.name}`)) {
+      if (!b.isDir) continue;
+      const dir = `${top}/${a.name}/${b.name}`;
+      const f = `${dir}/.claude-plugin/plugin.json`;
+      const real = await realWithin(host, await host.realpath(dir), f);
+      const text = real && (await readText(host, real));
+      if (!text) continue;
+      const r = parseJson(text);
+      if (!r.ok || !isObj(r.value)) out.push(badJson({ layer: "plugin", file: f, readonly: true }, r.ok ? "top-level value is not an object" : r.error));
+    }
   }
   return out;
 }
@@ -272,6 +300,12 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
     } catch (e) {
       items.push(failed({ layer: "plugin", file: root, readonly: true, fromPlugin: id }, e));
     }
+  }
+  // after the listed plugins: where both report one file, the entry that names the plugin is kept
+  try {
+    items.push(...(await brokenSyncedItems(host)));
+  } catch (e) {
+    items.push(failed({ layer: "plugin", file: paths(host.home).syncedPlugins, readonly: true }, e));
   }
   const projects = [...new Set(tracked.flatMap((t) => [...(t.project ? [t.project] : []), ...(t.keyPaths ?? []).flatMap((kp) => (kp[0] === "projects" ? [kp[1]] : []))]))];
   const missingProjects: string[] = [];

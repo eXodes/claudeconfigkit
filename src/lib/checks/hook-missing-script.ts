@@ -7,12 +7,6 @@ const PROJECT_VAR = /\$\{CLAUDE_PROJECT_DIR\}|\$CLAUDE_PROJECT_DIR/;
 const PLUGIN_VAR = /\$\{CLAUDE_PLUGIN_ROOT\}/;
 const sub = (re: RegExp, s: string, v: string) => s.replace(new RegExp(re.source, "g"), () => v);
 
-function pluginDir(i: Item): string | undefined {
-  if (!i.fromPlugin) return undefined;
-  const m = /^(.*)\/hooks\/hooks\.json$/.exec(i.file);
-  return m?.[1];
-}
-
 function firstToken(cmd: string): string {
   let out = "", q = "";
   const t = cmd.trimStart();
@@ -34,7 +28,7 @@ function resolveScript(i: Item, home: string, command: string): string | undefin
   if (!tok) return undefined;
   if (!PROJECT_VAR.test(tok) && !PLUGIN_VAR.test(tok) && !/^(\/|~\/|\.\/)/.test(tok)) return undefined;
   const project = i.project;
-  const plugin = pluginDir(i);
+  const plugin = i.pluginRoot;
   let p = tok;
   if (PROJECT_VAR.test(p)) {
     if (!project) return undefined;

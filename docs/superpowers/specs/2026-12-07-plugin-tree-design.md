@@ -92,7 +92,7 @@ New `src/lib/scan/plugins.ts`, returning id, enabled, source, scope, install pat
 
 `buildModel` reads components for each listed plugin with an install path, replacing both the `installed_plugins.json` walk and the synced-folder walk. `installed_plugins.json` stays tracked for history.
 
-`plugin.json` keys `skills`, `commands`, `agents` (string or list) add to the default folders. A path may be a folder of `<name>/SKILL.md`, a folder holding `SKILL.md`, or a `.md` file. `hooks` may be a path or an inline object. `mcpServers` keeps its current handling. A file reached twice counts once.
+`plugin.json` component keys follow the [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference#fields). `skills` paths add to `skills/`; each is a folder of `<name>/SKILL.md` or a folder holding `SKILL.md`. `commands` paths (`.md` files or folders of them) replace `commands/`. `agents` paths (`.md` files only) replace `agents/`. `hooks` and `mcpServers` take a path, an inline object, or a list of either, and load together with their default files. A file reached twice counts once.
 
 A component is shown disabled when its plugin is off.
 
