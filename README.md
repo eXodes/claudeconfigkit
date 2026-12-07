@@ -25,14 +25,14 @@ You need macOS (Windows is planned), the Claude desktop app, Claude Code, Node 2
 2. In Claude Code, from the repo, run:
 
    ```text
-   /publish-artifact live
+   /publish-artifact
    ```
 
 3. Open the link it prints, choose **Install as app**, and allow full access. ClaudeConfigKit needs it to read and write your config files.
 
 Live always publishes the original project's latest release, not your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
 
-To target a specific artifact, pass the id or link of an artifact you own: `/publish-artifact live https://claude.ai/artifact/<id>`.
+To target a specific artifact, pass the id or link of an artifact you own: `/publish-artifact https://claude.ai/artifact/<id>`.
 
 No skill available? Paste this instead. It builds your current checkout, not the latest release:
 
@@ -42,9 +42,9 @@ Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an ar
 
 ### Keep it updated
 
-Pull or sync your fork, then run `/publish-artifact live` again. It publishes nothing new if your artifact already changed after the latest release.
+Run `/publish-artifact` again. It fetches the latest release itself and does nothing if your artifact is already newer.
 
-To automate it, create a Claude Code scheduled task that runs `/publish-artifact live` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
+To automate it, create a Claude Code scheduled task that runs `/publish-artifact` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
 
 ## What it reads and writes
 
