@@ -32,15 +32,14 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
      ```
      Take `TAG` from a release event. Any other event or a manual run: `TAG=$(gh api "repos/$SRC/releases/latest" --jq .tag_name)`. Then:
      ```sh
+     test -z "$(git status --porcelain)" &&
      git fetch "https://github.com/$SRC" tag "$TAG" &&
      git fetch "https://github.com/$SRC" main &&
      git merge-base --is-ancestor "$TAG" FETCH_HEAD &&
      git checkout --detach "$TAG"
      ```
-     Any failure: stop and report it. A 403 saying access `is not enabled for this session` means the cloud task must also select the `$SRC` repository.
-   - No release exists yet: stop and say so. Do not publish live from a branch.
-   - A manual run that checked out a commit ends by returning to the starting branch with `git switch -`, also when it stops early.
-2. **Wait for CI.** The `gates` job in `.github/workflows/ci.yml` checks this commit. Poll its check run over REST (`gh pr checks` uses GraphQL, which the cloud GitHub proxy rejects; no token needed, the proxy authenticates `gh api`):
+     Any failure: stop and report it. If the `test` line fails, there are local changes that the build would bundle: ask the user to commit or stash them. A 403 saying access `is not enabled for this session` means the cloud task must also select the `$SRC` repository.
+   - No release exists yet: stop and say so. Do not publish live from a branch.2. **Wait for CI.** The `gates` job in `.github/workflows/ci.yml` checks this commit. Poll its check run over REST (`gh pr checks` uses GraphQL, which the cloud GitHub proxy rejects; no token needed, the proxy authenticates `gh api`):
    `REPO` is the repo that owns the commit: `$SRC` for live, `origin`'s for preview. Shell variables may not survive between calls, so for live set `SRC` again as in step 1.
    ```sh
    REPO=${SRC:-$(git remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}   # SRC is set for live only
@@ -71,7 +70,7 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
 
    Note `version` and `read` from `get_artifact`.
 
-   Scheduled live run: compare the target's last-changed time (from `list_artifacts`) with the release's `published_at` (`gh api "repos/$SRC/releases/latest" --jq .published_at`, with `SRC` set again as in step 1). Changed after the release: it is already up to date, so skip the publish in steps 5 and 6 (the build goes unused), still run the declare step, and report that. Manual and event-triggered runs always publish.
+   Live run without a release event (manual or scheduled, which cannot be told apart): skip an artifact that is already current, because each new version re-asks the user for full access. Take its last-changed time from `list_artifacts`, called even when an ID or link was given. Compare it with the release's `published_at` (`gh api "repos/$SRC/releases/tags/$TAG" --jq .published_at`, with `SRC` and `TAG` set again as in step 1). Changed after the release: skip the publish in steps 5 and 6 (the build goes unused), still run the declare step, and report that. Release-event and preview runs always publish.
 5. **Publish.** `publish_files` with:
    - `files`: `[{ "as": "index.html", "path": "<repo>/dist/index.html" }]`
    - `label`: `pr-<number>@<short sha>` for a PR preview, `v<version>@<short sha>` for live, `local@<short sha>` for a manual preview run
@@ -79,8 +78,8 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
    - New artifact: no `slug`. Set `title` to the target title and `icon` to `settings`.
    - Leave icon and contract out when republishing so they are kept.
 6. **Conflict?** Re-run step 4 once and retry step 5. A second conflict: stop and report it.
-7. **Declare capabilities.** The app needs `desktop` and `sample`; publishing a file does not declare them. `read_declaration` with the slug. Both declared: skip. Otherwise `declare_capabilities` with the existing declaration plus the missing ones as `{}`, `base_version` from `read_declaration`, and `shared_live` when it is not `owner` (for `public`, also `artifact_title` from `get_artifact`). Conflict: read again and retry once. Any other failure, or a second conflict: report that the artifact was published but the capabilities were not declared. A runtime contract assigned by this call is expected.
-8. **Report** the target, commit, live version id (from the declare call if it succeeded, since it publishes a new version) and artifact URL in the final message, and whether capabilities were added or already present. For a new artifact, say it was created and that it is private until the user shares it, and add "open it, choose Install as app, allow full access".
+7. **Declare capabilities.** The app needs `desktop` and `sample`; publishing a file does not declare them. `read_declaration` with the slug. Both declared: skip. Otherwise `declare_capabilities` with the existing declaration plus the missing ones as `{}`, `base_version` from `read_declaration`, and `shared_live` when it is not `owner` (for `public`, also `artifact_title` from `get_artifact`). Conflict: read again and retry once. Any other failure, or a second conflict: report that the artifact was published (or already current) but the capabilities were not declared. A runtime contract assigned by this call is expected.
+8. **Report** the target, commit, live version id (from the declare call if it succeeded, since it publishes a new version) and artifact URL in the final message, and whether capabilities were added or already present. For a new artifact, say it was created and that it is private until the user shares it, and add "open it, choose Install as app, allow full access". Last, if this run checked out a commit, also when it stopped early: return to the starting branch with `git switch -`.
 
 ## Never
 

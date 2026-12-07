@@ -67,7 +67,11 @@ Keep the "No release exists yet" bullet.
 
 - [ ] **Step 5: Report and Never.** Report also states whether capabilities were added or already present; for a new artifact add "open it, choose Install as app, allow full access". In "Never": the live line becomes "Publish live from anything but a release tag on the source repo's `main`." Add "Remove a declared capability, or add any other than `desktop` and `sample`."
 
-Also in the "Find the target artifact" step: a scheduled live run skips the publish (not the declare step) when the target changed after the release's `published_at`.
+Also in the "Find the target artifact" step: a live run without a release event (manual or scheduled) skips the publish (not the declare step) when the target changed after the release's `published_at`; call `list_artifacts` for that time even when an id or link was given.
+
+Read that `published_at` from `releases/tags/$TAG`, not `releases/latest`.
+
+Put `test -z "$(git status --porcelain)" &&` first in the live fetch/checkout chain; on failure ask the user to commit or stash.
 
 - [ ] **Step 6: Verify.**
 
@@ -108,7 +112,7 @@ You need macOS (Windows is planned), the Claude desktop app, Claude Code, Node 2
 
 Live always publishes the original project's latest release, not your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
 
-To target a specific artifact, pass its id or link: `/publish-artifact live https://claude.ai/artifact/<id>`.
+To target a specific artifact, pass the id or link of an artifact you own: `/publish-artifact live https://claude.ai/artifact/<id>`.
 
 No skill available? Paste this instead:
 

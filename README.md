@@ -42,7 +42,7 @@ Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an ar
 
 ### Keep it updated
 
-Pull or sync your fork, then run `/publish-artifact live` again.
+Pull or sync your fork, then run `/publish-artifact live` again. It publishes nothing new if your artifact already changed after the latest release.
 
 To automate it, create a Claude Code scheduled task that runs `/publish-artifact live` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
 
