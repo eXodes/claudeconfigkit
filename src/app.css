@@ -589,6 +589,27 @@ pre {
   border-bottom-color: var(--accent);
 }
 
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s7);
+  text-align: center;
+}
+.empty-state > svg {
+  color: var(--text-3);
+}
+.empty-state h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+.empty-state p {
+  margin: 0;
+  max-width: 28rem;
+}
+
 .dot {
   display: inline-block;
   flex: none;

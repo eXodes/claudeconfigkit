@@ -16,6 +16,7 @@
   import ProposalCard from "../components/ProposalCard.svelte";
   import ProposalGroup from "../components/ProposalGroup.svelte";
   import Markdown from "../components/Markdown.svelte";
+  import Icon from "../components/Icon.svelte";
   import { segments } from "../lib/views/segments";
 
   let sample = $state<Sample | null | undefined>(undefined);
@@ -60,7 +61,11 @@
       <p class="scope">About <strong>{scoped.name}</strong> <code>{scoped.file}</code> <a href={href("ask")}>Clear</a></p>
     {/if}
     {#if !turns.length}
-      <p class="muted">Ask for a review of your config, or describe a change. Claude proposes changes as cards. Nothing is written until you apply one.</p>
+      <div class="empty-state">
+        <Icon name="sparkle" size={32} />
+        <h2>Ask Claude</h2>
+        <p class="muted">Ask for a review of your config, or describe a change. Claude proposes changes as cards. Nothing is written until you apply one.</p>
+      </div>
     {/if}
 
     <div class="log">

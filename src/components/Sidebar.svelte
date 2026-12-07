@@ -27,7 +27,6 @@
 <style>
   aside {
     background: var(--side);
-    border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     min-height: 0;

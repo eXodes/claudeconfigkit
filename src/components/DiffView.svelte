@@ -12,8 +12,8 @@
   .diff {
     padding: var(--s2) 0;
     font: var(--t-sm)/1.5 var(--mono);
-    background: var(--panel);
-    border: 1px solid var(--line);
+    /* diffs sit on both bg and panel, and side equals panel in dark */
+    background: color-mix(in srgb, var(--side), var(--text) 4%);
     border-radius: var(--r-sm);
     max-height: 20rem;
   }

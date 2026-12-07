@@ -91,7 +91,7 @@
     color: var(--ok);
   }
   section {
-    margin-top: var(--s5);
+    margin-top: var(--s6);
   }
   h2 {
     font-size: var(--t-xs);
@@ -109,8 +109,14 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    padding: var(--s1) 0;
+    margin: 0 calc(-1 * var(--s2));
+    padding: var(--s1) var(--s2);
+    border-radius: var(--r-sm);
     min-width: 0;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  li:hover {
+    background: var(--hover);
   }
   li > * {
     min-width: 0;

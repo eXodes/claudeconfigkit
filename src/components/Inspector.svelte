@@ -174,7 +174,7 @@
     word-break: break-all;
   }
   h3 {
-    margin: var(--s3) 0 0;
+    margin: var(--s4) 0 0;
     font-size: var(--t-xs);
     font-weight: 600;
     text-transform: uppercase;

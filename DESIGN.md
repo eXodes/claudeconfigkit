@@ -228,6 +228,9 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Callout:** left rule in the status colour on its tint.
 - **Tab:** text only, accent underline when selected.
 - **Dialog:** panel surface, `lg` radius, `--shadow-lg`.
+- **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
+- **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes.
+- **List rows:** no dividing lines; spacing separates them and `hover` tints the one under the pointer.
 
 ## Do's and Don'ts
 

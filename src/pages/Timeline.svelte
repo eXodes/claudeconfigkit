@@ -55,7 +55,9 @@
   <header class="page-head"><h1>Timeline</h1></header>
   {#if file}
     <p class="filter">
-      Changes to <code title={file}>{shortPath(file, home)}</code> · <a href={href("timeline")}>Show all</a>
+      Changes to <code title={file}>{shortPath(file, home)}</code>
+      <!-- the empty state carries its own link -->
+      {#if !loaded || error || shown.length}· <a href={href("timeline")}>Show all</a>{/if}
     </p>
   {/if}
 
@@ -68,8 +70,12 @@
   {#if error}<p class="callout err">{error}</p>{/if}
   {#if !loaded}
     <p class="muted">Loading history…</p>
-  {:else if !shown.length}
-    <p class="muted">{file ? "No recorded changes to this file." : "No history yet."}</p>
+  {:else if !shown.length && !error}
+    <div class="empty-state">
+      <Icon name={file ? "history" : "clock"} size={32} />
+      <h2>{file ? "No recorded changes to this file" : "No history yet"}</h2>
+      <a href={href(file ? "timeline" : "home")}>{file ? "Show all" : "Browse config"}</a>
+    </div>
   {/if}
 
   {#each shown.slice(0, limit) as e (e.id)}
