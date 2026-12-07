@@ -43,6 +43,7 @@ it("has no groups when nothing is labelled, and a custom name resolves a clash",
   expect(s.map((x) => x.label)).toEqual(["Alpha", "app"]);
 });
 
+const rows = (s: ReturnType<typeof treeSections>) => s.filter((x) => x.key.startsWith("plugin:"));
 const plugin = (id: string, enabled = true, more: Partial<Plugin> = {}): Plugin => ({ id, source: "marketplace", enabled, ...more });
 const owned = (id: string, kind: Item["kind"] = "skill"): Item => ({
   id: `${id}:${kind}`, kind, name: kind, layer: "plugin", file: `/i/${id}/x`, value: 1, readonly: true, fromPlugin: id,
@@ -51,29 +52,45 @@ const setting = (layer: Item["layer"], id: string): Item => ({
   id: `${layer}:${id}`, kind: "plugin", name: id, layer, file: "/s.json", value: true, readonly: false,
 });
 
-it("makes one section per plugin, on first then by id, between the layers and the projects", () => {
+it("groups plugins into on, off and built-in, between the layers and the projects", () => {
   const items = [setting("managed", "z@m"), owned("z@m")];
-  const s = treeSections(items, ["/a/app"], [], {}, [plugin("z@m"), plugin("a@m", false), plugin("b@m")]);
-  expect(s.map((x) => x.key)).toEqual(["layer:managed", "plugin:b@m", "plugin:z@m", "plugin:a@m", "project:/a/app"]);
-  expect(s.slice(1, 4).map((x) => [x.label, x.group])).toEqual([["b@m", "Plugins"], ["z@m", "Plugins"], ["a@m", "Plugins"]]);
+  const builtin = { source: "builtin" } as const;
+  const s = treeSections(items, ["/a/app"], [], {}, [
+    plugin("cc-plugin-b@builtin", false, builtin),
+    plugin("a@m", false),
+    plugin("z@m"),
+    plugin("cc-plugin-z@builtin", true, builtin),
+  ]);
+  expect(s.map((x) => x.key)).toEqual(["layer:managed", "plugin:z@m", "plugin:a@m", "plugin:cc-plugin-z@builtin", "plugin:cc-plugin-b@builtin", "project:/a/app"]);
+  expect(s.slice(1, 5).map((x) => [x.label, x.group])).toEqual([["z", "Plugins on"], ["a", "Plugins off"], ["z", "Built-in"], ["b", "Built-in"]]);
 });
 
-it("notes each plugin's state and who decided it", () => {
-  const items = [setting("global", "a@m"), setting("managed", "b@m"), setting("global", "b@m")];
+it("orders rows by who decided, then by name", () => {
+  const items = [setting("managed", "m@x"), setting("global", "g2@x"), setting("global", "g1@x")];
+  const only = { projects: ["/x/edda"], enabledIn: ["/x/edda"] };
+  const s = treeSections(items, [], [], {}, [plugin("d2@x"), plugin("g2@x"), plugin("p@x", true, only), plugin("d1@x"), plugin("m@x"), plugin("g1@x")]);
+  expect(rows(s).map((x) => x.label)).toEqual(["m", "g1", "g2", "p", "d1", "d2"]);
+});
+
+it("notes each plugin's source and who decided it", () => {
+  const items = [setting("global", "caveman@caveman"), setting("managed", "b@synced"), setting("global", "cc-plugin-off@builtin")];
+  const builtin = { source: "builtin" } as const;
   const plugins = [
-    plugin("a@m"),
-    plugin("b@m", false),
-    plugin("c@m"),
-    plugin("d@builtin", true, { source: "builtin" }),
-    plugin("e@m", true, { projects: ["/x/edda"], enabledIn: ["/x/edda"] }),
+    plugin("caveman@caveman"),
+    plugin("b@synced", false, { source: "synced" }),
+    plugin("c@synced", true, { source: "synced" }),
+    plugin("ck@cavekit-marketplace", true, { projects: ["/x/edda"], enabledIn: ["/x/edda"] }),
+    plugin("cc-plugin-on@builtin", true, builtin),
+    plugin("cc-plugin-off@builtin", false, builtin),
   ];
-  const notes = Object.fromEntries(treeSections(items, [], [], {}, plugins).map((x) => [x.label, x.note]));
-  expect(notes).toMatchObject({
-    "a@m": "on · global",
-    "b@m": "off · managed",
-    "c@m": "on · default",
-    "d@builtin": "on · builtin",
-    "e@m": "on · edda only",
+  const notes = Object.fromEntries(rows(treeSections(items, [], [], {}, plugins)).map((x) => [x.label, x.note]));
+  expect(notes).toEqual({
+    caveman: "caveman · global",
+    b: "synced · managed",
+    c: "synced · default",
+    ck: "cavekit · edda only",
+    on: "on",
+    off: "off · global",
   });
 });
 

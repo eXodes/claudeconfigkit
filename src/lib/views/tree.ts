@@ -25,21 +25,33 @@ const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 const byKind = (list: Item[]): Group[] =>
   KINDS.map(([k, label]) => ({ label, items: list.filter((i) => i.kind === k) })).filter((g) => g.items.length);
 
+const PLUGIN_GROUPS = ["Plugins on", "Plugins off", "Built-in"];
+
+function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, ProjectMeta>): Section[] {
+  const rows = plugins.map((p) => {
+    const by = decidedBy(p, items, (x) => projectName(meta, x));
+    const builtin = p.source === "builtin";
+    const state = p.enabled ? "on" : "off";
+    const at = p.id.lastIndexOf("@");
+    const name = p.id.slice(0, at).replace(builtin ? /^cc-plugin-/ : "", "");
+    const source = p.id.slice(at + 1).replace(/-marketplace$/, "");
+    const group = builtin ? 2 : p.enabled ? 0 : 1;
+    // built-ins have no deciding order worth showing, so on comes first there
+    const rank = builtin ? Number(!p.enabled) : by === "managed" ? 0 : by === "global" ? 1 : by === "default" ? 3 : 2;
+    const note = builtin ? (by === "builtin" ? state : `${state} · ${by}`) : `${source} · ${by}`;
+    const section = { key: `plugin:${p.id}`, label: name, group: PLUGIN_GROUPS[group], note, groups: byKind(items.filter((i) => i.fromPlugin === p.id)) };
+    return { group, rank, section };
+  });
+  return rows.sort((a, b) => a.group - b.group || a.rank - b.rank || a.section.label.localeCompare(b.section.label)).map((r) => r.section);
+}
+
 export function treeSections(items: Item[], projects: string[], missing: string[], meta: Record<string, ProjectMeta> = {}, plugins: Plugin[] = []): Section[] {
   const out: Section[] = [];
   for (const [layer, label] of LAYERS) {
     const list = items.filter((i) => i.layer === layer);
     if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list) });
   }
-  for (const p of [...plugins].sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.id.localeCompare(b.id))) {
-    out.push({
-      key: `plugin:${p.id}`,
-      label: p.id,
-      group: "Plugins",
-      note: `${p.enabled ? "on" : "off"} · ${decidedBy(p, items, (x) => projectName(meta, x))}`,
-      groups: byKind(items.filter((i) => i.fromPlugin === p.id)),
-    });
-  }
+  out.push(...pluginSections(items, plugins, meta));
   const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
   if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", groups: byKind(orphans) });
   const lab = (p: string) => meta[p]?.label;
