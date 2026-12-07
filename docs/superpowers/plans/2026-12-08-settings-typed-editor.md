@@ -278,3 +278,98 @@ it("picks the editor again when reloading after a conflict", async () => {
   - Toggle button, settings `setting` items only. "Edit as JSON": disabled while there is a parse error or the value is `undefined`; sets `text`. "Edit as form": disabled unless `text` parses and `formParts` accepts it; sets `formBase` to the parsed value and clears drafts.
 - [ ] **Step 4:** `npm run check && npx vitest run && npx vite build` — all pass.
 - [ ] **Step 5:** Commit `feat(editor): typed inputs for settings.json keys`.
+
+### Task 4: Combobox
+
+**Files:**
+- Create: `src/components/Combobox.svelte`
+- Modify: `src/components/SettingInput.svelte`, `src/components/ClaudeSettings.svelte`, `src/components/AppPrefs.svelte`, `src/app.css` (reuse the `select` chevron)
+- Test: `tests/ui/combobox.svelte.test.ts`; update `tests/ui/setting-input.svelte.test.ts`
+
+**Interfaces — Produces:** `<Combobox value={string} options={string[]} oninput?={(v: string) => void} oncommit?={(v: string) => void} {...inputAttributes} />`. `oninput` fires on typing and on pick; `oncommit` on pick and on the input's `change`. Other attributes (`id`, `placeholder`, `aria-*`) go to the `<input>`. Behavior: the spec's amendment.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+// @vitest-environment happy-dom
+import { afterEach, expect, it } from "vitest";
+import { flushSync, mount, unmount } from "svelte";
+import Combobox from "../../src/components/Combobox.svelte";
+
+let cmp: ReturnType<typeof mount>;
+afterEach(() => {
+  unmount(cmp);
+  document.body.innerHTML = "";
+});
+
+function setup(value = "opus", options = ["sonnet", "opus", "haiku"]) {
+  const got = { input: [] as string[], commit: [] as string[] };
+  cmp = mount(Combobox, {
+    target: document.body,
+    props: { id: "x", value, options, oninput: (v: string) => got.input.push(v), oncommit: (v: string) => got.commit.push(v) },
+  });
+  flushSync();
+  const el = document.querySelector<HTMLInputElement>("#x")!;
+  const shown = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent!.trim());
+  const key = (k: string) => (el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })), flushSync());
+  const type = (v: string) => ((el.value = v), el.dispatchEvent(new Event("input", { bubbles: true })), flushSync());
+  return { el, got, shown, key, type };
+}
+
+it("opens with every option even when the field is filled", () => {
+  const { el, shown } = setup();
+  expect(el.getAttribute("aria-expanded")).toBe("false");
+  el.click();
+  flushSync();
+  expect(shown()).toEqual(["sonnet", "opus", "haiku"]);
+  expect(el.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("filters while typing and keeps free text", () => {
+  const { got, shown, type } = setup("");
+  type("OP");
+  expect(shown()).toEqual(["opus"]);
+  type("claude-x");
+  expect(shown()).toEqual([]);
+  expect(got.input.at(-1)).toBe("claude-x");
+});
+
+it("picks with the keyboard and wraps", () => {
+  const { el, got, shown, key } = setup("");
+  key("ArrowDown");
+  key("ArrowUp");
+  expect(el.getAttribute("aria-activedescendant")).toBe(document.querySelectorAll('[role="option"]')[2].id);
+  key("Enter");
+  expect(el.value).toBe("haiku");
+  expect(got.input).toEqual(["haiku"]);
+  expect(got.commit).toEqual(["haiku"]);
+  expect(shown()).toEqual([]);
+});
+
+it("picks with the pointer and closes on Escape without changing text", () => {
+  const { el, got, shown, key } = setup();
+  el.click();
+  flushSync();
+  document.querySelector<HTMLElement>('[role="option"]')!.click();
+  flushSync();
+  expect(el.value).toBe("sonnet");
+  el.click();
+  flushSync();
+  key("Escape");
+  expect(shown()).toEqual([]);
+  expect(el.value).toBe("sonnet");
+  expect(got.commit).toEqual(["sonnet"]);
+});
+
+it("is a plain input without options", () => {
+  const { el } = setup("", []);
+  expect(el.getAttribute("role")).toBeNull();
+});
+```
+
+In `tests/ui/setting-input.svelte.test.ts`, replace the `datalist` assertion with: click the input, `flushSync()`, then expect a `[role="option"]` whose text is `sonnet`.
+
+- [ ] **Step 2:** `npx vitest run tests/ui/combobox.svelte.test.ts` — FAIL (module not found).
+- [ ] **Step 3: Implement** `Combobox.svelte` (absolutely positioned `ul` under the input, existing tokens; `mousedown` on the list is prevented so the input keeps focus). Replace every `<datalist>` / `list=` use. `rg -n "datalist|list=" src` must return nothing.
+- [ ] **Step 4:** `npm run check && npx vitest run && npx vite build` — all pass.
+- [ ] **Step 5:** Commit `fix(ui): replace datalist inputs with a combobox`.

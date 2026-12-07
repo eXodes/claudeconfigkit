@@ -82,3 +82,30 @@ After a conflict, "Reload" re-reads the value and picks the editor again.
 ## Left to the builder
 
 Layout and styling within the existing design tokens, and component prop names.
+
+## Amendment: combobox replaces `datalist`
+
+This replaces "with suggestions" in the Controls table.
+
+### Why
+
+Fields with suggestions used `<datalist>`. Its popup filters by the text already in the box, so a filled field looks dead, and the browser draws its own marker, unlike the app's `<select>`. The fields stay free text: `model` takes any model ID and `theme` takes `custom:<slug>`.
+
+### Approaches
+
+1. Native select plus a "Custom…" option and a text box. Least code, two controls for one value.
+2. Select plus "Custom…" for project labels too.
+3. **Own combobox (picked).** One control that types and picks. More code, mainly keyboard and screen reader support.
+
+### Behavior
+
+- Used for `model`, `theme` (any setting with schema suggestions), agent models, the Ask Claude model and project labels. With no options (no labels yet) it is a plain text input.
+- A chevron matching the `<select>` one. Clicking the field or the chevron, or ArrowDown/ArrowUp, opens the list with **all** options. Typing filters it (case-insensitive substring). No match closes it.
+- ArrowDown/ArrowUp move the highlight and wrap. Enter picks the highlighted option. Escape closes without changing the text. Tab, or focus leaving, closes.
+- Typed text is the value, whether or not it is in the list.
+- WAI-ARIA combobox pattern: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `aria-activedescendant`; `role="listbox"` with `role="option"` and `aria-selected`. Existing labels, `aria-invalid` and `aria-describedby` keep working.
+- Project labels still save when the edit is committed (pick or blur), not on every keystroke.
+
+### Non-goals
+
+Grouping, multi-select, async options, flipping the list above the field.
