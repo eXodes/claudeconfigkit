@@ -1,0 +1,21 @@
+tests/design.test.ts
+  s_fc712d605845d9::t_cfdf5c585684a9 153-157
+src/pages/Ask.svelte
+  s_fc712d605845d9::t_cfdf5c585684a9 149-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7ecc905ca22aaeaf4e4e0dddf40292b37aa3c8d2",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
