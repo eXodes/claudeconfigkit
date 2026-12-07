@@ -1,5 +1,6 @@
 import type { Item } from "../scan/model";
 import type { McpState } from "../scan/mcp-state";
+import { pluginOn, type Plugin } from "../scan/plugins";
 import { baseName } from "../scan/projects";
 import type { Edge, Node } from "./graph";
 
@@ -9,7 +10,7 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const OFF = "Disabled in this project";
 
 // What a project actually gets: its own servers, plus Global's servers and plugins, each marked on or off here.
-export function lensGraph(items: Item[], project: string, name: (p: string) => string = baseName): G {
+export function lensGraph(items: Item[], project: string, name: (p: string) => string = baseName, plugins: Plugin[] = []): G {
   const live = items.filter((i) => !i.error);
   const nodes = new Map<string, Node>();
   const edges = new Map<string, Edge>();
@@ -21,33 +22,25 @@ export function lensGraph(items: Item[], project: string, name: (p: string) => s
   const states = new Map(live.filter((i) => i.kind === "mcp-state" && i.project === project).map((i) => [i.name, i.value as McpState]));
   const mine = (i: Item) => i.project === project;
 
-  const userOn = new Map<string, boolean>();
-  const shared = new Map<string, boolean>();
-  const local = new Map<string, boolean>();
-  const ids = new Set<string>();
+  const found = new Set<string>();
   for (const i of live) {
-    if (i.layer === "plugin" && i.fromPlugin) ids.add(i.fromPlugin);
-    if (i.kind !== "plugin") continue;
-    ids.add(i.name);
-    if (i.layer === "global") userOn.set(i.name, i.value === true);
-    else if (mine(i) && i.layer === "project-shared") shared.set(i.name, i.value === true);
-    else if (mine(i) && i.layer === "project-local") local.set(i.name, i.value === true);
+    if (i.kind === "plugin" && (!i.project || mine(i))) found.add(i.name);
+    else if (i.layer === "plugin" && i.fromPlugin) found.add(i.fromPlugin);
   }
   const off = new Set<string>();
-  for (const id of ids) {
-    // like the scanner: no user entry means on, only an explicit false disables
-    const user = userOn.get(id) !== false;
-    const here = local.get(id) ?? shared.get(id);
-    if (!user && !here) continue;
-    const on = here ?? user;
-    const byProject = !user;
-    const from = byProject ? proj : global;
+  for (const plugin of plugins) {
+    const { id } = plugin;
+    if (!found.has(id) || (plugin.projects && !plugin.projects.includes(project))) continue;
+    const on = pluginOn(plugin, live, project);
+    const byProject = plugin.projects !== undefined || !plugin.enabled;
+    // off here and not on at user level: nothing for this project to show
+    if (!on && byProject) continue;
     const p = node({
       id: `plugin:${id}`, label: id, group: "plugin", state: on ? "on" : "off",
       ...(on ? { detail: byProject ? "Enabled in this project" : "Inherited from Global" } : { reason: OFF }),
     });
     if (!on) off.add(id);
-    edge(from, p, on ? (byProject ? "provides" : "inherits") : "disabled");
+    edge(byProject ? proj : global, p, on ? (byProject ? "provides" : "inherits") : "disabled");
   }
 
   const owners = new Map<string, Set<string>>();

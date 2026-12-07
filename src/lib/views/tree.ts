@@ -1,8 +1,9 @@
 import type { Item, Kind } from "../scan/model";
+import { decidedBy, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
 export type Group = { label: string; items: Item[] };
-export type Section = { key: string; label: string; note?: string; group?: string; groups: Group[] };
+export type Section = { key: string; label: string; note?: string; group?: string; off?: boolean; sections?: Section[]; groups: Group[] };
 
 const KINDS: [Kind, string][] = [
   ["setting", "Settings"],
@@ -16,7 +17,7 @@ const KINDS: [Kind, string][] = [
   ["memory", "CLAUDE.md"],
   ["extension", "Extensions"],
 ];
-const LAYERS = [["desktop", "Desktop"], ["global", "Global"], ["managed", "Managed"], ["plugin", "Plugins"]] as const;
+const LAYERS = [["desktop", "Desktop"], ["global", "Global"], ["managed", "Managed"]] as const;
 
 export { baseName };
 const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
@@ -24,12 +25,37 @@ const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 const byKind = (list: Item[]): Group[] =>
   KINDS.map(([k, label]) => ({ label, items: list.filter((i) => i.kind === k) })).filter((g) => g.items.length);
 
-export function treeSections(items: Item[], projects: string[], missing: string[], meta: Record<string, ProjectMeta> = {}): Section[] {
+function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, ProjectMeta>): Section[] {
+  const rows = plugins.map((p) => {
+    const by = decidedBy(p, items, (x) => projectName(meta, x));
+    const builtin = p.source === "builtin";
+    const state = p.enabled ? "on" : "off";
+    const at = p.id.lastIndexOf("@");
+    const name = p.id.slice(0, at).replace(builtin ? /^cc-plugin-/ : "", "");
+    const source = p.id.slice(at + 1).replace(/-marketplace$/, "");
+    // built-ins are nearly all decided by `builtin`, so only their state orders them
+    const rank = builtin ? 0 : by === "managed" ? 0 : by === "global" ? 1 : by === "default" ? 3 : 2;
+    const note = builtin ? (by === "builtin" ? state : `${state} · ${by}`) : `${p.enabled ? "" : "off · "}${source} · ${by}`;
+    const section = { key: `plugin:${p.id}`, label: name, note, ...(!p.enabled && { off: true }), groups: byKind(items.filter((i) => i.fromPlugin === p.id)) };
+    return { builtin, rank, section };
+  });
+  rows.sort((a, b) => Number(!!a.section.off) - Number(!!b.section.off) || a.rank - b.rank || a.section.label.localeCompare(b.section.label));
+  const wrap = (key: string, label: string, builtin: boolean): Section[] => {
+    const sections = rows.filter((r) => r.builtin === builtin).map((r) => r.section);
+    return sections.length ? [{ key: `plugins:${key}`, label, group: "Plugins", sections, groups: [] }] : [];
+  };
+  return [...wrap("installed", "Installed", false), ...wrap("builtin", "Built-in", true)];
+}
+
+export function treeSections(items: Item[], projects: string[], missing: string[], meta: Record<string, ProjectMeta> = {}, plugins: Plugin[] = []): Section[] {
   const out: Section[] = [];
   for (const [layer, label] of LAYERS) {
     const list = items.filter((i) => i.layer === layer);
     if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list) });
   }
+  const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
+  if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: byKind(orphans) });
+  out.push(...pluginSections(items, plugins, meta));
   const lab = (p: string) => meta[p]?.label;
   const order = [...new Set([...projects, ...items.flatMap((i) => (i.project ? [i.project] : [])), ...missing])].filter((p) => !meta[p]?.hidden);
   // a label group sits where its first project is; unlabelled last. The sort is stable, so order holds inside a group.
@@ -39,7 +65,8 @@ export function treeSections(items: Item[], projects: string[], missing: string[
   const grouped = all.some(lab);
   all.forEach((p, x) => {
     const clash = names.indexOf(names[x]) !== names.lastIndexOf(names[x]);
-    const group = lab(p) ?? (grouped ? "Other" : undefined);
+    // without a heading of their own, projects would read as part of the plugin list above
+    const group = lab(p) ?? (grouped ? "Other" : plugins.length ? "Projects" : undefined);
     out.push({
       key: `project:${p}`,
       label: clash ? `${names[x]} (${parent(p)})` : names[x],

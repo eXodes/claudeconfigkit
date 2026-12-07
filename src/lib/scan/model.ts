@@ -3,17 +3,18 @@ import { expandHome } from "../platform/host";
 import { getAt, parseJson } from "../json/keypath";
 import { parseFrontmatter } from "./frontmatter";
 import { mcpStateItems } from "./mcp-state";
+import { pluginsFromFiles, type Plugin } from "./plugins";
 import { paths } from "../platform/paths";
 import { extensionFiles, MAX_BYTES, readText, type Layer, type Tracked } from "./tracked";
 
 export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "skill" | "agent" | "command" | "memory" | "extension";
 export type Item = {
   id: string; kind: Kind; name: string; layer: Layer; project?: string; file: string;
-  keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; error?: string; disabled?: boolean;
+  keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; pluginRoot?: string; error?: string; disabled?: boolean;
   detail?: string; sources?: { file: string; value: unknown }[];
 };
 
-type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string };
+type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string; pluginRoot?: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
@@ -24,7 +25,7 @@ function mk(c: Ctx, kind: Kind, name: string, value: unknown, keyPath?: string[]
     id: `${c.layer}:${c.project ?? ""}:${c.file}#${keyPath?.join(".") ?? ""}:${kind}:${name}`,
     kind, name, layer: c.layer, ...(c.project ? { project: c.project } : {}), file: c.file,
     ...(keyPath ? { keyPath } : {}), value, readonly: c.readonly,
-    ...(c.fromPlugin ? { fromPlugin: c.fromPlugin } : {}), ...(error ? { error } : {}),
+    ...(c.fromPlugin ? { fromPlugin: c.fromPlugin } : {}), ...(c.pluginRoot ? { pluginRoot: c.pluginRoot } : {}), ...(error ? { error } : {}),
   };
 }
 
@@ -87,36 +88,19 @@ function jsonItems(c: Ctx, text: string, t: Tracked): Item[] {
   return Object.entries(r.value).flatMap(([k, v]) => keyItems(c, k, v, []));
 }
 
-function textItem(c: Ctx, text: string, root?: string): Item {
+function textItem(c: Ctx, text: string, root?: string, as?: Kind): Item {
   const name = base(c.file);
-  if (name === "CLAUDE.md" || name === "CLAUDE.local.md")
+  if (!as && (name === "CLAUDE.md" || name === "CLAUDE.local.md"))
     return mk(c, "memory", root && c.file.startsWith(`${root}/`) ? c.file.slice(root.length + 1) : name, text);
-  const kind: Kind = name === "SKILL.md" ? "skill" : parentName(c.file) === "agents" ? "agent" : "command";
+  const kind: Kind = as ?? (name === "SKILL.md" ? "skill" : parentName(c.file) === "agents" ? "agent" : "command");
   const fm = parseFrontmatter(text);
-  const fallback = kind === "skill" ? parentName(c.file) : name.replace(/\.md$/, "");
+  const fallback = name === "SKILL.md" ? parentName(c.file) : name.replace(/\.md$/, "");
   const data = fm.ok ? fm.data : {};
   const n = typeof data.name === "string" && data.name ? data.name : fallback;
   return mk(c, kind, n, { frontmatter: data, body: fm.ok ? fm.body : text }, undefined, fm.ok ? undefined : `invalid-frontmatter: ${fm.error}`);
 }
 
 const isText = (p: string) => p.endsWith(".md");
-
-async function pluginItems(host: Host, text: string): Promise<Item[]> {
-  const r = parseJson(text);
-  if (!r.ok || !isObj(r.value)) return [];
-  const reg = isObj(r.value.plugins) ? r.value.plugins : r.value;
-  const out: Item[] = [];
-  const seen = new Set<string>();
-  for (const [id, rec] of Object.entries(reg))
-    for (const e of Array.isArray(rec) ? rec : [rec]) {
-      if (!isObj(e) || typeof e.installPath !== "string") continue;
-      const root = expandHome(host.home, e.installPath);
-      if (seen.has(`${id}|${root}`)) continue;
-      seen.add(`${id}|${root}`);
-      out.push(...(await pluginRootItems(host, id, root)));
-    }
-  return out;
-}
 
 // A plugin-relative path, or null when it is absolute or climbs out of the plugin root.
 function insideRoot(root: string, rel: string): string | null {
@@ -128,26 +112,31 @@ function insideRoot(root: string, rel: string): string | null {
       parts.pop();
     } else if (s && s !== ".") parts.push(s);
   }
-  return parts.length ? `${root}/${parts.join("/")}` : null;
+  return [root, ...parts].join("/");
+}
+
+const COMPONENTS = [["agents", "agent"], ["commands", "command"], ["skills", "skill"]] as const;
+
+// A symlink inside a plugin can point anywhere; only paths that resolve under the plugin root are read or listed.
+async function realWithin(host: Host, realRoot: string, p: string): Promise<string | null> {
+  try {
+    const real = await host.realpath(p);
+    return real === realRoot || real.startsWith(`${realRoot}/`) ? real : null;
+  } catch {
+    return null;
+  }
 }
 
 async function pluginRootItems(host: Host, id: string, root: string): Promise<Item[]> {
-  const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id });
+  const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id, pluginRoot: root });
   const out: Item[] = [];
   const realRoot = await host.realpath(root).catch(() => null);
   if (realRoot === null) return out;
-  // A symlink inside the plugin can point anywhere; only files that resolve under the plugin root are read.
+  const realInside = (p: string) => realWithin(host, realRoot, p);
   const readInside = async (f: string): Promise<string | null> => {
-    try {
-      return (await host.realpath(f)).startsWith(`${realRoot}/`) ? await readText(host, f) : null;
-    } catch {
-      return null;
-    }
+    const real = await realInside(f);
+    return real === null ? null : readText(host, real).catch(() => null);
   };
-  for (const f of await extensionFiles(host, root)) {
-    const t = await readInside(f);
-    if (t !== null) out.push(textItem(ctx(f), t));
-  }
   // The parsed object, or null when the file is missing or broken (a broken one adds a bad-json item).
   const obj = async (f: string): Promise<Record<string, unknown> | null> => {
     const t = await readInside(f);
@@ -157,44 +146,77 @@ async function pluginRootItems(host: Host, id: string, root: string): Promise<It
     out.push(badJson(ctx(f), j.ok ? "top-level value is not an object" : j.error));
     return null;
   };
-  for (const [rel, kind] of [["hooks/hooks.json", "hook"], [".mcp.json", "mcp"]] as const) {
-    const f = `${root}/${rel}`;
-    const v = await obj(f);
-    if (!v) continue;
-    const body = v[kind === "hook" ? "hooks" : "mcpServers"] ?? v;
-    if (isObj(body)) out.push(...(kind === "hook" ? hookItems(ctx(f), body, ["hooks"]) : mcpItems(ctx(f), body, ["mcpServers"])));
-  }
   const pj = `${root}/.claude-plugin/plugin.json`;
-  const inline = (await obj(pj))?.mcpServers;
-  if (isObj(inline)) out.push(...mcpItems(ctx(pj), inline, ["mcpServers"]));
-  // plugin.json often points back at the plugin's own .mcp.json, which was read above.
-  const named = typeof inline === "string" ? insideRoot(root, inline) : null;
-  const f = named === `${root}/.mcp.json` ? null : named;
-  const v = f ? await obj(f) : null;
-  const body = v?.mcpServers ?? v;
-  if (f && isObj(body)) out.push(...mcpItems(ctx(f), body, ["mcpServers"]));
+  const manifest = await obj(pj);
+
+  // keyed by real path, so a file reached twice counts once
+  const files = new Map<string, [string, Kind]>();
+  const add = async (f: string, kind: Kind) => {
+    const real = await realInside(f);
+    if (real && !files.has(real)) files.set(real, [f, kind]);
+  };
+  const defaults = await extensionFiles(host, root);
+  for (const [key, kind] of COMPONENTS) {
+    const declared = manifest?.[key];
+    // declared command and agent paths replace the default folder; declared skill paths add to it
+    const replaced = kind !== "skill" && (typeof declared === "string" || Array.isArray(declared));
+    if (!replaced) for (const f of defaults) if (f.startsWith(`${root}/${key}/`)) await add(f, kind);
+    for (const rel of strings([declared].flat())) {
+      const p = insideRoot(root, rel);
+      const real = p && (await realInside(p));
+      if (!p || !real) continue;
+      // stat and list the real path: the desktop stat does not follow a symlink
+      if (!(await host.stat(real))?.isDir) {
+        if (kind !== "skill" && p.endsWith(".md")) await add(p, kind);
+      } else if (kind === "command") {
+        for (const e of await host.list(real)) if (!e.isDir && e.name.endsWith(".md")) await add(`${p}/${e.name}`, kind);
+      } else if (kind === "skill" && (await host.stat(`${real}/SKILL.md`))) {
+        await add(`${p}/SKILL.md`, kind);
+      } else if (kind === "skill") {
+        for (const e of await host.list(real)) if (await host.stat(`${real}/${e.name}/SKILL.md`)) await add(`${p}/${e.name}/SKILL.md`, kind);
+      }
+    }
+  }
+  for (const [f, kind] of files.values()) {
+    const t = await readInside(f);
+    if (t !== null) out.push(textItem(ctx(f), t, undefined, kind));
+  }
+
+  // each has a default file, and plugin.json may add files and inline objects, alone or in a list
+  for (const [key, toItems, standard] of [["hooks", hookItems, "hooks/hooks.json"], ["mcpServers", mcpItems, ".mcp.json"]] as const) {
+    const fromFile = async (f: string) => {
+      const v = await obj(f);
+      const body = v?.[key] ?? v;
+      if (isObj(body)) out.push(...toItems(ctx(f), body, [key]));
+    };
+    await fromFile(`${root}/${standard}`);
+    const declared = manifest?.[key];
+    for (const [n, entry] of [declared].flat().entries()) {
+      // the list position keeps the ids of two inline objects apart
+      if (isObj(entry)) out.push(...toItems(ctx(pj), entry, Array.isArray(declared) ? [key, String(n)] : [key]));
+      const named = typeof entry === "string" ? insideRoot(root, entry) : null;
+      if (named && named !== `${root}/${standard}`) await fromFile(named);
+    }
+  }
   return out;
 }
 
-// Plugins synced from claude.ai live at <synced>/<id>/<uuid>/; marketplace checkouts sit among them and are skipped.
-async function syncedPluginItems(host: Host): Promise<Item[]> {
+// A synced plugin is named by its plugin.json, so one that does not parse is in no plugin list.
+async function brokenSyncedItems(host: Host): Promise<Item[]> {
   const top = paths(host.home).syncedPlugins;
   const out: Item[] = [];
   for (const a of await host.list(top)) {
     if (!a.isDir) continue;
     for (const b of await host.list(`${top}/${a.name}`)) {
+      if (!b.isDir) continue;
       const dir = `${top}/${a.name}/${b.name}`;
-      if (!b.isDir || (await host.stat(`${dir}/.claude-plugin/marketplace.json`))) continue;
       const f = `${dir}/.claude-plugin/plugin.json`;
-      const t = await readText(host, f);
-      if (t === null) continue;
-      const j = parseJson(t);
-      if (!j.ok || !isObj(j.value)) {
-        out.push(badJson({ layer: "plugin", file: f, readonly: true }, j.ok ? "top-level value is not an object" : j.error));
-        continue;
-      }
-      const name = str(j.value.name);
-      if (name) out.push(...(await pluginRootItems(host, `${name}@synced`, dir)));
+      const root = await host.realpath(dir).catch(() => null); // a dangling folder link throws
+      const real = root && (await realWithin(host, root, f));
+      const text = real ? await readText(host, real) : null;
+      if (text === null) continue;
+      const r = parseJson(text);
+      if (!r.ok || !isObj(r.value)) out.push(badJson({ layer: "plugin", file: f, readonly: true }, r.ok ? "top-level value is not an object" : r.error));
     }
   }
   return out;
@@ -245,12 +267,16 @@ async function fileItems(host: Host, t: Tracked): Promise<Item[]> {
   const b = base(t.path);
   const readonly = t.layer === "managed" || t.layer === "plugin" || (t.layer === "global" && (b === "remote-settings.json" || b === "settings.local.json"));
   const c: Ctx = { layer: t.layer, ...(t.project ? { project: t.project } : {}), file: t.path, readonly };
-  if (t.layer === "plugin") return pluginItems(host, text);
+  // the registry only feeds the plugin list; here it can just be broken
+  if (t.layer === "plugin") {
+    const r = parseJson(text);
+    return r.ok && isObj(r.value) ? [] : [badJson(c, r.ok ? "top-level value is not an object" : r.error)];
+  }
   if (t.layer === "desktop" && !t.keyPaths) return extensionItems({ ...c, readonly: true }, text);
   return isText(t.path) ? [textItem(c, text, t.project)] : jsonItems(c, text, t);
 }
 
-export async function buildModel(host: Host, tracked: Tracked[]): Promise<{ items: Item[]; missingProjects: string[] }> {
+export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugin[]): Promise<{ items: Item[]; missingProjects: string[]; plugins: Plugin[] }> {
   const items: Item[] = [];
   const failed = (c: Ctx, e: unknown) => mk(c, "setting", base(c.file), null, undefined, `read-failed: ${e instanceof Error ? e.message : String(e)}`);
   for (const t of tracked) {
@@ -260,14 +286,28 @@ export async function buildModel(host: Host, tracked: Tracked[]): Promise<{ item
       items.push(failed({ layer: t.layer, project: t.project, file: t.path, readonly: true }, e));
     }
   }
+  let list: Plugin[] = [];
   try {
-    items.push(...(await syncedPluginItems(host)));
+    list = plugins ?? (await pluginsFromFiles(host));
   } catch (e) {
     items.push(failed({ layer: "plugin", file: paths(host.home).syncedPlugins, readonly: true }, e));
   }
-  // lazy: user-level enabledPlugins only; a project that re-enables a plugin is not considered
-  const off = new Set(items.filter((i) => i.kind === "plugin" && i.layer === "global" && i.value === false).map((i) => i.name));
-  for (const i of items) if (i.fromPlugin && off.has(i.fromPlugin)) i.disabled = true;
+  for (const { id, installPath, enabled } of list) {
+    if (!installPath) continue;
+    const root = expandHome(host.home, installPath);
+    try {
+      const found = await pluginRootItems(host, id, root);
+      items.push(...(enabled ? found : found.map((i) => ({ ...i, disabled: true }))));
+    } catch (e) {
+      items.push(failed({ layer: "plugin", file: root, readonly: true, fromPlugin: id }, e));
+    }
+  }
+  // after the listed plugins: where both report one file, the entry that names the plugin is kept
+  try {
+    items.push(...(await brokenSyncedItems(host)));
+  } catch (e) {
+    items.push(failed({ layer: "plugin", file: paths(host.home).syncedPlugins, readonly: true }, e));
+  }
   const projects = [...new Set(tracked.flatMap((t) => [...(t.project ? [t.project] : []), ...(t.keyPaths ?? []).flatMap((kp) => (kp[0] === "projects" ? [kp[1]] : []))]))];
   const missingProjects: string[] = [];
   for (const p of new Set(tracked.flatMap((t) => (t.project ? [t.project] : []))))
@@ -281,6 +321,6 @@ export async function buildModel(host: Host, tracked: Tracked[]): Promise<{ item
   for (const p of projects) if (!missingProjects.includes(p) && (await host.stat(p))) live.push(p);
   // The views key lists by id, and one repeated id stops the whole page from rendering.
   const seen = new Set<string>();
-  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known)].filter((i) => !seen.has(i.id) && seen.add(i.id));
-  return { items: unique, missingProjects };
+  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list)].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  return { items: unique, missingProjects, plugins: list };
 }

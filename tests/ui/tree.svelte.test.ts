@@ -35,6 +35,35 @@ it("collapse and expand all drive every section and group", () => {
   expect(all().every((d) => d.open)).toBe(true);
 });
 
+it("says a plugin has no components, and does not repeat its id on its items", () => {
+  const skill: Item = { id: "s", kind: "skill", name: "tdd", layer: "plugin", file: "/i/a/SKILL.md", value: {}, readonly: true, fromPlugin: "a@m" };
+  const plugins = ["a@m", "b@m"].map((id) => ({ id, source: "marketplace" as const, enabled: true }));
+  cmp = mount(Tree, { target: document.body, props: { items: [skill], findings: [], projects: [], missing: [], plugins } });
+  flushSync();
+  expect(document.querySelector("a")!.textContent!.trim()).toBe("tdd");
+  expect(document.querySelector(".none")!.textContent).toBe("No components");
+});
+
+it("marks only plugin sections for plain-case, muted styling", () => {
+  const plugins = [{ id: "a@m", source: "marketplace" as const, enabled: true }];
+  cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: [], missing: ["/d/gone"], plugins } });
+  flushSync();
+  expect([...document.querySelectorAll("details")].map((d) => d.classList.contains("plugin"))).toEqual([false, true, false]);
+});
+
+it("shows one Plugins heading with collapsible Installed and Built-in sections", () => {
+  const plugins = [["a@m", true, "marketplace"], ["c@m", false, "marketplace"], ["cc-plugin-e@builtin", true, "builtin"]].map(([id, enabled, source]) => ({
+    id: id as string, enabled: enabled as boolean, source: source as "marketplace" | "builtin",
+  }));
+  cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: ["/a/app"], missing: [], plugins } });
+  flushSync();
+  expect([...document.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Plugins", "Projects"]);
+  const top = [...document.querySelectorAll(".tree > details")];
+  expect(top.map((d) => d.querySelector("summary")!.textContent)).toEqual(["Installed", "Built-in", "app"]);
+  expect(top.slice(0, 2).map((d) => d.querySelectorAll(":scope > details.plugin").length)).toEqual([2, 1]);
+  expect(top[0].querySelectorAll("details.off")).toHaveLength(1);
+});
+
 it("keeps a manually opened group when items refresh", () => {
   const { props, toggle, all } = setup();
   toggle.click();

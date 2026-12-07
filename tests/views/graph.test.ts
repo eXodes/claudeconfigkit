@@ -45,6 +45,38 @@ describe("graph", () => {
     const g = graph([item({ kind: "mcp", name: "fs" }), item({ kind: "mcp", name: "fs" })], {});
     expect(g.nodes.find((x) => x.id === "mcp:fs")?.warn).toBeUndefined();
   });
+  it("a disabled plugin node is off", () => {
+    const g = graph(items, {}, undefined, [{ id: "pl@m", source: "marketplace", enabled: false }]);
+    expect(g.nodes.find((x) => x.id === "plugin:pl@m")).toMatchObject({ state: "off", reason: "Disabled" });
+    expect(g.edges).toContainEqual({ from: "layer:global", to: "plugin:pl@m", kind: "disabled" });
+    expect(g.edges.some((e) => e.to === "plugin:pl@m" && e.kind === "provides")).toBe(false);
+  });
+  it("a project-only plugin hangs from its project, not Global", () => {
+    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: true, projects: ["/r"], enabledIn: ["/r"] }];
+    const g = graph(items, {}, undefined, list);
+    expect(g.edges.filter((e) => e.to === "plugin:pl@m")).toEqual([{ from: "project:/r", to: "plugin:pl@m", kind: "provides" }]);
+    expect(g.nodes.find((x) => x.id === "project:/r")?.label).toBe("r");
+    expect(graph(items, { project: "/p" }, undefined, list).nodes.map((x) => x.id)).not.toContain("plugin:pl@m");
+  });
+  it("a disabled plugin's servers are not live providers", () => {
+    const from = { layer: "plugin" as const, fromPlugin: "pl@m" };
+    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: false }];
+    const g = graph([item({ kind: "mcp", name: "fs" }), item({ kind: "mcp", name: "fs", ...from }), item({ kind: "mcp", name: "solo", ...from })], {}, undefined, list);
+    expect(g.edges).toContainEqual({ from: "plugin:pl@m", to: "mcp:fs", kind: "disabled" });
+    expect(g.nodes.find((x) => x.id === "mcp:fs")).toEqual({ id: "mcp:fs", label: "fs", group: "mcp" });
+    expect(g.nodes.find((x) => x.id === "mcp:solo")).toMatchObject({ state: "off", reason: "Plugin disabled" });
+  });
+  it("a multi-project plugin is provided only by the projects that have it on", () => {
+    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: true, projects: ["/r", "/s"], enabledIn: ["/r"] }];
+    const g = graph(items, {}, undefined, list);
+    expect(g.edges.filter((e) => e.to === "plugin:pl@m").map((e) => `${e.from}:${e.kind}`)).toEqual(["project:/r:provides", "project:/s:disabled"]);
+    expect(g.nodes.find((x) => x.id === "plugin:pl@m")?.state).toBeUndefined();
+    expect(graph(items, { project: "/s" }, undefined, list).nodes.find((x) => x.id === "plugin:pl@m")?.state).toBe("off");
+  });
+  it("a disabled plugin is not a conflict", () => {
+    const g = graph([item({ kind: "mcp", name: "solo", layer: "plugin", fromPlugin: "pl@m" })], {}, undefined, [{ id: "pl@m", source: "marketplace", enabled: false }]);
+    expect(highlight(g, { query: "", conflicts: true })!.size).toBe(0);
+  });
   it("related walks ancestors and descendants", () => {
     const g = graph(items, { project: "/p" });
     const pl = related(g, ["plugin:pl@m"]);
