@@ -32,6 +32,9 @@
     },
     "claudeMdExcludes": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "Glob patterns for CLAUDE.md files to exclude from loading."
     },
     "cleanupPeriodDays": {
@@ -76,14 +79,23 @@
       "properties": {
         "allow": {
           "type": "array",
+          "items": {
+            "type": "string"
+          },
           "description": "List of permission rules for allowed operations"
         },
         "deny": {
           "type": "array",
+          "items": {
+            "type": "string"
+          },
           "description": "List of permission rules for denied operations"
         },
         "ask": {
           "type": "array",
+          "items": {
+            "type": "string"
+          },
           "description": "List of permission rules that should always prompt for confirmation"
         },
         "defaultMode": {
@@ -120,6 +132,9 @@
         },
         "additionalDirectories": {
           "type": "array",
+          "items": {
+            "type": "string"
+          },
           "description": "Additional directories to include in the permission scope"
         }
       }
@@ -134,6 +149,9 @@
     },
     "availableModels": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "Restrict which models users can select."
     },
     "modelOverrides": {
@@ -172,10 +190,16 @@
     },
     "enabledMcpjsonServers": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "List of approved MCP servers from .mcp.json."
     },
     "disabledMcpjsonServers": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "List of rejected MCP servers from .mcp.json."
     },
     "allowedMcpServers": {
@@ -188,6 +212,9 @@
     },
     "httpHookAllowedEnvVars": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "Allowlist of environment variable names HTTP hooks may interpolate into headers."
     },
     "hooks": {
@@ -200,11 +227,17 @@
     },
     "allowedChannelPlugins": {
       "type": "array",
+      "items": {
+        "type": "object"
+      },
       "description": "(Managed settings only) Allowlist of channel plugins that may run, each identified by its marketplace and plugin name.",
       "managed": true
     },
     "allowedHttpHookUrls": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "Allowlist of URL patterns that HTTP hooks may target."
     },
     "allowManagedHooksOnly": {
@@ -240,10 +273,16 @@
     },
     "skippedMarketplaces": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "List of marketplace names the user has chosen not to install when prompted."
     },
     "skippedPlugins": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "List of plugin IDs (plugin@marketplace format) the user has chosen not to install when prompted."
     },
     "forceLoginMethod": {
@@ -260,6 +299,9 @@
         "string",
         "array"
       ],
+      "items": {
+        "type": "string"
+      },
       "description": "Organization UUID to use for OAuth login, or an array of UUIDs to allow several organizations."
     },
     "otelHeadersHelper": {
@@ -320,6 +362,9 @@
     },
     "companyAnnouncements": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "Company announcements to display at startup (one will be randomly selected if multiple are provided)"
     },
     "teammateMode": {
@@ -430,6 +475,15 @@
         "boolean",
         "array"
       ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "skills",
+          "agents",
+          "hooks",
+          "mcp"
+        ]
+      },
       "description": "(Managed settings) Block non-plugin customization sources for the listed surfaces.",
       "managed": true
     },
@@ -497,6 +551,9 @@
     },
     "fallbackModel": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "Fallback model chain tried in order when the primary model is overloaded, unavailable, or returns a non-retryable server error."
     },
     "fileCheckpointingEnabled": {
@@ -510,6 +567,9 @@
     },
     "managedMcpServers": {
       "type": "array",
+      "items": {
+        "type": "object"
+      },
       "description": "(Managed settings, third-party Desktop deployments only) MCP server configurations pushed to all users.",
       "managed": true
     },
@@ -535,6 +595,9 @@
     },
     "pluginSuggestionMarketplaces": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "(Managed settings only) Allowlist of marketplace names whose plugins may surface as contextual \"suggested for this directory\" tips in the /plugin Discover tab.",
       "managed": true
     },
@@ -562,11 +625,17 @@
     },
     "sshConfigs": {
       "type": "array",
+      "items": {
+        "type": "object"
+      },
       "description": "(Managed settings) Pre-configured SSH connections distributed to Desktop users.",
       "managed": true
     },
     "sshHostAllowlist": {
       "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "(Managed settings only) Allowlist restricting Desktop SSH sessions to approved hosts.",
       "managed": true
     },
@@ -651,6 +720,9 @@
     },
     "footerLinksRegexes": {
       "type": "array",
+      "items": {
+        "type": "object"
+      },
       "description": "Render extra clickable badges in the footer when a regex matches turn output (tool results and assistant responses)."
     },
     "inputNeededNotifEnabled": {

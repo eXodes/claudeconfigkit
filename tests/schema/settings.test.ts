@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ENV_NAMES, formFields, rangeError, isSettingsFile, metaAt, PINNED, SETTINGS, settingWarnings } from "../../src/lib/schema/settings";
+import { ENV_NAMES, formFields, rangeError, isSettingsFile, metaAt, PINNED, SETTINGS, settingWarnings, fieldAt, formParts, formValue, parseField, showField } from "../../src/lib/schema/settings";
 import { KNOWN_KEYS } from "../../src/lib/checks/known-keys";
 
 const schema = JSON.parse(readFileSync("schema/claude-code-settings.schema.json", "utf8"));
@@ -78,5 +78,52 @@ describe("formFields", () => {
     expect(fields.find((f) => f.key[0] === "maxEffortLevel")).toMatchObject({ type: "select", options: ["low", "medium", "high", "xhigh", "max"] });
     expect(fields.find((f) => f.key[0] === "teammateDefaultModel")?.type).toBe("text");
     expect(fields.find((f) => f.key.join(".") === "permissions.blockWritesOutsideWorkingDirectories")?.type).toBe("bool");
+  });
+});
+
+describe("typed fields", () => {
+  const f = (...k: string[]) => fieldAt(k)!;
+
+  it("records array item types and types lists and hidden keys", () => {
+    expect(SETTINGS.claudeMdExcludes.items?.type).toBe("string");
+    expect(metaAt(["permissions", "allow"])?.items?.type).toBe("string");
+    expect(f("model").type).toBe("text");
+    expect(f("claudeMdExcludes").type).toBe("list");
+    expect(f("fastMode").type).toBe("bool");
+    expect(f("includeCoAuthoredBy").type).toBe("bool");
+    expect(fieldAt(["env"])).toBeNull();
+    expect(fieldAt(["sshConfigs"])).toBeNull();
+    expect(formFields().some((x) => x.type === "list" || x.key[0] === "includeCoAuthoredBy")).toBe(false);
+  });
+
+  it("parses control text into values", () => {
+    expect(parseField(f("model"), " opus ")).toEqual({ value: "opus" });
+    expect(parseField(f("model"), "  ")).toEqual({ value: undefined });
+    expect(parseField(f("fastMode"), "off")).toEqual({ value: false });
+    expect(parseField(f("claudeMdExcludes"), "a\n\n b \n")).toEqual({ value: ["a", "b"] });
+    expect(parseField(f("cleanupPeriodDays"), "1.5")).toBe("Use a whole number");
+    expect(parseField(f("cleanupPeriodDays"), "0")).toBe("cleanupPeriodDays must be at least 1");
+    expect(showField(["a", "b"])).toBe("a\nb");
+    expect(showField(true)).toBe("on");
+  });
+
+  it("offers a form only for values that fit", () => {
+    expect(formParts(["model"], "opus")).toHaveLength(1);
+    expect(formParts(["model"], "a\nb")).toBeNull();
+    expect(formParts(["fastMode"], "yes")).toBeNull();
+    expect(formParts(["claudeMdExcludes"], [1])).toBeNull();
+    expect(formParts(["env"], {})).toBeNull();
+    expect(formParts(["permissions"], { allow: [] })!.map((p) => p.name)).toContain("defaultMode");
+    expect(formParts(["permissions"], { allow: "Bash" })).toBeNull();
+    expect(formParts(["permissions"], "x")).toBeNull();
+  });
+
+  it("changes only edited parts", () => {
+    const base = { allow: [], custom: 1, defaultMode: "plan" };
+    const parts = formParts(["permissions"], base)!;
+    expect(formValue(parts, base, {})).toEqual({ value: base });
+    expect(formValue(parts, base, { deny: "Read(.env)", defaultMode: "" })).toEqual({ value: { allow: [], custom: 1, deny: ["Read(.env)"] } });
+    expect(formValue(formParts(["model"], "opus")!, "opus", { "": "" })).toEqual({ value: undefined });
+    expect(typeof formValue(formParts(["cleanupPeriodDays"], 5)!, 5, { "": "abc" })).toBe("string");
   });
 });
