@@ -5,47 +5,93 @@ import type { Item } from "../../src/lib/scan/model";
 let n = 0;
 const item = (o: Partial<Item> & Pick<Item, "kind" | "name">): Item => ({ id: `i${n++}`, layer: "global", file: "/f", value: null, readonly: false, ...o });
 const row = (rows: ReturnType<typeof effective>, key: string) => rows.find((r) => r.key === key)!;
+const local = { layer: "project-local", project: "/p" } as const;
+const shared = { layer: "project-shared", project: "/p" } as const;
+const setting = (name: string, global: unknown, other: unknown, at: typeof local | typeof shared = local) =>
+  row(effective([item({ kind: "setting", name, value: global }), item({ kind: "setting", name, value: other, ...at })], "/p"), `setting:${name}`);
 
 describe("effective", () => {
-  it("project-local wins over global and flags conflict + duplicate", () => {
+  it("the closest layer overrides a single value", () => {
     const g = item({ kind: "setting", name: "model", value: "a" });
-    const l = item({ kind: "setting", name: "model", value: "b", layer: "project-local", project: "/p" });
+    const l = item({ kind: "setting", name: "model", value: "b", ...local });
     const r = row(effective([g, l], "/p"), "setting:model");
-    expect(r.winner).toBe("project-local");
     expect(r.cells).toEqual({ global: { itemId: g.id, value: "a" }, "project-local": { itemId: l.id, value: "b" } });
-    expect(r.flags).toEqual(["duplicate", "conflict"]);
+    expect(r).toMatchObject({ mode: "override", winner: "project-local", result: "b", contributes: ["project-local"], flags: ["overridden"] });
   });
-  it("same mcp in desktop and global is duplicate, not conflict when equal; Code beats desktop", () => {
-    const v = { command: "x", args: [1] };
-    const r = row(effective([
-      item({ kind: "mcp", name: "fs", layer: "desktop", value: v }),
-      item({ kind: "mcp", name: "fs", value: { args: [1], command: "x" } }),
-    ], "/p"), "mcp:fs");
-    expect(r.flags).toEqual(["duplicate"]);
-    expect(r.winner).toBe("global");
+  it("the same value in two layers is not flagged", () => {
+    expect(setting("model", "a", "a").flags).toEqual([]);
   });
-  it("desktop-only key: desktop wins, no flags", () => {
-    const r = row(effective([item({ kind: "mcp", name: "d", layer: "desktop" })], "/p"), "mcp:d");
-    expect(r.winner).toBe("desktop");
+  it("objects merge key by key and their lists are joined without duplicates", () => {
+    const r = setting("permissions", { allow: ["A", "B"], defaultMode: "plan" }, { allow: ["B", "C"], defaultMode: "auto" }, shared);
+    expect(r).toMatchObject({ mode: "merge", contributes: ["project-shared", "global"], flags: ["merged"] });
+    expect(r.winner).toBeUndefined();
+    expect(r.result).toEqual({ allow: ["A", "B", "C"], defaultMode: "auto" });
+  });
+  it("the closer layer wins a key both objects set, and other keys survive", () => {
+    expect(setting("env", { X: "1", Y: "1" }, { Y: "2" }).result).toEqual({ X: "1", Y: "2" });
+  });
+  it("a list set in one layer is shown as is", () => {
+    const r = row(effective([item({ kind: "setting", name: "l", value: ["A"] })], "/p"), "setting:l");
+    expect(r.result).toEqual(["A"]);
     expect(r.flags).toEqual([]);
   });
-  it("ignores other projects, plugin and non-matrix kinds; shared beats global", () => {
+  it("fallbackModel replaces the whole chain", () => {
+    expect(setting("fallbackModel", ["a"], ["b"])).toMatchObject({ mode: "override", result: ["b"], flags: ["overridden"] });
+  });
+  it("values of different shapes do not merge", () => {
+    expect(setting("statusLine", "x", { type: "command" })).toMatchObject({ mode: "override", result: { type: "command" } });
+  });
+  it("hooks from every layer apply", () => {
+    const r = row(effective([item({ kind: "hook", name: "Stop", value: 1 }), item({ kind: "hook", name: "Stop", value: 2, ...shared })], "/p"), "hook:Stop");
+    expect(r).toMatchObject({ mode: "all", contributes: ["project-shared", "global"], flags: ["merged"] });
+    expect(r.winner).toBeUndefined();
+    expect(r.result).toBeUndefined();
+  });
+  it("a memory file in one layer is shown as is", () => {
+    const r = row(effective([item({ kind: "memory", name: "CLAUDE.md", value: "hi" })], "/p"), "memory:CLAUDE.md");
+    expect(r).toMatchObject({ mode: "all", result: "hi", flags: [] });
+  });
+  it("Desktop is a separate app and never joins a Claude Code row", () => {
+    const r = row(effective([item({ kind: "mcp", name: "fs", layer: "desktop", value: 1 }), item({ kind: "mcp", name: "fs", value: 2 })], "/p"), "mcp:fs");
+    expect(r).toMatchObject({ winner: "global", result: 2, contributes: ["global"], flags: [] });
+  });
+  it("a Desktop-only key applies the Desktop value", () => {
+    const r = row(effective([item({ kind: "mcp", name: "d", layer: "desktop", value: 1 })], "/p"), "mcp:d");
+    expect(r).toMatchObject({ winner: "desktop", result: 1, contributes: ["desktop"], flags: [] });
+  });
+  it("a managed key has no computed value", () => {
+    const r = row(effective([item({ kind: "setting", name: "m", value: 1 }), item({ kind: "setting", name: "m", value: 2, layer: "managed" })], "/p"), "setting:m");
+    expect(r.winner).toBeUndefined();
+    expect(r.result).toBeUndefined();
+    expect(r.contributes).toEqual([]);
+    expect(r.flags).toEqual([]);
+  });
+  it("hooks, memory and merged settings still apply next to a managed policy", () => {
     const rows = effective([
+      item({ kind: "hook", name: "Stop", value: 1 }),
+      item({ kind: "hook", name: "Stop", value: 2, layer: "managed" }),
+      item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }),
+      item({ kind: "setting", name: "permissions", value: { deny: ["B"] }, layer: "managed" }),
+    ], "/p");
+    expect(row(rows, "hook:Stop")).toMatchObject({ managed: true, contributes: ["global"], result: 1 });
+    expect(row(rows, "setting:permissions")).toMatchObject({ managed: true, contributes: ["global"], result: { allow: ["A"] } });
+  });
+  it("cached server-managed settings count as managed policy", () => {
+    const r = row(effective([
+      item({ kind: "setting", name: "model", value: "server", file: "/h/.claude/remote-settings.json" }),
+      item({ kind: "setting", name: "model", value: "mine", ...local }),
+    ], "/p"), "setting:model");
+    expect(r).toMatchObject({ managed: true, contributes: [], flags: [] });
+    expect(r.result).toBeUndefined();
+    expect(r.cells.global).toBeUndefined();
+  });
+  it("ignores broken files, other projects, plugin items and non-matrix kinds", () => {
+    const rows = effective([
+      item({ kind: "setting", name: "settings.json", error: "invalid-json: x" }),
       item({ kind: "setting", name: "a", layer: "project-local", project: "/other" }),
       item({ kind: "skill", name: "s" }),
       item({ kind: "mcp", name: "p", layer: "plugin", fromPlugin: "x@y" }),
-      item({ kind: "hook", name: "Stop", value: 1 }),
-      item({ kind: "hook", name: "Stop", value: 2, layer: "project-shared", project: "/p" }),
     ], "/p");
-    expect(rows.map((r) => r.key)).toEqual(["hook:Stop"]);
-    expect(rows[0].winner).toBe("project-shared");
-  });
-  it("managed forces undefined winner", () => {
-    const r = row(effective([
-      item({ kind: "setting", name: "m", value: 1 }),
-      item({ kind: "setting", name: "m", value: 2, layer: "managed" }),
-    ], "/p"), "setting:m");
-    expect(r.winner).toBeUndefined();
-    expect(r.flags).toEqual([]);
+    expect(rows).toEqual([]);
   });
 });

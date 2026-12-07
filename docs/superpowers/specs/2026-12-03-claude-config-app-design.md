@@ -1,5 +1,7 @@
 # ClaudeKit: design
 
+> Superseded in part by `2026-12-08-effective-merge-semantics-design.md`: the Effective page shows the value Claude Code applies, and no longer flags duplicates or conflicts. The text below is the original design.
+
 App name: **ClaudeKit** (keep it in one constant).
 Date: 2026-12-03. Owner: Exo. Status: draft for approval.
 
