@@ -1,0 +1,27 @@
+src/lib/state.svelte.ts
+  s_4b2dc9a70375ca::t_8b4c8d0df15282 281
+tests/scan/model.test.ts
+  s_4b2dc9a70375ca::t_0c7894dd2a10f9 3,194,326,334,339,367-447
+  s_4b2dc9a70375ca::t_1de01f23035ac8 186-187
+  s_4b2dc9a70375ca::t_8dcea29401c8f2 448-449
+src/lib/scan/mcp-state.ts
+  s_4b2dc9a70375ca::t_deb21857942dcd 2,19,32-34
+src/lib/scan/model.ts
+  s_4b2dc9a70375ca::t_deb21857942dcd 6,91,93,95,97,115,118-119,125-126,128-129,134-137,148,150-171,175-192,241-245,250,260,262,266-275,289-290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3acc06c1646ec62d706de7a7e588eff1ab58a6c6",
+  "prompts": {},
+  "sessions": {
+    "s_4b2dc9a70375ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b13b951e-6d4e-4c8a-b2d5-2de2caa0a54c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
