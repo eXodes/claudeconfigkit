@@ -128,7 +128,7 @@
     padding: var(--s1) var(--s3);
   }
   .entry:hover {
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-sm);
   }
   .summary {
     width: 100%;

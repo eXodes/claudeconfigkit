@@ -52,7 +52,7 @@
     margin: var(--s4) 0;
     border-radius: var(--r-md);
     background: var(--panel);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-sm);
     max-height: 50vh;
     overflow: auto;
   }

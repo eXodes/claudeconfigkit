@@ -157,7 +157,7 @@
     padding: var(--s2);
     border-radius: var(--r-md);
     background: var(--panel);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-sm);
   }
   textarea {
     flex: 1;

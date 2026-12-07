@@ -57,7 +57,7 @@
   ];
 </script>
 
-<main>
+<main class="landing">
   <h1 class="hero"><img src={logo} width="48" height="48" alt="" />{APP_NAME}</h1>
   <p class="lead">
     One desktop app to see, edit and version everything that shapes Claude on your machine: Desktop,
@@ -202,7 +202,7 @@
     background: #fff;
     overflow: hidden;
     font-size: var(--t-sm);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-sm);
   }
   .bar {
     display: flex;

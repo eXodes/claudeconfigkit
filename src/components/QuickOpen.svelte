@@ -105,7 +105,7 @@
     border-radius: var(--r-md);
     background: var(--panel);
     color: var(--text);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-lg);
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.25);
