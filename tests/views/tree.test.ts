@@ -43,7 +43,7 @@ it("has no groups when nothing is labelled, and a custom name resolves a clash",
   expect(s.map((x) => x.label)).toEqual(["Alpha", "app"]);
 });
 
-const rows = (s: ReturnType<typeof treeSections>) => s.filter((x) => x.key.startsWith("plugin:"));
+const rows = (s: ReturnType<typeof treeSections>) => s.flatMap((x) => x.sections ?? [x]).filter((x) => x.key.startsWith("plugin:"));
 const plugin = (id: string, enabled = true, more: Partial<Plugin> = {}): Plugin => ({ id, source: "marketplace", enabled, ...more });
 const owned = (id: string, kind: Item["kind"] = "skill"): Item => ({
   id: `${id}:${kind}`, kind, name: kind, layer: "plugin", file: `/i/${id}/x`, value: 1, readonly: true, fromPlugin: id,
@@ -52,7 +52,7 @@ const setting = (layer: Item["layer"], id: string): Item => ({
   id: `${layer}:${id}`, kind: "plugin", name: id, layer, file: "/s.json", value: true, readonly: false,
 });
 
-it("heads all plugins as Plugins, split into On, Off and Built-in, between the layers and the projects", () => {
+it("puts plugins under Plugins as Installed and Built-in, on above off, between the layers and the projects", () => {
   const items = [setting("managed", "z@m"), owned("z@m")];
   const builtin = { source: "builtin" } as const;
   const s = treeSections(items, ["/a/app"], [], {}, [
@@ -61,8 +61,11 @@ it("heads all plugins as Plugins, split into On, Off and Built-in, between the l
     plugin("z@m"),
     plugin("cc-plugin-z@builtin", true, builtin),
   ]);
-  expect(s.map((x) => x.key)).toEqual(["layer:managed", "plugin:z@m", "plugin:a@m", "plugin:cc-plugin-z@builtin", "plugin:cc-plugin-b@builtin", "project:/a/app"]);
-  expect(s.slice(1, 5).map((x) => [x.label, x.group, x.sub])).toEqual([["z", "Plugins", "On"], ["a", "Plugins", "Off"], ["z", "Plugins", "Built-in"], ["b", "Plugins", "Built-in"]]);
+  expect(s.map((x) => x.key)).toEqual(["layer:managed", "plugins:installed", "plugins:builtin", "project:/a/app"]);
+  expect(s.slice(1, 3).map((x) => [x.label, x.group, x.sections!.map((r) => [r.label, !!r.off])])).toEqual([
+    ["Installed", "Plugins", [["z", false], ["a", true]]],
+    ["Built-in", "Plugins", [["z", false], ["b", true]]],
+  ]);
 });
 
 it("orders rows by who decided, then by name", () => {
@@ -86,7 +89,7 @@ it("notes each plugin's source and who decided it", () => {
   const notes = Object.fromEntries(rows(treeSections(items, [], [], {}, plugins)).map((x) => [x.label, x.note]));
   expect(notes).toEqual({
     caveman: "caveman · global",
-    b: "synced · managed",
+    b: "off · synced · managed",
     c: "synced · default",
     ck: "cavekit · edda only",
     on: "on",
@@ -97,7 +100,7 @@ it("notes each plugin's source and who decided it", () => {
 it("puts only a plugin's own components under it", () => {
   const items = [owned("a@m"), owned("a@m", "hook"), owned("b@m", "agent")];
   const s = treeSections(items, [], [], {}, [plugin("a@m"), plugin("b@m"), plugin("c@m")]);
-  expect(s.map((x) => x.groups.map((g) => [g.label, g.items.map((i) => i.id)]))).toEqual([
+  expect(rows(s).map((x) => x.groups.map((g) => [g.label, g.items.map((i) => i.id)]))).toEqual([
     [["Hooks", ["a@m:hook"]], ["Skills", ["a@m:skill"]]],
     [["Agents", ["b@m:agent"]]],
     [],
@@ -114,6 +117,6 @@ it("heads unlabelled projects as Projects when plugins precede them", () => {
 it("keeps plugin files without an owner visible", () => {
   const bad: Item = { id: "bad", kind: "setting", name: "plugin.json", layer: "plugin", file: "/p/plugin.json", value: null, readonly: true, error: "invalid-json: x" };
   const s = treeSections([bad, owned("a@m")], [], [], {}, [plugin("a@m")]);
-  expect(s.map((x) => x.key)).toEqual(["layer:plugin", "plugin:a@m"]);
+  expect(s.map((x) => x.key)).toEqual(["layer:plugin", "plugins:installed"]);
   expect(s[0]).toEqual({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: [{ label: "Settings", items: [bad] }] });
 });

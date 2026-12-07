@@ -198,12 +198,12 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 - Modify: `src/lib/views/tree.ts`, `src/components/Tree.svelte`
 - Test: `tests/views/tree.test.ts`, `tests/ui/tree.svelte.test.ts`
 
-**Interfaces:** `treeSections` signature and section keys (`plugin:<id>`) are unchanged; order, `group`, `label` and `note` change, and `Section` gains `sub`.
+**Interfaces:** `treeSections` signature and section keys (`plugin:<id>`) are unchanged; order, `group`, `label` and `note` change, and `Section` gains `off` and `sections`.
 
 - [ ] **Step 1: Write failing tests.**
-  - order: on rows `managed`, `global`, `<project> only`, `default`, each A-Z by name; then off rows the same way; then built-ins on before off. One `Plugins` group with sub-headings `On`, `Off`, `Built-in` (`Section.sub`, rendered as `h4` in `Tree.svelte`); ownerless plugin files come first.
+  - order: on rows `managed`, `global`, `<project> only`, `default`, each A-Z by name; then off rows the same way (dimmed, `Section.off`); built-ins on before off. One `Plugins` group holding collapsible `Installed` and `Built-in` sections (`Section.sections`), on above off inside each; ownerless plugin files come first.
   - labels: `caveman@caveman` shows `caveman`; `cc-plugin-easel@builtin` shows `easel`.
-  - notes: `caveman · global`, `cavekit · edda only` (from `ck@cavekit-marketplace`), `synced · default`; built-in `on`, `off`, and `off · global` when a setting names it.
+  - notes: `caveman · global`, `cavekit · edda only` (from `ck@cavekit-marketplace`), `synced · default`; built-in `on`, `off`, and `off · global` when a setting names it. Off rows under `Installed` are prefixed `off ·`.
 - [ ] **Step 2:** `npx vitest run tests/views/tree.test.ts`. Expect FAIL.
 - [ ] **Step 3: Implement** in `treeSections`; update the assertions that expect `Plugins` and full ids.
 - [ ] **Step 4:** Gates.
@@ -211,4 +211,4 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 
 ## After the tasks
 
-Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` sits under `On` and reads `cavekit · edda only`.
+Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` sits under `Installed` and reads `cavekit · edda only`.

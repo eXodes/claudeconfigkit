@@ -3,7 +3,7 @@ import { decidedBy, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
 export type Group = { label: string; items: Item[] };
-export type Section = { key: string; label: string; note?: string; group?: string; sub?: string; groups: Group[] };
+export type Section = { key: string; label: string; note?: string; group?: string; off?: boolean; sections?: Section[]; groups: Group[] };
 
 const KINDS: [Kind, string][] = [
   ["setting", "Settings"],
@@ -25,8 +25,6 @@ const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 const byKind = (list: Item[]): Group[] =>
   KINDS.map(([k, label]) => ({ label, items: list.filter((i) => i.kind === k) })).filter((g) => g.items.length);
 
-const PLUGIN_STATES = ["On", "Off", "Built-in"];
-
 function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, ProjectMeta>): Section[] {
   const rows = plugins.map((p) => {
     const by = decidedBy(p, items, (x) => projectName(meta, x));
@@ -35,14 +33,18 @@ function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, P
     const at = p.id.lastIndexOf("@");
     const name = p.id.slice(0, at).replace(builtin ? /^cc-plugin-/ : "", "");
     const source = p.id.slice(at + 1).replace(/-marketplace$/, "");
-    const group = builtin ? 2 : p.enabled ? 0 : 1;
-    // built-ins have no deciding order worth showing, so on comes first there
-    const rank = builtin ? Number(!p.enabled) : by === "managed" ? 0 : by === "global" ? 1 : by === "default" ? 3 : 2;
-    const note = builtin ? (by === "builtin" ? state : `${state} · ${by}`) : `${source} · ${by}`;
-    const section = { key: `plugin:${p.id}`, label: name, group: "Plugins", sub: PLUGIN_STATES[group], note, groups: byKind(items.filter((i) => i.fromPlugin === p.id)) };
-    return { group, rank, section };
+    // built-ins are nearly all decided by `builtin`, so only their state orders them
+    const rank = builtin ? 0 : by === "managed" ? 0 : by === "global" ? 1 : by === "default" ? 3 : 2;
+    const note = builtin ? (by === "builtin" ? state : `${state} · ${by}`) : `${p.enabled ? "" : "off · "}${source} · ${by}`;
+    const section = { key: `plugin:${p.id}`, label: name, note, ...(!p.enabled && { off: true }), groups: byKind(items.filter((i) => i.fromPlugin === p.id)) };
+    return { builtin, rank, section };
   });
-  return rows.sort((a, b) => a.group - b.group || a.rank - b.rank || a.section.label.localeCompare(b.section.label)).map((r) => r.section);
+  rows.sort((a, b) => Number(!!a.section.off) - Number(!!b.section.off) || a.rank - b.rank || a.section.label.localeCompare(b.section.label));
+  const wrap = (key: string, label: string, builtin: boolean): Section[] => {
+    const sections = rows.filter((r) => r.builtin === builtin).map((r) => r.section);
+    return sections.length ? [{ key: `plugins:${key}`, label, group: "Plugins", sections, groups: [] }] : [];
+  };
+  return [...wrap("installed", "Installed", false), ...wrap("builtin", "Built-in", true)];
 }
 
 export function treeSections(items: Item[], projects: string[], missing: string[], meta: Record<string, ProjectMeta> = {}, plugins: Plugin[] = []): Section[] {
@@ -53,7 +55,6 @@ export function treeSections(items: Item[], projects: string[], missing: string[
   }
   const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
   if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: byKind(orphans) });
-  // after the ownerless files, which would otherwise read as part of the last sub-heading
   out.push(...pluginSections(items, plugins, meta));
   const lab = (p: string) => meta[p]?.label;
   const order = [...new Set([...projects, ...items.flatMap((i) => (i.project ? [i.project] : [])), ...missing])].filter((p) => !meta[p]?.hidden);

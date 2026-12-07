@@ -3,7 +3,7 @@
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
-  import { baseName as name, treeSections, type Group } from "../lib/views/tree";
+  import { baseName as name, treeSections, type Group, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
   import Icon from "./Icon.svelte";
@@ -43,20 +43,12 @@
       .join(" · ");
 </script>
 
-<div class="tree">
-  <div class="head">
-    <button type="button" class="search" onclick={openQuickOpen}>
-      <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
-    </button>
-    <button type="button" class="toggle" onclick={() => (expanded = !expanded)}>
-      <Icon name={expanded ? "collapse" : "expand"} size={12} />{expanded ? "Collapse all" : "Expand all"}
-    </button>
-  </div>
-  {#each sections as s, x (s.key)}
-    {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
-    {#if s.sub && s.sub !== sections[x - 1]?.sub}<h4 class="sub">{s.sub}</h4>{/if}
-    <details {@attach follow} class:plugin={s.key.startsWith("plugin:")}>
-      <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
+{#snippet section(s: Section)}
+  <details {@attach follow} class:plugin={s.key.startsWith("plugin:")} class:off={s.off}>
+    <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
+    {#if s.sections}
+      {#each s.sections as c (c.key)}{@render section(c)}{/each}
+    {:else}
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
       {#each s.groups as g (g.label)}
         {@const dup = dupes(g)}
@@ -75,7 +67,22 @@
           </ul>
         </details>
       {/each}
-    </details>
+    {/if}
+  </details>
+{/snippet}
+
+<div class="tree">
+  <div class="head">
+    <button type="button" class="search" onclick={openQuickOpen}>
+      <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
+    </button>
+    <button type="button" class="toggle" onclick={() => (expanded = !expanded)}>
+      <Icon name={expanded ? "collapse" : "expand"} size={12} />{expanded ? "Collapse all" : "Expand all"}
+    </button>
+  </div>
+  {#each sections as s, x (s.key)}
+    {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
+    {@render section(s)}
   {:else}
     <p class="empty">No config found.</p>
   {/each}
@@ -163,12 +170,11 @@
     font-weight: 600;
     color: var(--text-2);
   }
-  .sub {
-    margin: var(--s2) 0 0;
-    padding: 0 var(--s1);
-    font-size: var(--t-xs);
-    font-weight: 400;
-    color: var(--text-2);
+  details .plugin {
+    margin-left: var(--s3);
+  }
+  .plugin.off > summary {
+    opacity: 0.6;
   }
   .n {
     margin-left: auto;

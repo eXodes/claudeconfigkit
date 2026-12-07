@@ -60,22 +60,21 @@ The user chose A, and chose "one node per plugin" over keeping the lists grouped
 
 ```text
 Plugins
-  On
-▸ caveman          caveman · global
-▸ ck               cavekit · edda only
-▸ superpowers      synced · default
-  Off
-▸ stripe           synced · global
-  Built-in
-▸ easel            on
-▸ you-should-know  off
+▾ INSTALLED
+  ▸ caveman          caveman · global
+  ▸ ck               cavekit · edda only
+  ▸ superpowers      synced · default
+  ▸ stripe           off · synced · global
+▾ BUILT-IN
+  ▸ easel            on
+  ▸ you-should-know  off
 ```
 
-- One `Plugins` heading, like `Projects`, with plain sub-headings `On`, `Off` and `Built-in`. One collapsible section per plugin, where the old Plugins section was.
-- Under `On` and `Off`, rows are ordered by who decided (`managed`, `global`, project only, `default`), then by name.
-- `Built-in` lists on before off, then by name.
+- One `Plugins` heading, like `Projects`, holding two collapsible sections: `Installed` (marketplace and synced) and `Built-in`. One collapsible row per plugin inside them.
+- In both sections, plugins that are on come first and those that are off last; off rows are dimmed and say `off`.
+- Within `Installed`, each of those halves is ordered by who decided (`managed`, `global`, project only, `default`), then by name. `Built-in` is ordered by name.
 - A row's title is the plugin name: no `@source`, and no `cc-plugin-` on built-ins.
-- Grey text is `<source> · <who decided>`, where source is `synced` or the marketplace name without a trailing `-marketplace`. Built-ins show `on` or `off`, plus the decider when a setting names them.
+- Grey text is `<source> · <who decided>` (prefixed `off ·` when off), where source is `synced` or the marketplace name without a trailing `-marketplace`. Built-ins show `on` or `off`, plus the decider when a setting names them.
 
 - A plugin with no readable components says "No components".
 - Items inside drop the repeated plugin id from their detail text.
@@ -83,7 +82,7 @@ Plugins
 - Projects without a label of their own are headed `Projects`, so they do not read as plugins.
 - The grey text is muted rather than warning-coloured, and plugin names are not upper-cased.
 
-Approaches for the ordering: three groups by state (chosen: what runs is on top), groups by source (shows where to manage, hides what is active), or one reordered list (smallest, no headings).
+Approaches for the ordering: grouping by state (chosen: what runs is on top), groups by source (shows where to manage, hides what is active), or one reordered list (smallest, no headings).
 
 ### Who decided
 
@@ -128,7 +127,7 @@ Internal names and signatures, timeout value, how the plugin list travels from t
 
 ## Success
 
-Home lists every plugin the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` sits under `On` and reads `cavekit · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
+Home lists every plugin the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` sits under `Installed` and reads `cavekit · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
 
 ## Known gaps
 

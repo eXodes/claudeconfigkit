@@ -48,14 +48,20 @@ it("marks only plugin sections for plain-case, muted styling", () => {
   const plugins = [{ id: "a@m", source: "marketplace" as const, enabled: true }];
   cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: [], missing: ["/d/gone"], plugins } });
   flushSync();
-  expect([...document.querySelectorAll("details")].map((d) => d.classList.contains("plugin"))).toEqual([true, false]);
+  expect([...document.querySelectorAll("details")].map((d) => d.classList.contains("plugin"))).toEqual([false, true, false]);
 });
 
-it("shows one Plugins heading with a sub-heading per state", () => {
-  const plugins = [["a@m", true], ["b@m", true], ["c@m", false]].map(([id, enabled]) => ({ id: id as string, source: "marketplace" as const, enabled: enabled as boolean }));
+it("shows one Plugins heading with collapsible Installed and Built-in sections", () => {
+  const plugins = [["a@m", true, "marketplace"], ["c@m", false, "marketplace"], ["cc-plugin-e@builtin", true, "builtin"]].map(([id, enabled, source]) => ({
+    id: id as string, enabled: enabled as boolean, source: source as "marketplace" | "builtin",
+  }));
   cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: ["/a/app"], missing: [], plugins } });
   flushSync();
-  expect([...document.querySelectorAll("h3, h4")].map((h) => `${h.tagName} ${h.textContent}`)).toEqual(["H3 Plugins", "H4 On", "H4 Off", "H3 Projects"]);
+  expect([...document.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Plugins", "Projects"]);
+  const top = [...document.querySelectorAll(".tree > details")];
+  expect(top.map((d) => d.querySelector("summary")!.textContent)).toEqual(["Installed", "Built-in", "app"]);
+  expect(top.slice(0, 2).map((d) => d.querySelectorAll(":scope > details.plugin").length)).toEqual([2, 1]);
+  expect(top[0].querySelectorAll("details.off")).toHaveLength(1);
 });
 
 it("keeps a manually opened group when items refresh", () => {
