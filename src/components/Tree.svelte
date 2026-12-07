@@ -54,7 +54,7 @@
   </div>
   {#each sections as s, x (s.key)}
     {#if s.group && s.group !== sections[x - 1]?.group}<h3 class="grp">{s.group}</h3>{/if}
-    <details {@attach follow}>
+    <details {@attach follow} class:plugin={s.key.startsWith("plugin:")}>
       <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
       {#each s.groups as g (g.label)}
@@ -173,6 +173,13 @@
     text-transform: none;
     letter-spacing: normal;
     color: var(--warn);
+  }
+  .plugin > summary {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .plugin .note {
+    color: var(--text-2);
   }
   ul {
     list-style: none;

@@ -87,6 +87,13 @@ it("puts only a plugin's own components under it", () => {
   ]);
 });
 
+it("heads unlabelled projects as Projects when plugins precede them", () => {
+  const groups = (meta: Record<string, { label: string }>) =>
+    treeSections([], ["/a/x", "/b/y"], [], meta, [plugin("a@m")]).slice(1).map((x) => x.group);
+  expect(groups({})).toEqual(["Projects", "Projects"]);
+  expect(groups({ "/a/x": { label: "work" } })).toEqual(["work", "Other"]);
+});
+
 it("keeps plugin files without an owner visible", () => {
   const bad: Item = { id: "bad", kind: "setting", name: "plugin.json", layer: "plugin", file: "/p/plugin.json", value: null, readonly: true, error: "invalid-json: x" };
   const s = treeSections([bad, owned("a@m")], [], [], {}, [plugin("a@m")]);

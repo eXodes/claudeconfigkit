@@ -51,7 +51,8 @@ export function treeSections(items: Item[], projects: string[], missing: string[
   const grouped = all.some(lab);
   all.forEach((p, x) => {
     const clash = names.indexOf(names[x]) !== names.lastIndexOf(names[x]);
-    const group = lab(p) ?? (grouped ? "Other" : undefined);
+    // without a heading of their own, projects would read as part of the plugin list above
+    const group = lab(p) ?? (grouped ? "Other" : plugins.length ? "Projects" : undefined);
     out.push({
       key: `project:${p}`,
       label: clash ? `${names[x]} (${parent(p)})` : names[x],

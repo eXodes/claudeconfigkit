@@ -44,6 +44,13 @@ it("says a plugin has no components, and does not repeat its id on its items", (
   expect(document.querySelector(".none")!.textContent).toBe("No components");
 });
 
+it("marks only plugin sections for plain-case, muted styling", () => {
+  const plugins = [{ id: "a@m", source: "marketplace" as const, enabled: true }];
+  cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: [], missing: ["/d/gone"], plugins } });
+  flushSync();
+  expect([...document.querySelectorAll("details")].map((d) => d.classList.contains("plugin"))).toEqual([true, false]);
+});
+
 it("keeps a manually opened group when items refresh", () => {
   const { props, toggle, all } = setup();
   toggle.click();
