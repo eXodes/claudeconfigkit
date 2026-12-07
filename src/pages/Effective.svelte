@@ -16,7 +16,6 @@
   const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
   const project = $derived(choice !== null && shown.includes(choice) ? choice : shown[0]);
   const rows = $derived(project ? effective(app.items, project) : []);
-  const managed = $derived(new Set(app.items.filter((i) => i.layer === "managed").map((i) => `${i.kind}:${i.name}`)));
 </script>
 
 <div class="page">
@@ -61,14 +60,15 @@
             {/each}
             <td>
               <div class="applied">
-                {#if managed.has(r.key)}
-                  <span class="badge warn" title="A managed policy sets this key">managed policy</span>
-                {:else if r.result !== undefined}
+                {#if r.result !== undefined}
                   <span class="value" title={fullText(r.result)}>{truncate(valueText(r.result), 48)}</span>
-                {:else}
+                {:else if r.contributes.length}
                   <span class="value">all {r.contributes.length} apply</span>
                 {/if}
                 {#each r.flags as f}<span class="badge">{f}</span>{/each}
+                {#if r.managed}
+                  <span class="badge warn" title="A managed policy sets this key">{r.contributes.length ? "+ managed policy" : "managed policy"}</span>
+                {/if}
               </div>
             </td>
           </tr>

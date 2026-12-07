@@ -66,6 +66,25 @@ describe("effective", () => {
     expect(r.contributes).toEqual([]);
     expect(r.flags).toEqual([]);
   });
+  it("hooks, memory and merged settings still apply next to a managed policy", () => {
+    const rows = effective([
+      item({ kind: "hook", name: "Stop", value: 1 }),
+      item({ kind: "hook", name: "Stop", value: 2, layer: "managed" }),
+      item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }),
+      item({ kind: "setting", name: "permissions", value: { deny: ["B"] }, layer: "managed" }),
+    ], "/p");
+    expect(row(rows, "hook:Stop")).toMatchObject({ managed: true, contributes: ["global"], result: 1 });
+    expect(row(rows, "setting:permissions")).toMatchObject({ managed: true, contributes: ["global"], result: { allow: ["A"] } });
+  });
+  it("cached server-managed settings count as managed policy", () => {
+    const r = row(effective([
+      item({ kind: "setting", name: "model", value: "server", file: "/h/.claude/remote-settings.json" }),
+      item({ kind: "setting", name: "model", value: "mine", ...local }),
+    ], "/p"), "setting:model");
+    expect(r).toMatchObject({ managed: true, contributes: [], flags: [] });
+    expect(r.result).toBeUndefined();
+    expect(r.cells.global).toBeUndefined();
+  });
   it("ignores broken files, other projects, plugin items and non-matrix kinds", () => {
     const rows = effective([
       item({ kind: "setting", name: "settings.json", error: "invalid-json: x" }),

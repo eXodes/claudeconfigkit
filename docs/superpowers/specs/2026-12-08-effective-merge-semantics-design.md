@@ -26,7 +26,10 @@ Claude Code layers, closest first: project local, project shared, global. Source
 | Setting that is a list in every layer | lists joined, duplicates removed | `merged` if 2+ layers |
 | Setting that is an object in every layer | merged key by key, recursively | `merged` if 2+ layers |
 | Hook, memory file | every layer applies ("all N apply") | `merged` if 2+ layers |
-| Managed key | "managed policy" | `managed` (warning tint, as today) |
+| Managed key, single value | none | `managed policy` (warning tint) |
+| Managed key that merges, or a hook or memory file | the user layers, as above | `+ managed policy` |
+
+The cached server-managed settings (`~/.claude/remote-settings.json`) count as managed.
 
 - Desktop is a separate app. Its value never joins a Claude Code row. A key set only in Desktop applies the Desktop value.
 - Files that failed to read or parse are left out.

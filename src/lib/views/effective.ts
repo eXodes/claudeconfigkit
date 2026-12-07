@@ -6,6 +6,7 @@ export type Row = {
   kind: Kind;
   cells: Partial<Record<Column, { itemId: string; value: unknown }>>;
   mode: "override" | "merge" | "all";
+  managed: boolean;
   contributes: Column[];
   winner?: Column;
   result?: unknown;
@@ -67,17 +68,20 @@ export function effective(items: Item[], project: string): Row[] {
   for (const it of items) {
     if (it.error || !KINDS.has(it.kind)) continue;
     const key = `${it.kind}:${it.name}`;
-    if (it.layer === "managed") { managed.add(key); continue; }
+    // remote-settings.json is the cached copy of server-managed settings
+    if (it.layer === "managed" || (it.layer === "global" && it.file.endsWith("/remote-settings.json"))) { managed.add(key); continue; }
     if (it.layer === "plugin") continue;
     if ((it.layer === "project-shared" || it.layer === "project-local") && it.project !== project) continue;
     let r = rows.get(key);
-    if (!r) rows.set(key, (r = { key, kind: it.kind, cells: {}, mode: "override", contributes: [], flags: [] }));
+    if (!r) rows.set(key, (r = { key, kind: it.kind, cells: {}, mode: "override", managed: false, contributes: [], flags: [] }));
     // several items can share a key within one layer (e.g. hooks with the same event); first one is shown
     r.cells[it.layer] ??= { itemId: it.id, value: it.value };
   }
   for (const r of rows.values()) {
     r.mode = modeOf(r);
-    if (!managed.has(r.key)) resolve(r);
+    r.managed = managed.has(r.key);
+    // a managed policy replaces a single value; lists, hooks and memory still add up alongside it
+    if (!r.managed || r.mode !== "override") resolve(r);
   }
   return [...rows.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
