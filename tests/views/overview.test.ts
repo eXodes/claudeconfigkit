@@ -35,6 +35,15 @@ describe("overview", () => {
     expect(r.groups[0].severity).toBe("info");
   });
 
+  it("gives rows unique keys that survive other findings appearing", () => {
+    const items = [item("1", "b", "/b"), item("2", "a", "/a")];
+    const keys = (fs: Finding[]) => overview(fs, items).groups[0].rows.map((r) => r.key);
+    const twice = [f("c", "warning", "1"), f("c", "warning", "1")];
+    const before = keys(twice);
+    expect(new Set(before).size).toBe(2);
+    expect(keys([f("c", "error", "2"), ...twice]).slice(1)).toEqual(before);
+  });
+
   it("empty", () => {
     expect(overview([], [])).toEqual({ errors: 0, warnings: 0, infos: 0, groups: [] });
   });

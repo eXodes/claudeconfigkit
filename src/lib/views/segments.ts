@@ -15,6 +15,9 @@ export function segments(text: string, events: ToolEvent[]): Segment[] {
   return out;
 }
 
+// Proposals render after this chip, so they do not move as the rest of the answer streams in.
+export const proposalAnchor = (segs: Segment[]) => segs.findIndex((s) => s.t === "tool" && s.e.name === "propose_change" && s.e.ok);
+
 const MAX_LABEL = 60;
 
 // Built from the tool input only, never its output, so it is safe to show without redaction.

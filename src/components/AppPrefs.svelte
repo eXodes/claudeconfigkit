@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { CHECKS } from "../lib/checks";
   import { expandHome } from "../lib/platform/host";
@@ -8,7 +10,7 @@
   let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();
 
   const snap = () => {
-    const { claude, disabledChecks, driftMs, retention, redactPatterns } = $state.snapshot(app.prefs);
+    const { claude, disabledChecks, driftMs, retention, redactPatterns, wrapDiff } = $state.snapshot(app.prefs);
     return {
       tier: claude.modelTier,
       model: claude.model ?? "",
@@ -18,6 +20,7 @@
       age: retention.maxAgeDays ? String(retention.maxAgeDays) : "",
       entries: retention.maxEntries ? String(retention.maxEntries) : "",
       patterns: redactPatterns.join("\n"),
+      wrap: wrapDiff,
     };
   };
   let saved = $state(snap());
@@ -56,6 +59,7 @@
         driftMs: Math.round(Number(d.drift) * 1000),
         retention: { ...(maxAgeDays ? { maxAgeDays } : {}), ...(maxEntries ? { maxEntries } : {}) },
         redactPatterns: [...new Set(d.patterns.split("\n").map((x) => x.trim()).filter(Boolean))],
+        wrapDiff: d.wrap,
       });
       saved = snap();
       d = snap();
@@ -235,6 +239,14 @@
     </fieldset>
 
     <fieldset>
+      <legend>Diffs</legend>
+      <label class="check">
+        <input type="checkbox" bind:checked={d.wrap} />
+        <span>Wrap long lines in diffs</span>
+      </label>
+    </fieldset>
+
+    <fieldset>
       <legend>Redaction</legend>
       <div class="field">
         <label for="app-patterns">Extra redaction patterns</label>
@@ -243,7 +255,7 @@
       </div>
     </fieldset>
 
-    {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
+    {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status" in:slide={{ duration: dur("base") }}>{status.text}</p>{/if}
     <div class="form-foot">
       <button class="primary" onclick={save} disabled={busy || !changed || Object.keys(problem).length > 0}>Save</button>
       <button onclick={() => (d = snap())} disabled={busy || !changed}>Revert</button>
@@ -271,7 +283,7 @@
     padding: 0;
     border-radius: var(--r-md);
     background: var(--panel);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-sm);
   }
   li {
     display: flex;

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { href, route } from "../lib/router.svelte";
   import type { Entry } from "../lib/history/store";
@@ -52,7 +55,9 @@
   <header class="page-head"><h1>Timeline</h1></header>
   {#if file}
     <p class="filter">
-      Changes to <code title={file}>{shortPath(file, home)}</code> · <a href={href("timeline")}>Show all</a>
+      Changes to <code title={file}>{shortPath(file, home)}</code>
+      <!-- the empty state carries its own link -->
+      {#if !loaded || error || shown.length}· <a href={href("timeline")}>Show all</a>{/if}
     </p>
   {/if}
 
@@ -65,13 +70,17 @@
   {#if error}<p class="callout err">{error}</p>{/if}
   {#if !loaded}
     <p class="muted">Loading history…</p>
-  {:else if !shown.length}
-    <p class="muted">{file ? "No recorded changes to this file." : "No history yet."}</p>
+  {:else if !shown.length && !error}
+    <div class="empty-state">
+      <Icon name={file ? "history" : "clock"} size={32} />
+      <h2>{file ? "No recorded changes to this file" : "No history yet"}</h2>
+      <a href={href(file ? "timeline" : "home")}>{file ? "Show all" : "Browse config"}</a>
+    </div>
   {/if}
 
   {#each shown.slice(0, limit) as e (e.id)}
     {@const files = visibleFiles(e, file)}
-    <article class="entry">
+    <article class="entry" animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
       <button class="summary" aria-expanded={!!open[e.id]} onclick={() => (open[e.id] = !open[e.id])}>
         <span class="chev"><Icon name="chevron" /></span>
         <span class="badge {e.source === 'drift' ? 'warn' : ''}">{sourceLabel(e)}</span>
@@ -128,7 +137,7 @@
     padding: var(--s1) var(--s3);
   }
   .entry:hover {
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-sm);
   }
   .summary {
     width: 100%;
@@ -138,7 +147,12 @@
     text-align: left;
     border-color: transparent;
     background: none;
-    padding: var(--s1) 0;
+    padding: var(--s1);
+    box-shadow: none;
+  }
+  .summary:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   .summary:hover:not(:disabled) {
     background: var(--hover);
@@ -146,7 +160,7 @@
   .chev {
     display: flex;
     color: var(--text-3);
-    transition: transform 0.1s;
+    transition: transform var(--dur-fast) var(--ease-out);
   }
   [aria-expanded="true"] .chev {
     transform: rotate(90deg);

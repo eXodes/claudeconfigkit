@@ -71,19 +71,20 @@
 </div>
 
 <style>
+  /* Keeps a focused link from scrolling in under the sticky table header. */
+  .page {
+    scroll-padding-top: var(--s7);
+  }
   label select {
     margin-left: var(--s2);
   }
   table {
     width: 100%;
-    border-collapse: collapse;
     table-layout: fixed;
   }
   th,
   td {
-    text-align: left;
     padding: var(--s2);
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -91,16 +92,19 @@
   }
   thead th {
     position: sticky;
-    top: 0;
+    /* sticky offsets start inside the page's top padding */
+    top: calc(-1 * var(--s1));
     background: var(--bg);
-    color: var(--text-2);
-    font-weight: 500;
   }
   tbody th {
     font-weight: 500;
     width: 16%;
   }
+  /* The link truncates itself, so the cell never crops its focus ring. */
   td a {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--text);
     text-decoration: none;
     font: var(--t-sm) var(--mono);

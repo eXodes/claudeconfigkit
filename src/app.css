@@ -64,12 +64,24 @@
 
   --r-sm: 6px;
   --r-md: 8px;
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.08);
+  --r-lg: 12px;
+  --r-full: 999px;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
+  --shadow-md: 0 1px 3px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.1), 0 20px 40px rgb(0 0 0 / 0.18);
+  --inset: inset 0 1px 2px rgb(0 0 0 / 0.05);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --ring-inset: inset 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 260ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emph: cubic-bezier(0.3, 0, 0.1, 1);
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(:has(.landing)) {
     --bg: var(--grey-900);
     --panel: var(--grey-800);
     --side: var(--grey-800);
@@ -93,6 +105,14 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
 /* Ramps, not aliases: Landing is light-only and renders straight on body. */
 body {
   margin: 0;
@@ -101,9 +121,21 @@ body {
   background: var(--grey-50);
 }
 
+/* One ring for everything. The solid edge carries the contrast and survives forced colours;
+   !important because flat buttons clear box-shadow. */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: var(--ring) !important;
+}
+/* An edge flush on an accent fill would vanish into it. */
+:is(button.primary, input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline-offset: 1px;
+}
+/* Focus scrolls a control flush to its scroller's edge; the margin keeps its ring in view.
+   pre is a scroller, which Chrome makes focusable. */
+:where(a[href], button, input, select, textarea, summary, pre, [tabindex]) {
+  scroll-margin: var(--s2);
 }
 
 :where(button) {
@@ -116,10 +148,20 @@ body {
   text-decoration: none;
   cursor: default;
   -webkit-app-region: no-drag;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 /* Base and hover sit at zero specificity: hover wins by order, and any class or component rule beats both. */
 :where(button:hover:not(:disabled)) {
   background: var(--hover);
+}
+:where(button:active:not(:disabled)) {
+  transform: translateY(1px);
+  box-shadow: var(--inset);
 }
 button:disabled {
   opacity: 0.5;
@@ -146,14 +188,259 @@ select {
   border-radius: var(--r-sm);
   background: var(--panel);
   color: var(--text);
+  box-shadow: var(--inset);
+}
+/* The edge sits on the field's own border. */
+:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible {
+  outline-offset: -1px;
+  border-color: var(--accent);
 }
 :where(input:not([type="checkbox"], [type="radio"]), textarea, select):disabled {
   opacity: 0.5;
 }
 input[aria-invalid="true"],
 textarea[aria-invalid="true"],
-select[aria-invalid="true"] {
+select[aria-invalid="true"],
+:is(input, textarea, select)[aria-invalid="true"]:focus-visible {
   border-color: var(--err);
+}
+:is(input, textarea, select)[aria-invalid="true"]:focus-visible {
+  --ring: 0 0 0 3px color-mix(in srgb, var(--err) 35%, transparent);
+  outline-color: var(--err);
+}
+
+select {
+  appearance: none;
+  padding-right: var(--s6);
+  /* The stroke is the --grey-500 value: a data URI cannot use the variable. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23969084' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--s2) center;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+  border: 1px solid var(--text-3);
+  border-radius: 4px;
+  background: var(--panel);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--on-primary);
+  clip-path: polygon(0 55%, 15% 40%, 38% 62%, 85% 12%, 100% 27%, 38% 92%);
+  transform: scale(0);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+input[type="radio"]::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  clip-path: none;
+}
+/* Only checkboxes: a radio group with nothing picked also matches :indeterminate. */
+input[type="checkbox"]:indeterminate::before {
+  height: 2px;
+  clip-path: none;
+}
+input[type="checkbox"]:checked,
+input[type="checkbox"]:indeterminate,
+input[type="radio"]:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+input[type="checkbox"]:checked::before,
+input[type="checkbox"]:indeterminate::before,
+input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+}
+/* Forced colours repaint backgrounds, which would erase the drawn mark. */
+@media (forced-colors: active) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: auto;
+  }
+  input[type="checkbox"]::before,
+  input[type="radio"]::before {
+    content: none;
+  }
+}
+
+summary {
+  list-style: none;
+  cursor: default;
+  padding: var(--s1);
+  border-radius: var(--r-sm);
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-inline: 1px var(--s2);
+  vertical-align: middle;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+  transition: rotate var(--dur-fast) var(--ease-out);
+}
+details[open] > summary::before {
+  rotate: 135deg;
+}
+:root {
+  interpolate-size: allow-keywords;
+}
+/* The clip margin leaves room for focus rings on controls at the edge of the content. */
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition:
+    block-size var(--dur-base) var(--ease-out),
+    content-visibility var(--dur-base) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+
+dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  scale: 0.97;
+  transition:
+    opacity var(--dur-slow) var(--ease-emph),
+    scale var(--dur-slow) var(--ease-emph),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.25);
+  opacity: 0;
+  transition:
+    opacity var(--dur-slow) var(--ease-emph),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
+}
+dialog[open],
+dialog[open]::backdrop {
+  opacity: 1;
+}
+dialog[open] {
+  scale: 1;
+}
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+  dialog[open] {
+    scale: 0.97;
+  }
+}
+
+/* Only the page area transitions on navigation; the rest of the window stays live. */
+:root {
+  view-transition-name: none;
+}
+::view-transition-group(view) {
+  animation-duration: var(--dur-fast);
+}
+::view-transition-old(view) {
+  animation: view-out var(--dur-fast) var(--ease-out) both;
+}
+::view-transition-new(view) {
+  animation: view-in var(--dur-fast) var(--ease-out) both;
+}
+@keyframes view-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes view-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+table {
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: var(--s1) var(--s3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  color: var(--text-2);
+  font-weight: 600;
+}
+tbody tr:hover {
+  background: var(--hover);
+}
+
+/* scrollbar-width does not inherit, scrollbar-color does. */
+* {
+  scrollbar-width: thin;
+}
+:root {
+  scrollbar-color: var(--text-3) transparent;
+}
+::selection {
+  background: var(--sel);
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+kbd {
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  padding: 0 var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+a {
+  color: var(--link);
+}
+
+/* Drawn inside: these can sit flush against the edge of whatever clips them. */
+summary:focus-visible,
+[role="tab"]:focus-visible,
+.page:focus-visible {
+  --ring: var(--ring-inset);
+  outline-offset: -1px;
 }
 
 b,
@@ -178,7 +465,7 @@ pre {
   height: 100%;
   overflow: auto;
   box-sizing: border-box;
-  padding: 0 var(--s5) var(--s6);
+  padding: var(--s1) var(--s5) var(--s6);
 }
 .page-head {
   display: flex;
@@ -251,6 +538,7 @@ pre {
   color: var(--link);
   text-decoration: none;
   cursor: pointer;
+  box-shadow: none;
 }
 .link-btn:hover:not(:disabled) {
   text-decoration: underline;
@@ -299,13 +587,14 @@ pre {
   display: inline-flex;
   align-items: center;
   gap: var(--s1);
-  padding: var(--s2) 0;
+  padding: var(--s2) var(--s1);
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   margin-bottom: -1px;
   background: none;
   color: var(--text-2);
+  box-shadow: none;
 }
 .tabs [role="tab"]:hover:not([aria-selected="true"]) {
   color: var(--text);
@@ -313,6 +602,62 @@ pre {
 .tabs [role="tab"][aria-selected="true"] {
   color: var(--text);
   border-bottom-color: var(--accent);
+}
+
+progress {
+  appearance: none;
+  width: 16rem;
+  height: 6px;
+  border: 0;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background: var(--line);
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  border-radius: var(--r-full);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent) var(--accent) no-repeat;
+  background-size: 40% 100%;
+  transition: inline-size var(--dur-slow) var(--ease-out);
+  /* a long step still looks alive; a zero duration under reduced motion stops it */
+  animation: shimmer calc(var(--dur-slow) * 6) linear infinite;
+}
+/* A stopped shimmer would sit on the fill as a smudge. */
+@media (prefers-reduced-motion: reduce) {
+  progress::-webkit-progress-value {
+    background-image: none;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -70% 0;
+  }
+  to {
+    background-position: 170% 0;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s7);
+  text-align: center;
+}
+.empty-state > svg {
+  color: var(--text-3);
+}
+.empty-state h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 600;
+}
+.empty-state p {
+  margin: 0;
+  max-width: 28rem;
 }
 
 .dot {

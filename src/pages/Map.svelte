@@ -193,17 +193,20 @@
   }
   .box {
     overflow-x: auto;
+    /* room for the focus glow of the outermost nodes */
+    padding: var(--s1);
     border-radius: var(--r-md);
     background: var(--panel);
   }
   svg {
     display: block;
+    overflow: visible;
   }
   .edge {
     fill: none;
     stroke: var(--text-2);
     stroke-width: 1.5;
-    transition: opacity 0.15s;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .edge.overrides {
     stroke: var(--accent);
@@ -224,12 +227,15 @@
   .node {
     cursor: pointer;
     outline: none;
-    transition: opacity 0.15s;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .node rect {
     fill: var(--side);
     stroke: var(--text-3);
     stroke-width: 1.5;
+    transition:
+      fill var(--dur-fast) var(--ease-out),
+      stroke var(--dur-fast) var(--ease-out);
   }
   .node.layer rect {
     stroke: var(--accent-500);
@@ -245,18 +251,14 @@
   .node.pinned rect {
     fill: var(--sel);
   }
+  /* SVG takes no box-shadow; the drop shadow is the same glow. */
   .node:focus-visible rect {
     stroke: var(--accent);
-    stroke-width: 3;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 3px var(--accent));
   }
   .dim {
     opacity: 0.15;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .edge,
-    .node {
-      transition: none;
-    }
   }
   .sr {
     position: absolute;

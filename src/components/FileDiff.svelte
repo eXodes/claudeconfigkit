@@ -61,6 +61,7 @@
     border-color: transparent;
     background: none;
     padding-left: 0;
+    box-shadow: none;
   }
   .toggle:hover:not(:disabled) {
     background: var(--hover);
@@ -68,7 +69,7 @@
   .chev {
     display: flex;
     color: var(--text-3);
-    transition: transform 0.1s;
+    transition: transform var(--dur-fast) var(--ease-out);
   }
   [aria-expanded="true"] .chev {
     transform: rotate(90deg);

@@ -92,8 +92,6 @@
     color: var(--text-2);
   }
   hr {
-    border: 0;
-    border-top: 1px solid var(--line);
     width: 100%;
   }
   .lang {
@@ -103,20 +101,6 @@
   }
   .table {
     overflow-x: auto;
-  }
-  table {
-    border-collapse: collapse;
-  }
-  th,
-  td {
-    padding: var(--s1) var(--s3);
-    border: 1px solid var(--line);
-    text-align: left;
-    vertical-align: top;
-  }
-  th {
-    background: var(--panel);
-    font-weight: 600;
   }
   code {
     padding: 0 var(--s1);

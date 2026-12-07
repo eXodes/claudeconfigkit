@@ -42,6 +42,8 @@ export function validateText(path: string, text: string): string | null {
 
 export { canEdit } from "./editable";
 
+export const BOOT_STEPS = ["Checking access", "Opening history", "Finding config files", "Recording changes", "Reading and checking config"] as const;
+
 export class App {
   desktop?: ClaudeDesktop;
   host!: Host;
@@ -49,6 +51,7 @@ export class App {
   appData = "";
 
   phase = $state<Phase>("loading");
+  bootStep = $state(0);
   error = $state("");
   access = $state<ClaudeDesktop.PermissionState>("unavailable");
   prefs = $state<Prefs>(structuredClone(DEFAULT_PREFS));
@@ -132,6 +135,7 @@ export class App {
     this.desktop = d;
     this.bootingNow = true;
     this.phase = "loading";
+    this.bootStep = 0;
     try {
       await this.boot1(d);
     } finally {
@@ -149,6 +153,7 @@ export class App {
     this.refused = false;
     if (this.access !== "granted" || !d.fs) return this.noAccess();
     try {
+      this.bootStep = 1;
       if (!this.store) {
         this.host = await createDesktopHost(d);
         await migrateLegacyAppData(this.host);
@@ -159,7 +164,9 @@ export class App {
       }
       this.prefs = await loadPrefs(this.host, this.appData);
       if (!this.prefs.projects.length) await this.onboard();
+      this.bootStep = 2;
       const tracked = await listTracked(this.host, this.prefs.projects, this.prefs.includeDesktop);
+      this.bootStep = 3;
       const based = await this.guard(
         "History baseline",
         async () => (await ensureBaseline(this.host, this.store, tracked), await trackNewGroups(this.host, this.store, tracked), true),
@@ -168,6 +175,7 @@ export class App {
       const { maxAgeDays, maxEntries } = this.prefs.retention;
       if (maxAgeDays || maxEntries) await this.guard("History pruning", () => this.store.prune(this.prefs.retention), 0);
       if (based) await this.guard("Change tracking", () => detectDrift(this.host, this.store, tracked, { scope: this.ctx }), null);
+      this.bootStep = 4;
       await this.refresh();
       this.unwatch();
       this.phase = "ready";

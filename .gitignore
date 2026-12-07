@@ -7,6 +7,7 @@
 !/release-please-config.json
 !/.release-please-manifest.json
 !/CLAUDE.md
+!/DESIGN.md
 !/scripts/
 !/.github/
 !/.claude/

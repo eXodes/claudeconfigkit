@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import type { Entry } from "../lib/history/store";
@@ -51,8 +54,8 @@
     <section>
       <h2 class="muted">{g.check}</h2>
       <ul>
-        {#each g.rows as r}
-          <li>
+        {#each g.rows as r (r.key)}
+          <li class="finding" animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
             <span class="dot {r.severity}" role="img" aria-label={r.severity}></span>
             {#if r.exists}<a class="name" href={href("home", r.itemId)}>{r.name}</a>{:else}<span class="name">{r.name}</span>{/if}
             <span class="muted message">{r.message}</span>
@@ -88,7 +91,7 @@
     color: var(--ok);
   }
   section {
-    margin-top: var(--s5);
+    margin-top: var(--s6);
   }
   h2 {
     font-size: var(--t-xs);
@@ -106,8 +109,14 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    padding: var(--s1) 0;
+    margin: 0 calc(-1 * var(--s2));
+    padding: var(--s1) var(--s2);
+    border-radius: var(--r-sm);
     min-width: 0;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .finding:hover {
+    background: var(--side);
   }
   li > * {
     min-width: 0;

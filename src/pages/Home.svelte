@@ -1,6 +1,8 @@
 <script lang="ts">
   import { app } from "../lib/state.svelte";
   import { route } from "../lib/router.svelte";
+  import { fly } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import Tree from "../components/Tree.svelte";
   import Inspector from "../components/Inspector.svelte";
   import Editor from "../components/Editor.svelte";
@@ -74,13 +76,18 @@
     }}
   ></div>
   <div class="pane main">
-    {#if item && editing}
-      {#key item.id}<Editor {item} onclose={() => (editing = false)} />{/key}
-    {:else if item}
-      {#key item.id}<Inspector {item} onedit={() => (editing = true)} />{/key}
-    {:else}
-      <Overview />
-    {/if}
+    <!-- One key for all three views: a key inside an if branch would be new each switch and never play. -->
+    {#key item ? `${editing}:${item.id}` : ""}
+      <div class="swap" in:fly={{ y: -4, duration: dur("base") }}>
+        {#if item && editing}
+          <Editor {item} onclose={() => (editing = false)} />
+        {:else if item}
+          <Inspector {item} onedit={() => (editing = true)} />
+        {:else}
+          <Overview />
+        {/if}
+      </div>
+    {/key}
   </div>
 </div>
 
@@ -98,6 +105,9 @@
   .main {
     min-width: 0;
   }
+  .swap {
+    height: 100%;
+  }
   .home.dragging {
     user-select: none;
   }
@@ -106,7 +116,10 @@
     cursor: col-resize;
     touch-action: none;
     background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
-    outline: none;
+  }
+  .divider:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   .divider:hover,
   .divider:focus-visible,

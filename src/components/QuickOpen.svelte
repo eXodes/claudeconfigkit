@@ -7,6 +7,9 @@
 
 <script lang="ts">
   import { tick } from "svelte";
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { go } from "../lib/router.svelte";
   import { PAGE_ICON, quickResults, type QuickResult } from "../lib/views/quickopen";
@@ -85,7 +88,7 @@
   />
   <ul id="quickopen-list" role="listbox" aria-label="Results" bind:this={list}>
     {#each results as r, i (r.kind === "page" ? `p:${r.page}` : r.id)}
-      <li id="quickopen-{i}" role="option" aria-selected={i === cur} tabindex="-1" onclick={() => open(r)} onkeydown={onKey} onmousemove={() => (sel = i)}>
+      <li animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }} id="quickopen-{i}" role="option" aria-selected={i === cur} tabindex="-1" onclick={() => open(r)} onkeydown={onKey} onmousemove={() => (sel = i)}>
         <Icon name={r.kind === "page" ? PAGE_ICON[r.page] : "search"} />
         <span class="label">{r.label}</span>
         {#if r.kind === "item"}<span class="faint detail">{r.detail}</span>{/if}
@@ -101,16 +104,8 @@
     width: min(560px, 90vw);
     margin-top: 15vh;
     padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--panel);
-    color: var(--text);
-    box-shadow: var(--shadow-1);
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.25);
-  }
-  input {
+  dialog input {
     width: 100%;
     box-sizing: border-box;
     padding: var(--s3) var(--s4);
@@ -120,7 +115,13 @@
     color: inherit;
     font: inherit;
     font-size: var(--t-lg);
-    outline-offset: -2px;
+    /* follows the dialog corners, which would otherwise crop the ring */
+    border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+    box-shadow: none;
+  }
+  dialog input:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   ul {
     list-style: none;
@@ -128,6 +129,10 @@
     padding: var(--s1);
     max-height: 50vh;
     overflow-y: auto;
+  }
+  ul:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   li {
     display: flex;

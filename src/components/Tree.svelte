@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Finding } from "../lib/checks";
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
@@ -6,6 +7,7 @@
   import { baseName as name, treeSections, type Group, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
+  import { dur } from "../lib/motion";
   import Icon from "./Icon.svelte";
 
   let {
@@ -36,6 +38,32 @@
     for (const f of findings) if (rank[f.severity] > rank[m.get(f.itemId) ?? "info"] || !m.has(f.itemId)) m.set(f.itemId, f.severity);
     return m;
   });
+
+  let root: HTMLElement;
+  let head: HTMLElement;
+
+  let last: string | undefined;
+
+  // Depends on `selected` alone, so a refresh never reopens or scrolls what the user arranged.
+  $effect(() => {
+    const id = selected;
+    // A previous id that no longer exists means a refresh renamed the item; the user picked nothing.
+    const renamed = last !== undefined && !untrack(() => items.some((i) => i.id === last));
+    last = id;
+    if (id && !renamed) void reveal(id);
+  });
+
+  async function reveal(id: string) {
+    const row = root.querySelector<HTMLAnchorElement>("a.sel");
+    if (!row) return;
+    for (let d = row.closest("details"); d; d = d.parentElement!.closest("details")) d.open = true;
+    // the row has no final position until the sections finish opening
+    await Promise.allSettled((root.getAnimations?.({ subtree: true }) ?? []).map((a) => a.finished));
+    if (id !== selected) return;
+    const at = row.getBoundingClientRect();
+    const hidden = at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
+    if (hidden) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
+  }
 
   const detail = (i: Item, dup: Set<string>) =>
     [i.detail ?? (dup.has(i.name) ? name(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
@@ -71,8 +99,8 @@
   </details>
 {/snippet}
 
-<div class="tree">
-  <div class="head">
+<div class="tree" bind:this={root}>
+  <div class="head" bind:this={head}>
     <button type="button" class="search" onclick={openQuickOpen}>
       <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
@@ -112,10 +140,6 @@
     color: var(--text-2);
     text-align: left;
   }
-  kbd {
-    font: inherit;
-    font-size: var(--t-xs);
-  }
   .toggle {
     display: inline-flex;
     align-items: center;
@@ -127,19 +151,17 @@
     font-size: var(--t-xs);
     color: var(--text-2);
     cursor: pointer;
+    box-shadow: none;
   }
   .toggle:hover {
     color: var(--text);
   }
   summary {
-    cursor: default;
-    padding: var(--s1);
     font-size: var(--t-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-2);
-    list-style-position: inside;
   }
   .group summary {
     display: flex;
@@ -150,18 +172,9 @@
     font-weight: 500;
     text-transform: none;
     letter-spacing: normal;
-    list-style: none;
-  }
-  /* flex needs a drawn marker: the native one vanishes in Chromium and misplaces in WebKit */
-  .group summary::-webkit-details-marker {
-    display: none;
   }
   .group summary::before {
-    content: "\25B8" / "";
-    font-size: var(--t-xs);
-  }
-  .group[open] > summary::before {
-    content: "\25BE" / "";
+    margin-inline-end: 0;
   }
   .grp {
     margin: var(--s3) 0 0;
@@ -211,9 +224,14 @@
     color: var(--text);
     text-decoration: none;
     white-space: nowrap;
+    transition: background var(--dur-fast) var(--ease-out);
   }
   a:hover {
     background: var(--hover);
+  }
+  a:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   a.sel {
     background: var(--sel);

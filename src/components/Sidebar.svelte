@@ -16,8 +16,8 @@
         <Icon name={PAGE_ICON[page]} />
         <span class="label">{PAGE_LABEL[page]}</span>
         {#if page === "home"}
-          {#if errors}<span class="badge err" role="img" aria-label="{errors} {errors === 1 ? 'error' : 'errors'}">{errors}</span>
-          {:else if warnings}<span class="badge warn" role="img" aria-label="{warnings} {warnings === 1 ? 'warning' : 'warnings'}">{warnings}</span>{/if}
+          {#if errors}{#key errors}<span class="badge err" role="img" aria-label="{errors} {errors === 1 ? 'error' : 'errors'}">{errors}</span>{/key}
+          {:else if warnings}{#key warnings}<span class="badge warn" role="img" aria-label="{warnings} {warnings === 1 ? 'warning' : 'warnings'}">{warnings}</span>{/key}{/if}
         {/if}
       </a>
     {/each}
@@ -27,7 +27,6 @@
 <style>
   aside {
     background: var(--side);
-    border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -51,6 +50,12 @@
     border-radius: var(--r-sm);
     color: var(--text-2);
     text-decoration: none;
+    transition: background var(--dur-fast) var(--ease-out);
+  }
+  /* Raised so the next link's background cannot paint over the ring. */
+  a:focus-visible {
+    position: relative;
+    z-index: 1;
   }
   a:hover {
     background: var(--hover);
@@ -66,5 +71,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .badge {
+    animation: pop var(--dur-base) var(--ease-emph);
+  }
+  @keyframes pop {
+    from {
+      scale: 0.8;
+    }
   }
 </style>

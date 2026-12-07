@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app, canEdit } from "../lib/state.svelte";
   import { sha256 } from "../lib/history/hash";
   import { getAt } from "../lib/json/keypath";
@@ -171,7 +173,7 @@
     {/if}
   </fieldset>
 
-  {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
+  {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status" in:slide={{ duration: dur("base") }}>{status.text}</p>{/if}
 </section>
 
 <style>

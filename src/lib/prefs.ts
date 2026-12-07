@@ -11,6 +11,7 @@ export type Prefs = {
   driftMs: number;
   retention: { maxAgeDays?: number; maxEntries?: number };
   redactPatterns: string[];
+  wrapDiff: boolean;
   treeWidth?: number;
 };
 
@@ -26,6 +27,7 @@ export const DEFAULT_PREFS: Prefs = {
   driftMs: 10000,
   retention: {},
   redactPatterns: [],
+  wrapDiff: false,
 };
 
 type Obj = Record<string, unknown>;
@@ -79,6 +81,7 @@ export async function loadPrefs(host: Host, appData: string): Promise<Prefs> {
     driftMs: typeof r.driftMs === "number" && Number.isInteger(r.driftMs) && r.driftMs >= 2000 ? r.driftMs : DEFAULT_PREFS.driftMs,
     retention: { ...(maxAgeDays && { maxAgeDays }), ...(maxEntries && { maxEntries }) },
     redactPatterns: strs(r.redactPatterns, DEFAULT_PREFS.redactPatterns).filter(validRe),
+    wrapDiff: r.wrapDiff === true,
     ...(typeof r.treeWidth === "number" && Number.isFinite(r.treeWidth) && { treeWidth: clampTreeWidth(r.treeWidth) }),
   };
 }

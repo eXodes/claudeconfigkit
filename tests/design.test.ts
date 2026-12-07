@@ -1,0 +1,161 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { beforeAll, expect, test } from "vitest";
+
+/** Custom properties derived in CSS, which the design tokens do not carry. */
+const EXEMPT = ["--primary-hover", "--err-bg", "--warn-bg", "--ok-bg", "--ring", "--ring-inset", "--inset", "--shadow-sm", "--shadow-md", "--shadow-lg"];
+
+type Props = Record<string, string>;
+
+let appCss = "";
+const front: Props = {};
+const css: { light: Props; dark: Props } = { light: {}, dark: {} };
+const tokens: { light: Props; dark: Props } = { light: {}, dark: {} };
+
+/** Flattens the YAML front matter to dotted paths; handles nested maps with scalar values only. */
+const walk = (doc: string) => {
+  const stack: [number, string][] = [];
+  for (const line of doc.split("---\n")[1].split("\n")) {
+    const m = line.match(/^( *)([^#:][^:]*):\s*(.*)$/);
+    if (!m) continue;
+    const [, indent, key, value] = m;
+    while (stack.length && stack.at(-1)![0] >= indent.length) stack.pop();
+    stack.push([indent.length, key.replace(/"/g, "")]);
+    if (value) front[stack.map(([, k]) => k).join(".")] = value.replace(/^"(.*)"$/, "$1");
+  }
+};
+
+const cssName = (path: string): string | undefined => {
+  const [group, a, b] = path.split(".");
+  if (group === "colors") return a === "light" || a === "dark" ? `--${b}` : `--${a}-${b}`;
+  if (group === "typography" && a === "mono") return b === "fontFamily" ? "--mono" : undefined;
+  if (group === "typography") return b === "fontSize" ? `--t-${a}` : undefined;
+  if (group === "rounded") return `--r-${a}`;
+  if (group === "spacing") return `--${a}`;
+  if (group === "motion" && b === "duration") return `--dur-${a}`;
+  if (path === "motion.base.timingFunction") return "--ease-out";
+  if (path === "motion.slow.timingFunction") return "--ease-emph";
+};
+
+const declarations = (block: string): Props =>
+  Object.fromEntries([...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, k, v]) => [k, v.replace(/\s+/g, " ").trim()]));
+
+beforeAll(() => {
+  appCss = readFileSync("src/app.css", "utf8");
+  const bare = appCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  css.light = declarations(bare.match(/:root\s*{([^}]*)}/)?.[1] ?? "");
+  css.dark = declarations(bare.match(/prefers-color-scheme: dark\)\s*{\s*:root:not\(:has\(\.landing\)\)\s*{([^}]*)}/)?.[1] ?? "");
+
+  walk(readFileSync("DESIGN.md", "utf8"));
+  for (const [path, value] of Object.entries(front)) {
+    const name = path.startsWith("components.") ? undefined : cssName(path);
+    if (!name) continue;
+    const scheme = path.startsWith("colors.dark.") ? "dark" : "light";
+    tokens[scheme][name] = value.replace(/\{([^}]+)\}/g, (_, ref: string) => `var(${cssName(ref)})`);
+  }
+});
+
+test("front matter tokens match app.css", () => {
+  expect(css.light).toEqual(expect.objectContaining(tokens.light));
+  expect(css.dark).toEqual(expect.objectContaining(tokens.dark));
+  expect(front["motion.fast.timingFunction"]).toBe(front["motion.base.timingFunction"]);
+});
+
+test("app.css has no token DESIGN.md lacks", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    const names = Object.keys(css[scheme]);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((n) => !(n in tokens[scheme]) && !EXEMPT.includes(n))).toEqual([]);
+  }
+});
+
+test("component references resolve", () => {
+  const refs = Object.entries(front)
+    .filter(([path]) => path.startsWith("components."))
+    .flatMap(([, value]) => [...value.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]));
+  const paths = Object.keys(front).filter((p) => !p.startsWith("components."));
+  expect(refs.length).toBeGreaterThan(0);
+  // A reference may name one value or a whole group such as a typography level.
+  expect(refs.filter((ref) => !paths.some((p) => p === ref || p.startsWith(`${ref}.`)))).toEqual([]);
+});
+
+test("native elements are restyled", () => {
+  expect(appCss).toMatch(/appearance:\s*none/);
+  expect(appCss).toMatch(/(^|\n)select\s*\{[^}]*appearance:\s*none/);
+  for (const part of [
+    'input[type="checkbox"]',
+    "::details-content",
+    "overflow-clip-margin: 4px",
+    "::backdrop",
+    "@starting-style",
+    "data:image/svg+xml",
+    "scrollbar-color",
+    "::selection",
+  ])
+    expect(appCss).toContain(part);
+});
+
+test("checkboxes and radios keep the platform control in forced colours", () => {
+  expect(appCss).toMatch(/forced-colors: active\)[^@]*appearance:\s*auto/);
+});
+
+test("the scrollbar thumb and a focused invalid field stay visible", () => {
+  expect(appCss).toMatch(/scrollbar-color:\s*var\(--text-3\) transparent/);
+  expect(appCss).toMatch(/\[aria-invalid="true"\]:focus-visible\s*\{[^}]*outline-color:\s*var\(--err\)/);
+});
+
+test("a control scrolled into view by focus keeps room for its ring", () => {
+  expect(appCss).toMatch(/:where\([^)]*button[^)]*\)\s*\{\s*scroll-margin:\s*var\(--s2\)/);
+});
+
+test("the landing page is excluded from dark mode", () => {
+  expect(appCss).toContain(":root:not(:has(.landing))");
+  expect(readFileSync("src/pages/Landing.svelte", "utf8")).toContain('<main class="landing">');
+});
+
+test("the landing page keeps clear of global form classes and fits a 320px phone", () => {
+  const landing = readFileSync("src/pages/Landing.svelte", "utf8");
+  expect(landing).toMatch(/\.hero\s*\{[^}]*font-size: clamp\(/);
+  expect(landing).not.toMatch(/class="[^"]*\bfield\b/);
+  expect(landing).toMatch(/@media \(max-width: 28rem\)\s*\{\s*\.preview\s*\{\s*grid-template-columns: 1fr;[^}]*\}\s*\.side\s*\{\s*display: none;/);
+});
+
+test("the README shows the screenshot", () => {
+  expect(readFileSync("README.md", "utf8")).toContain("](docs/screenshot.png)");
+  expect(existsSync("docs/screenshot.png")).toBe(true);
+});
+
+test("every focusable element shares one ring, and no component draws its own", () => {
+  expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--accent\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
+  for (const file of readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".svelte"))) {
+    const css = readFileSync(`src/${file}`, "utf8");
+    expect(css, file).not.toMatch(/outline-offset:\s*-?2px/);
+    if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--accent)/);
+  }
+});
+
+test("neighbours and the map viewport leave the focus ring whole", () => {
+  expect(readFileSync("src/components/Sidebar.svelte", "utf8")).toMatch(/a:focus-visible\s*\{\s*position: relative;\s*z-index: 1;/);
+  const map = readFileSync("src/pages/Map.svelte", "utf8");
+  expect(map).toMatch(/\.box\s*\{[^}]*padding: var\(--s1\)/);
+  expect(map).toMatch(/svg\s*\{[^}]*overflow: visible/);
+});
+
+test("the progress bar is themed", () => {
+  expect(appCss).toMatch(/(^|\n)progress\s*\{[^}]*appearance:\s*none/);
+  expect(appCss).toContain("::-webkit-progress-value");
+});
+
+test("diff lines scroll by default with a full-width highlight, and wrap only on request", () => {
+  const diff = readFileSync("src/components/DiffView.svelte", "utf8");
+  expect(diff).toContain("class:wrap={app.prefs.wrapDiff}");
+  expect(diff).toMatch(/code\s*\{[^}]*width: max-content;[^}]*min-width: 100%;/);
+  expect(diff).toMatch(/\n  span\s*\{[^}]*white-space: pre;/);
+  expect(diff).toMatch(/\.wrap span\s*\{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/);
+  for (const f of ["components/ProposalCard", "components/ProposalGroup", "components/QuickChange"])
+    expect(readFileSync(`src/${f}.svelte`, "utf8"), f).toContain("grid-template-columns: minmax(0, 1fr);");
+});
+
+test("a long unbroken word in an answer wraps inside the page", () => {
+  const ask = readFileSync("src/pages/Ask.svelte", "utf8");
+  expect(ask).toMatch(/\.answer\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/);
+});
