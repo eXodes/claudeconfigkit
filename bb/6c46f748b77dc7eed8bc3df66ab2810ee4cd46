@@ -1,0 +1,48 @@
+src/components/ClaudeSettings.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 2-3,176
+src/lib/views/overview.ts
+  s_fc712d605845d9::t_1ba400939b4a0f 5,13,15-18,20
+src/pages/Map.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 233-235
+tests/ui/motion.test.ts
+  s_fc712d605845d9::t_59c0ef7cb47647 53-60
+src/components/Inspector.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 2-3,147
+src/pages/Home.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 4-5,79-90,108-109
+  s_fc712d605845d9::t_17e7bdfac0322f 110
+src/pages/Timeline.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 2-4,77
+tests/views/overview.test.ts
+  s_fc712d605845d9::t_109223f63d4eff 38-46
+src/components/Sidebar.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 19-20,54,71-78
+src/components/Tree.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 199
+src/components/AppPrefs.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 2-3,248
+src/components/QuickOpen.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 10-12,91
+src/components/Overview.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 2-4,57-58
+src/components/ProposalCard.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 2-3,17
+src/components/RestoreDialog.svelte
+  s_fc712d605845d9::t_1ba400939b4a0f 3-4,67,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb6c46f748b77dc7eed8bc3df66ab2810ee4cd46",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
