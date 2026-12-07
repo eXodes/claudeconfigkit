@@ -1,0 +1,121 @@
+# Home tree: one node per plugin
+
+## Intent
+
+The Home tree's Plugins section is confusing and incomplete. It pools every plugin's components into one list per kind, keeps the on/off state somewhere else (Global, Plugins, and only for ids named in `enabledPlugins`), and drops several plugins entirely. The user should see every plugin Claude Code knows about, once, with whether it is on, who decided that, and what it provides.
+
+## Goals
+
+- Every plugin `claude plugin list --json` reports appears in the tree, once per id.
+- Each plugin shows `on` or `off` and who decided it.
+- Each plugin's skills, agents, commands, hooks and MCP servers sit under it, including ones declared at custom paths.
+
+## Non-goals
+
+- Enabling, disabling, installing or removing plugins.
+- An inspector page for a plugin node.
+- A per-project merged view (the Map's project lens covers it).
+
+## Anti-goals
+
+- Showing a state that differs from what Claude Code would do.
+- File paths as the "who decided" text.
+
+## Constraints
+
+- Read only. `write.ts`, `actions.ts`, `history/` and `platform/host.ts` do not change.
+- All I/O goes through `Host`.
+- Nothing new reaches Claude.
+- Plugin files are untrusted: a component path must resolve inside its plugin root.
+
+## How Claude Code consolidates plugins
+
+| Source | Registered in | Id |
+|---|---|---|
+| Marketplace | `~/.claude/plugins/installed_plugins.json` (scope `user`, `project` or `local`, plus `projectPath`) | `name@marketplace` |
+| Synced from claude.ai | folders under `~/.claude/plugins/synced/<account>/`, no install record | `<plugin.json name>@synced` |
+| Builtin | inside the CLI binary | `name@builtin` |
+
+`enabledPlugins` merges per id: user < project < local < managed. With no entry, a marketplace plugin is off; synced and builtin plugins follow their own default (on unless declared otherwise). `claude plugin list --json` returns the merged result for the folder it runs in.
+
+## Why plugins are missing today
+
+- Synced folders holding `.claude-plugin/marketplace.json` are skipped. Some are real plugins shipped as a whole repository checkout.
+- Only default component paths are read. A `plugin.json` such as `"skills": ["./refactoring-ui"]` yields nothing.
+- Builtins are never listed.
+
+## Approaches
+
+| | Approach | Trade-off |
+|---|---|---|
+| **A (chosen)** | CLI list, then read each `installPath` for components; read files when the CLI is unavailable | Authoritative and includes builtins; costs a subprocess (~0.8s) |
+| B | Files only, re-implementing the merge | No subprocess; no builtins; can drift from Claude Code |
+| C | CLI only | Shows no components |
+
+The user chose A, and chose "one node per plugin" over keeping the lists grouped by kind, or folding plugins into each scope.
+
+## Design
+
+### What the user sees
+
+```text
+PLUGINS
+▾ superpowers@synced          on · default
+  ▸ Hooks 1
+  ▸ Skills 14
+▾ caveman@caveman             on · global
+▸ ck@cavekit-marketplace      on · edda only
+▸ cc-plugin-easel@builtin     on · builtin
+▸ stripe@synced               off · global
+```
+
+- A "Plugins" group heading, one collapsible section per plugin, after the other sections' current position of the old Plugins section.
+- Sorted: on before off, then by id.
+- A plugin with no readable components says "No components".
+- Items inside drop the repeated plugin id from their detail text.
+- The Global, Plugins list of `enabledPlugins` entries stays: it is the editable setting.
+
+### Who decided
+
+The highest source that names the id: `managed`, else `global`. With none: `builtin` for builtins, else `default`.
+
+A plugin installed for one project (scope `project` or `local` with a `projectPath`) takes its state from that project: the CLI run in that folder. Its label is `<project name> only`.
+
+### Plugin list
+
+New `src/lib/scan/plugins.ts`, returning id, enabled, source, scope, install path and project path.
+
+- Runs `claude plugin list --json` from the home folder, then once in each distinct `projectPath` that still exists. Binary from `claudeBin`; every call has a timeout.
+- Fallback when the binary is missing, the call fails or the output is not the expected JSON: `installed_plugins.json` plus every synced folder that has a `plugin.json` name, marketplace checkouts included. State comes from `enabledPlugins`, else the source default. Builtins are absent.
+
+### Components
+
+`buildModel` reads components for each listed plugin with an install path, replacing both the `installed_plugins.json` walk and the synced-folder walk. `installed_plugins.json` stays tracked for history.
+
+`plugin.json` keys `skills`, `commands`, `agents` (string or list) add to the default folders. A path may be a folder of `<name>/SKILL.md`, a folder holding `SKILL.md`, or a `.md` file. `hooks` may be a path or an inline object. `mcpServers` keeps its current handling. A file reached twice counts once.
+
+A component is shown disabled when its plugin is off.
+
+### One state everywhere
+
+The Home tree, the Map and each project's "MCP access" read the same plugin state. None derives its own. A plugin installed only for a project gives its MCP servers to that project and no other. A project's own `enabledPlugins` entry still overrides the user-level state inside that project.
+
+### Several install records for one id (builder call)
+
+One node. A user-scope record wins for state, label and components. With only project records, the label lists the projects (`edda, other only`), the node is on if it is on in any of them, and components come from the first record that is on.
+
+### Freshness (builder call)
+
+The scan repeats every few seconds and user writes wait on it, so CLI results are cached. They are read again on a manual rescan, or when `installed_plugins.json`, the synced `manifest.json` or any `enabledPlugins` value changes.
+
+### Ask Claude (builder call)
+
+Newly found components reach Ask Claude's tools like other plugin items do today, through the same redaction. No new kind of data.
+
+## Left to the builder
+
+Internal names and signatures, timeout value, how the plugin list travels from the scan to the tree.
+
+## Success
+
+Home lists every id the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` reads `on · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
