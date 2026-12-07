@@ -1,6 +1,6 @@
 # Artifact deploy: preview on PR, live on merge
 
-> Superseded in part by `2026-12-06-project-meta-and-releases-design.md`: live now publishes on a published release (not on push to `main`), and the skill finds artifacts by title or a given id instead of hardcoded slugs. The text below is the original design.
+> Superseded in part by `2026-12-06-project-meta-and-releases-design.md`: live now publishes on a published release (not on push to `main`), and the skill finds artifacts by title or a given id instead of hardcoded slugs. `2026-12-08-publish-capabilities-and-public-docs-design.md` later adds the capability declaration and fork releases. The text below is the original design.
 
 ## Intent
 
