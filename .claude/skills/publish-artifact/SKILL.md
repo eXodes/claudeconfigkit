@@ -24,16 +24,16 @@ Arguments: `[preview|live] [<artifact id or claude.ai link>]`. No target means l
      ```
      If the artifact's last-changed time (`list_artifacts`) is after that `published_at`, it is up to date: skip to step 4. Each new version re-asks the user for full access. Otherwise build the tag in the ignored `dist/release` folder, leaving the checkout alone. Run each line on its own, with the values filled in:
      ```sh
-     git fetch https://github.com/<SRC> tag <TAG>
+     git fetch https://github.com/<SRC> refs/tags/<TAG>
      rm -rf dist/release && mkdir -p dist/release
-     git archive -o dist/release/src.tar <TAG>
+     git archive -o dist/release/src.tar FETCH_HEAD
      cd dist/release && tar -xf src.tar && npm ci && npx vite build
      ```
      Output: `dist/release/dist/index.html`.
 
    Any failure: stop and report it. A 403 saying access `is not enabled for this session` means the scheduled task must also select the `SRC` repository.
 3. **Publish** with `publish_files`: the output as `index.html`, `label` the tag (live) or `preview@<short sha>`. Existing artifact: `slug`, `base_version` from `get_artifact`, and `shared_live` when `read` is not `owner` (for `public`, also `artifact_title`). New artifact: `title` from the table and `icon` `settings`. On a conflict, read again and retry once.
-4. **Declare capabilities.** `read_declaration`. If `desktop` or `sample` is missing, `declare_capabilities` with the existing declaration plus the missing ones as `{}` (same `shared_live` rule). If that fails, say the capabilities are not declared.
+4. **Declare capabilities.** `read_declaration`. If `desktop` or `sample` is missing, `declare_capabilities` with the existing declaration plus the missing ones as `{}`, `base_version` from `read_declaration` (same `shared_live` rule). If that fails, say the capabilities are not declared.
 5. **Report** the target, tag or commit, and artifact URL, or that it was already up to date. New artifact: it is private; open it, choose Install as app, allow full access.
 
 ## Never
