@@ -1,0 +1,20 @@
+docs/superpowers/specs/2026-12-07-design-system-motion-design.md
+  s_fc712d605845d9::t_e1c6c9ea5ba392 1-142
+  s_fc712d605845d9::t_be0b2f43802937 143-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c68877d0069d36c8f6dd08781d2df349c081e2e5",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
