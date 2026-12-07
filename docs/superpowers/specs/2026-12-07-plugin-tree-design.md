@@ -7,7 +7,7 @@ The Home tree's Plugins section is confusing and incomplete. It pools every plug
 ## Goals
 
 - Every plugin `claude plugin list --json` reports appears in the tree, once per id.
-- Each plugin shows `on` or `off` and who decided it.
+- Each plugin shows whether it is on or off, and who decided it.
 - Each plugin's skills, agents, commands, hooks and MCP servers sit under it, including ones declared at custom paths.
 
 ## Non-goals
@@ -76,10 +76,13 @@ BUILT-IN
 - A row's title is the plugin name: no `@source`, and no `cc-plugin-` on built-ins.
 - Grey text is `<source> · <who decided>`, where source is `synced` or the marketplace name without a trailing `-marketplace`. Built-ins show `on` or `off`, plus the decider when a setting names them.
 
-Approaches for the ordering: three groups by state (chosen: what runs is on top), groups by source (shows where to manage, hides what is active), or one reordered list (smallest, no headings).
 - A plugin with no readable components says "No components".
 - Items inside drop the repeated plugin id from their detail text.
 - The Global, Plugins list of `enabledPlugins` entries stays: it is the editable setting.
+- Projects without a label of their own are headed `Projects`, so they do not read as plugins.
+- The grey text is muted rather than warning-coloured, and plugin names are not upper-cased.
+
+Approaches for the ordering: three groups by state (chosen: what runs is on top), groups by source (shows where to manage, hides what is active), or one reordered list (smallest, no headings).
 
 ### Who decided
 
@@ -89,7 +92,7 @@ A plugin installed for one project (scope `project` or `local` with a `projectPa
 
 ### Plugin list
 
-New `src/lib/scan/plugins.ts`, returning id, enabled, source, scope, install path and project path.
+New `src/lib/scan/plugins.ts`, returning id, source, enabled, install path and, for project-only installs, the projects and those where it is on.
 
 - Runs `claude plugin list --json` from the home folder, then once in each distinct `projectPath` that still exists. Binary from `claudeBin`; every call has a timeout.
 - Fallback when the binary is missing, the call fails or the output is not the expected JSON: `installed_plugins.json` plus every synced folder that has a `plugin.json` name, marketplace checkouts included. State comes from `enabledPlugins`, else the source default. Builtins are absent.
@@ -100,11 +103,11 @@ New `src/lib/scan/plugins.ts`, returning id, enabled, source, scope, install pat
 
 `plugin.json` component keys follow the [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference#fields). `skills` paths add to `skills/`; each is a folder of `<name>/SKILL.md` or a folder holding `SKILL.md`. `commands` paths (`.md` files or folders of them) replace `commands/`. `agents` paths (`.md` files only) replace `agents/`. `hooks` and `mcpServers` take a path, an inline object, or a list of either, and load together with their default files. A file reached twice counts once.
 
-A component is shown disabled when its plugin is off.
+A component is shown disabled when its plugin is off, and the missing-hook-script check skips it. A synced plugin whose `plugin.json` does not parse is reported as invalid JSON.
 
 ### One state everywhere
 
-The Home tree, the Map and each project's "MCP access" read the same plugin state. None derives its own. A plugin installed only for a project gives its MCP servers to that project and no other. A project's own `enabledPlugins` entry still overrides the user-level state inside that project.
+The Home tree, the Map and each project's "MCP access" read the same plugin state. None derives its own. A plugin installed only for a project gives its MCP servers to that project and no other. A project's own `enabledPlugins` entry still overrides the user-level state inside that project. On the all-projects Map, each project's edge shows that project's state, an off plugin and its servers are drawn as off, and neither counts as a conflict.
 
 ### Several install records for one id (builder call)
 
@@ -124,4 +127,12 @@ Internal names and signatures, timeout value, how the plugin list travels from t
 
 ## Success
 
-Home lists every id the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` reads `on · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
+Home lists every plugin the CLI reports on this machine. `artifact-apps`, `refactoring-ui` and `refactoring-guru` show their skills. `ck` sits under `Plugins on` and reads `cavekit · edda only`. `npm run check`, `npx vitest run` and `npx vite build` pass.
+
+## Known gaps
+
+- The `plugin-unused` check still reads raw `enabledPlugins` values, not the shared state.
+- The file fallback ignores `syncClaudeAiPlugins` and `managed-settings.d`, and lists every account folder.
+- The object form of `commands` is not read.
+- Two plugins sharing one install folder: the second one's components are dropped.
+- A plugin off by default but on in one project gets no missing-hook-script warning.

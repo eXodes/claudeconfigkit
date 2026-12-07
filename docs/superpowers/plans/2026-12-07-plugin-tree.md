@@ -75,7 +75,7 @@ export function decidedBy(plugin: Plugin, items: Item[], name: (p: string) => st
 | cache invalidates | change global `enabledPlugins`, or `installed_plugins.json`, or synced `manifest.json`, or a project's `settings.local.json` `enabledPlugins` | new exec |
 | force | `force:true` | new exec |
 | unrelated settings edit | change `model` in settings.json | no new exec |
-| `pluginOn` | managed > project-local > project-shared > `plugin.enabled`; project-only plugin in another project | `false` for the other project |
+| `pluginOn` | managed > project-local > project-shared > `plugin.enabled`; for a project-only plugin the last step is `enabledIn` | `false` for a project outside `projects` |
 | `decidedBy` | managed item; global item; neither (builtin / synced); project-only `["/p","/q"]` | `managed`, `global`, `builtin`, `default`, `p, q only` |
 
 `pluginOn` and `decidedBy` read `items` with `kind === "plugin"` (layer `managed`, `global`, `project-local`, `project-shared`).
@@ -85,7 +85,7 @@ export function decidedBy(plugin: Plugin, items: Item[], name: (p: string) => st
 - [ ] **Step 4: Implement.**
   - `listPlugins`: run from `host.home`; then once per distinct `projectPath` that `host.stat`s as a dir, with that cwd, taking the record matching id and `projectPath`. Race `host.exec` against a timer as `execCli` in `actions.ts` does.
   - `pluginsFromFiles`: records from `installed_plugins.json` (`plugins` map, each value an object or array) plus every `synced/<account>/<dir>` with a `plugin.json` `name`. State: managed `managed-settings.json`, else global `settings.json`, else marketplace off / synced `defaultEnabled !== false`. `// lazy: managed-settings.d is not merged here; the CLI path covers it`.
-  - `loadPlugins`: `WeakMap<Host, {key, plugins}>`. Key = text of `installed_plugins.json`, each `synced/<account>/manifest.json`, and the `enabledPlugins` value of global, managed and each of `projects` plus cached record projects (`settings.json`, `settings.local.json`).
+  - `loadPlugins`: `WeakMap<Host, {key, plugins, failedAt?}>`; a file fallback is listed again after 60s. Key = text of `installed_plugins.json`, each `synced/<account>/manifest.json`, and the `enabledPlugins` value of global, managed and each of `projects` plus cached record projects (`settings.json`, `settings.local.json`).
 
 - [ ] **Step 5:** Run the file's tests (PASS), then the gates.
 
@@ -94,7 +94,7 @@ export function decidedBy(plugin: Plugin, items: Item[], name: (p: string) => st
 ### Task 2: Components and MCP access from the list
 
 **Files:**
-- Modify: `src/lib/scan/model.ts`, `src/lib/scan/mcp-state.ts`
+- Modify: `src/lib/scan/model.ts`, `src/lib/scan/mcp-state.ts`, `src/lib/checks/hook-missing-script.ts`
 - Test: `tests/scan/model.test.ts`
 
 **Interfaces:**
@@ -111,6 +111,10 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
   - `a skills path may be a folder of skill folders`: `"skills":"./extra"` with `extra/one/SKILL.md` → skill `one`, default `skills/` items still present.
   - `hooks may be a file path`: `"hooks":"./h.json"`; `"./hooks/hooks.json"` yields no duplicate.
   - `a file reached twice counts once`: `"skills":["./skills"]` → one item per skill.
+  - `declared commands and agents replace the default folders`; declared `agents` are `.md` files only.
+  - `hooks and mcpServers take a list of paths or inline objects`.
+  - `a hook from plugin.json or a custom file resolves its plugin root` (`Item.pluginRoot`); hooks of off plugins are not checked.
+  - `a broken or empty synced plugin.json is reported`; a dangling synced folder is skipped.
   - `component paths stay inside the root`: `"skills":["../other","/etc"]` and a symlink pointing out → none read.
   - `a project-only plugin serves only its project`: plugins list `[{id:"ck@m",source:"marketplace",enabled:true,installPath,projects:[APP],enabledIn:[APP]}]` → `mcp-state` row for APP, none for a second project.
   - `a project's enabledPlugins overrides the user state in MCP access`: user-off plugin, `APP/.claude/settings.local.json` true → row in APP only.
@@ -130,6 +134,8 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 
 ### Task 3: One tree section per plugin
 
+> Row order, group names, titles and notes here are replaced by Task 5.
+
 **Files:**
 - Modify: `src/lib/views/tree.ts`, `src/components/Tree.svelte`, `src/lib/state.svelte.ts`, `src/pages/Home.svelte`
 - Test: `tests/views/tree.test.ts`, `tests/ui/state.test.ts`
@@ -143,6 +149,8 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
   - `note says state and who decided`: `on · global`, `off · managed`, `on · default`, `on · builtin`, `on · edda only`.
   - `groups hold only that plugin's components`; a plugin with none has `groups: []`.
   - `plugin files without an owner stay visible`: a bad-json item with layer `plugin` and no `fromPlugin` → section `{ key: "layer:plugin", label: "Plugin files" }`.
+  - `unlabelled projects are headed Projects when plugins precede them`; the plugin note is muted and ids are not upper-cased.
+  - state: a save that leaves plugin state alone adds no `plugin list` exec.
   - state: after a scan `app.plugins` is set; a `tick()` with no change adds no `plugin list` exec.
 
 - [ ] **Step 2:** Run both files. Expect FAIL.
@@ -150,7 +158,7 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 - [ ] **Step 3: Implement.**
   - `treeSections`: note = `` `${p.enabled ? "on" : "off"} · ${decidedBy(p, items, (x) => projectName(meta, x))}` ``.
   - `Tree.svelte`: `plugins` prop (default `[]`); empty section text is `No components` for `plugin:` keys; remove `i.fromPlugin` from `detail`.
-  - `App.load(rescan)`: `loadPlugins(host, projects, rescan)` under `guard("Plugin list", …, this.plugins)`, pass to `buildModel`. `Home.svelte` passes `plugins={app.plugins}`.
+  - `App.load(rescan, relist = false)`: `loadPlugins(host, projects, relist)`, `relist` set only by `refresh()`, under `guard("Plugin list", …, this.plugins)`, pass to `buildModel`. `Home.svelte` passes `plugins={app.plugins}`.
 
 - [ ] **Step 4:** Tests PASS, gates.
 
@@ -174,17 +182,13 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 - [ ] **Step 2:** Run both files. Expect FAIL.
 
 - [ ] **Step 3: Implement.**
-  - lens: candidates are listed plugins that have components or an `enabledPlugins` entry. `on = pluginOn(p, items, project)`; `byProject = p.projects !== undefined || !p.enabled`; skip when `!on` and it is not on at user level and this project has no entry, or when `p.projects` excludes the project.
-  - graph: owner edge comes from each `p.projects` project node when set, else Global; `disabled` edge and `state: "off"` when `!p.enabled`.
+  - lens: candidates are listed plugins that have components or an `enabledPlugins` entry. `on = pluginOn(p, items, project)`; `byProject = p.projects !== undefined || !p.enabled`; skip when `!on && byProject`, or when `p.projects` excludes the project.
+  - graph: owner edge comes from each shown `p.projects` project node when set (state per `pluginOn`), else Global (state per `p.enabled`). An off owner gets `disabled` edges to itself and its servers and adds no conflict; off nodes carry `expected` so "Conflicts only" skips them.
   - `Map.svelte` passes `app.plugins` to both.
 
 - [ ] **Step 4:** Tests PASS, gates.
 
 - [ ] **Step 5:** Commit `fix(map): take plugin state from the shared list`.
-
-## After the tasks
-
-Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` reads `on · edda only`.
 
 ### Task 5: Easier-to-scan plugin order
 
@@ -204,3 +208,7 @@ Run the app and compare Home › Plugins with `claude plugin list --json`. `arti
 - [ ] **Step 3: Implement** in `treeSections`; update the assertions that expect `Plugins` and full ids.
 - [ ] **Step 4:** Gates.
 - [ ] **Step 5:** Commit `feat(home): group plugins by state and order them by who decided`, push to the PR branch.
+
+## After the tasks
+
+Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` sits under `Plugins on` and reads `cavekit · edda only`.
