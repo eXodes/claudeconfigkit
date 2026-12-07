@@ -193,11 +193,14 @@
   }
   .box {
     overflow-x: auto;
+    /* room for the focus glow of the outermost nodes */
+    padding: var(--s1);
     border-radius: var(--r-md);
     background: var(--panel);
   }
   svg {
     display: block;
+    overflow: visible;
   }
   .edge {
     fill: none;

@@ -52,6 +52,11 @@
     text-decoration: none;
     transition: background var(--dur-fast) var(--ease-out);
   }
+  /* Raised so the next link's background cannot paint over the ring. */
+  a:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
   a:hover {
     background: var(--hover);
     color: var(--text);

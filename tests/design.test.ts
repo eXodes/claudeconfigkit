@@ -132,3 +132,10 @@ test("every focusable element shares one ring, and no component draws its own", 
     if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--accent)/);
   }
 });
+
+test("neighbours and the map viewport leave the focus ring whole", () => {
+  expect(readFileSync("src/components/Sidebar.svelte", "utf8")).toMatch(/a:focus-visible\s*\{\s*position: relative;\s*z-index: 1;/);
+  const map = readFileSync("src/pages/Map.svelte", "utf8");
+  expect(map).toMatch(/\.box\s*\{[^}]*padding: var\(--s1\)/);
+  expect(map).toMatch(/svg\s*\{[^}]*overflow: visible/);
+});
