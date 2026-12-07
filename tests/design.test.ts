@@ -103,9 +103,20 @@ test("the scrollbar thumb and a focused invalid field stay visible", () => {
   expect(appCss).toMatch(/\[aria-invalid="true"\]:focus-visible\s*\{\s*outline-color:\s*var\(--err\)/);
 });
 
+test("a control scrolled into view by focus keeps room for its ring", () => {
+  expect(appCss).toMatch(/:where\([^)]*button[^)]*\)\s*\{\s*scroll-margin:\s*var\(--s2\)/);
+});
+
 test("the landing page is excluded from dark mode", () => {
   expect(appCss).toContain(":root:not(:has(.landing))");
   expect(readFileSync("src/pages/Landing.svelte", "utf8")).toContain('<main class="landing">');
+});
+
+test("the landing page keeps clear of global form classes and fits a 320px phone", () => {
+  const landing = readFileSync("src/pages/Landing.svelte", "utf8");
+  expect(landing).toMatch(/\.hero\s*\{[^}]*font-size: clamp\(/);
+  expect(landing).not.toMatch(/class="[^"]*\bfield\b/);
+  expect(landing).toMatch(/@media \(max-width: 28rem\)\s*\{\s*\.preview\s*\{\s*grid-template-columns: 1fr;[^}]*\}\s*\.side\s*\{\s*display: none;/);
 });
 
 test("the README shows the screenshot", () => {

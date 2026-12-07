@@ -110,7 +110,7 @@
     <div class="overview">
       <strong>1 error · 2 warnings</strong>
       <div class="compose">
-        <span class="field faint">Describe a change to your config</span>
+        <span class="prompt faint">Describe a change to your config</span>
         <span class="btn send">Send</span>
       </div>
       {#each FINDINGS as [check, rows]}
@@ -160,9 +160,9 @@
     margin: 0 auto;
     padding: var(--s7) var(--s5) var(--s8);
   }
-  /* The hero title sits above the type scale on purpose. */
+  /* The hero title sits above the type scale on purpose; it shrinks so one long word fits a 320px screen. */
   .hero {
-    font-size: 2.25rem;
+    font-size: clamp(1.5rem, 8vw, 2.25rem);
     font-weight: 600;
     margin: 0 0 var(--s2);
     display: flex;
@@ -341,7 +341,7 @@
     gap: var(--s2);
     margin-top: var(--s4);
   }
-  .field {
+  .prompt {
     flex: 1;
     min-width: 0;
     padding: var(--s1) var(--s2);
@@ -393,6 +393,14 @@
       grid-template-columns: 9rem 1fr;
     }
     .tree {
+      display: none;
+    }
+  }
+  @media (max-width: 28rem) {
+    .preview {
+      grid-template-columns: 1fr;
+    }
+    .side {
       display: none;
     }
   }

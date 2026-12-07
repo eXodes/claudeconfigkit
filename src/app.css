@@ -124,6 +124,11 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Focus scrolls a control flush to its scroller's edge; the margin keeps its ring in view.
+   pre is a scroller, which Chrome makes focusable. */
+:where(a[href], button, input, select, textarea, summary, pre, [tabindex]) {
+  scroll-margin: var(--s2);
+}
 
 :where(button) {
   font: inherit;
