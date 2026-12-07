@@ -24,7 +24,7 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
 
 1. **Pick the commit.**
    - preview: the PR head sha from the event: `git fetch origin <sha>` then `git checkout --detach <sha>`. No event (manual run): use the current working tree and `HEAD`.
-   - live: a release tag `vX.Y.Z` of the **source repo**, so a fork publishes the original project's releases. The source is the `upstream` remote if there is one, else the fork's origin repo, else `origin` itself:
+   - live: a release tag `vX.Y.Z` of the **source repo**, so a fork publishes the original project's releases. The source is the `upstream` remote if there is one, else the repo `origin` was forked from, else `origin` itself. Run the `SRC` block, the `TAG` line and the fetch/checkout block below in one shell call, since variables may not survive between calls:
      ```sh
      slug() { git remote get-url "$1" | sed -E 's#.*github.com[:/]##; s#\.git$##'; }
      if git remote get-url upstream >/dev/null 2>&1; then SRC=$(slug upstream)
@@ -72,12 +72,12 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
 5. **Publish.** `publish_files` with:
    - `files`: `[{ "as": "index.html", "path": "<repo>/dist/index.html" }]`
    - `label`: `pr-<number>@<short sha>` for a PR preview, `v<version>@<short sha>` for live, `local@<short sha>` for a manual preview run
-   - Existing artifact: `slug`, `base_version` (the `version` from step 4), and `shared_live` (the `read` value, only when it is not `owner`). Set `title` for preview only.
+   - Existing artifact: `slug`, `base_version` (the `version` from step 4), and `shared_live` (the `read` value, only when it is not `owner`; for `public`, also `artifact_title` from `get_artifact`). Set `title` for preview only.
    - New artifact: no `slug`. Set `title` to the target title and `icon` to `settings`.
    - Leave icon and contract out when republishing so they are kept.
 6. **Conflict?** Re-run step 4 once and retry step 5. A second conflict: stop and report it.
-7. **Declare capabilities.** The app needs `desktop` and `sample`; publishing a file does not declare them. `read_declaration` with the slug. Both declared: skip. Otherwise `declare_capabilities` with the existing declaration plus the missing ones as `{}`, `base_version` from `read_declaration`, and `shared_live` when it is not `owner`. Conflict: read again and retry once. If it still fails, report that the artifact was published but the capabilities were not declared.
-8. **Report** the target, commit, new version id and artifact URL in the final message, and whether capabilities were added or already present. For a new artifact, say it was created and that it is private until the user shares it, and add "open it, choose Install as app, allow full access".
+7. **Declare capabilities.** The app needs `desktop` and `sample`; publishing a file does not declare them. `read_declaration` with the slug. Both declared: skip. Otherwise `declare_capabilities` with the existing declaration plus the missing ones as `{}`, `base_version` from `read_declaration`, and `shared_live` when it is not `owner` (for `public`, also `artifact_title` from `get_artifact`). Conflict: read again and retry once. Any other failure, or a second conflict: report that the artifact was published but the capabilities were not declared. A runtime contract assigned by this call is expected.
+8. **Report** the target, commit, live version id (from the declare call if it ran, since it publishes a new version) and artifact URL in the final message, and whether capabilities were added or already present. For a new artifact, say it was created and that it is private until the user shares it, and add "open it, choose Install as app, allow full access".
 
 ## Never
 
