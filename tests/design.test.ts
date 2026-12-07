@@ -80,8 +80,8 @@ test("component references resolve", () => {
 
 test("native elements are restyled", () => {
   expect(appCss).toMatch(/appearance:\s*none/);
+  expect(appCss).toMatch(/(^|\n)select\s*\{[^}]*appearance:\s*none/);
   for (const part of [
-    "select",
     'input[type="checkbox"]',
     "::details-content",
     "overflow-clip-margin: 4px",
@@ -96,6 +96,11 @@ test("native elements are restyled", () => {
 
 test("checkboxes and radios keep the platform control in forced colours", () => {
   expect(appCss).toMatch(/forced-colors: active\)[^@]*appearance:\s*auto/);
+});
+
+test("the scrollbar thumb and a focused invalid field stay visible", () => {
+  expect(appCss).toMatch(/scrollbar-color:\s*var\(--text-3\) transparent/);
+  expect(appCss).toMatch(/\[aria-invalid="true"\]:focus-visible\s*\{\s*outline-color:\s*var\(--err\)/);
 });
 
 test("the landing page is excluded from dark mode", () => {

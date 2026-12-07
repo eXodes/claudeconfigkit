@@ -184,6 +184,9 @@ select[aria-invalid="true"],
 :is(input, textarea, select)[aria-invalid="true"]:focus-visible {
   border-color: var(--err);
 }
+:is(input, textarea, select)[aria-invalid="true"]:focus-visible {
+  outline-color: var(--err);
+}
 
 select {
   appearance: none;
@@ -365,7 +368,7 @@ tbody tr:hover {
   scrollbar-width: thin;
 }
 :root {
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--text-3) transparent;
 }
 ::selection {
   background: var(--sel);

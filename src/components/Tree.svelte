@@ -145,6 +145,9 @@
     text-transform: none;
     letter-spacing: normal;
   }
+  .group summary::before {
+    margin-inline-end: 0;
+  }
   .grp {
     margin: var(--s3) 0 0;
     padding: 0 var(--s1);
