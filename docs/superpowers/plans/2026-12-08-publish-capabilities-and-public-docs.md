@@ -134,3 +134,20 @@ Publishing goes through the `publish-artifact` skill (`/publish-artifact preview
 - [ ] **Step 4: Verify.** `grep -n "^## " README.md` shows Features, Install, What it reads and writes, Safety model, Known limitations, Development, Docs, License. `git diff CLAUDE.md` touches only that paragraph. Run `npm run check` (0 errors, 0 warnings), `npx vitest run` (all pass), `npx vite build`.
 
 - [ ] **Step 5: Commit** `docs: clearer install and release info for the public repo`
+
+### Task 3: Note the change in past specs
+
+**Files:**
+- Modify: `docs/superpowers/specs/2026-12-06-project-meta-and-releases-design.md`, `docs/superpowers/specs/2026-12-04-artifact-deploy-design.md`
+
+- [ ] **Step 1: Releases spec.** Insert under the title, with a blank line either side:
+
+```markdown
+> Superseded in part by `2026-12-08-publish-capabilities-and-public-docs-design.md`: live publishes the source repo's release (the original project, in a fork), and the skill declares the `desktop` and `sample` capabilities. The text below is the original design.
+```
+
+- [ ] **Step 2: Deploy spec.** In its existing note, before "The text below is the original design.", add: "`2026-12-08-publish-capabilities-and-public-docs-design.md` later adds the capability declaration and fork releases."
+
+- [ ] **Step 3: Verify.** `git diff --stat docs/superpowers/specs` shows only those two files, additions in the notes only.
+
+- [ ] **Step 4: Commit** `docs: note newer publish design in past specs`
