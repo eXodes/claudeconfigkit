@@ -1,0 +1,33 @@
+docs/superpowers/plans/2026-12-08-publish-capabilities-and-public-docs.md
+  s_f4cc8da4d59f9e::t_c32c2f5706b756 70-74
+  s_f4cc8da4d59f9e::t_14955137671342 115
+README.md
+  s_f4cc8da4d59f9e::t_d962f42afde7c7 45
+.claude/skills/publish-artifact/SKILL.md
+  s_f4cc8da4d59f9e::t_481ecedc43554d 35
+  s_f4cc8da4d59f9e::t_a739ad61baf8d9 82
+  s_f4cc8da4d59f9e::t_61b6dff3b9e504 73
+  s_f4cc8da4d59f9e::t_c1bae777dc83ce 41
+  s_f4cc8da4d59f9e::t_58c9c3f656e39e 42
+  s_f4cc8da4d59f9e::t_eae65c0a565bc5 81
+docs/superpowers/specs/2026-12-08-publish-capabilities-and-public-docs-design.md
+  s_f4cc8da4d59f9e::t_74e7e6755e70da 57,59-61
+  s_f4cc8da4d59f9e::t_35add58470cdf6 63
+  s_f4cc8da4d59f9e::t_4edebcdb104b59 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9138050c8da0be6409875de3e31cc3536b4aad72",
+  "prompts": {},
+  "sessions": {
+    "s_f4cc8da4d59f9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55cdbead-72f7-4ffa-8477-eca975e14a08",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
