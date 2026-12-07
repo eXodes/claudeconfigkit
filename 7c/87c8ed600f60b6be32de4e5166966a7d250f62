@@ -1,0 +1,23 @@
+tests/support/memory-host.ts
+  s_4b2dc9a70375ca::t_8274ccadb23b21 74,76
+tests/scan/plugins.test.ts
+  s_4b2dc9a70375ca::t_c3c8e6f81a590d 1-215
+src/lib/scan/plugins.ts
+  s_4b2dc9a70375ca::t_880bd8c4fbcc37 1-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7c87c8ed600f60b6be32de4e5166966a7d250f62",
+  "prompts": {},
+  "sessions": {
+    "s_4b2dc9a70375ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b13b951e-6d4e-4c8a-b2d5-2de2caa0a54c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
