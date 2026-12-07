@@ -1,0 +1,21 @@
+docs/superpowers/specs/2026-12-07-plugin-tree-design.md
+  s_4b2dc9a70375ca::t_bac31d112b5d1a 103-114
+  s_4b2dc9a70375ca::t_d0fb4fcb2a9436 1-98,115-121
+  s_4b2dc9a70375ca::t_8feac99445a0ae 99-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "78b9b681e4f767bedacfd9b0c13aa1ad719b77d9",
+  "prompts": {},
+  "sessions": {
+    "s_4b2dc9a70375ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b13b951e-6d4e-4c8a-b2d5-2de2caa0a54c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
