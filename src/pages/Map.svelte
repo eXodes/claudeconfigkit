@@ -24,10 +24,14 @@
   const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
   const project = $derived(shown.includes(choice) ? choice : "");
   const g = $derived.by(() => {
-    const items = app.items.filter((i) => !i.project || shown.includes(i.project));
+    const hidden = (p: string) => !!app.prefs.projectMeta[p]?.hidden;
+    // a plugin installed only in hidden projects is hidden with them
+    const gone = new Set(app.plugins.filter((p) => p.projects?.every(hidden)).map((p) => p.id));
+    const plugins = app.plugins.filter((p) => !gone.has(p.id)).map((p) => (p.projects ? { ...p, projects: p.projects.filter((x) => !hidden(x)) } : p));
+    const items = app.items.filter((i) => (!i.project || shown.includes(i.project)) && !gone.has(i.fromPlugin ?? ""));
     const name = (p: string) => projectName(app.prefs.projectMeta, p);
-    if (!project) return graph(items, {}, name);
-    const lens = lensGraph(items, project, name);
+    if (!project) return graph(items, {}, name, plugins);
+    const lens = lensGraph(items, project, name, plugins);
     return showOff ? lens : withoutOff(lens);
   });
   const lay = $derived(layout(g, width));
@@ -158,6 +162,7 @@
       <li><span class="sw inherits"></span> inherited</li>
       <li><span class="sw disabled"></span> disabled here</li>
     {:else}
+      <li><span class="sw disabled"></span> disabled</li>
       <li><span class="sw overrides"></span> overrides</li>
       <li><span class="flag">⚠</span> conflict</li>
     {/if}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lensGraph, withoutOff } from "../../src/lib/views/lens";
 import type { Item } from "../../src/lib/scan/model";
+import type { Plugin } from "../../src/lib/scan/plugins";
 
 let n = 0;
 const item = (o: Partial<Item> & Pick<Item, "kind" | "name">): Item => ({ id: `i${n++}`, layer: "global", file: "/f", value: null, readonly: false, ...o });
@@ -11,12 +12,15 @@ const plugin = (name: string, value: boolean, layer: Item["layer"] = "global", p
 const userServer = (name: string, file = "/h/.claude.json") => item({ kind: "mcp", name, file });
 const pluginServer = (name: string, from: string) => item({ kind: "mcp", name, layer: "plugin", fromPlugin: from });
 
+const listed = (id: string, enabled = true, o: Partial<Plugin> = {}): Plugin => ({ id, source: "marketplace", enabled, ...o });
+const on = [listed("pl@m")];
+const lens = (items: Item[], plugins = on) => lensGraph(items, "/p", undefined, plugins);
 const edges = (g: ReturnType<typeof lensGraph>) => g.edges.map((e) => `${e.from}>${e.to}:${e.kind}`);
 const node = (g: ReturnType<typeof lensGraph>, id: string) => g.nodes.find((x) => x.id === id);
 
 describe("lensGraph", () => {
   it("inherits global servers and plugins", () => {
-    const g = lensGraph([userServer("fs"), plugin("pl@m", true), pluginServer("ps", "pl@m")], "/p");
+    const g = lensGraph([userServer("fs"), plugin("pl@m", true), pluginServer("ps", "pl@m")], "/p", undefined, on);
     expect(edges(g)).toEqual(
       expect.arrayContaining(["layer:global>mcp:fs:inherits", "layer:global>plugin:pl@m:inherits", "plugin:pl@m>mcp:plugin:pl@m:ps:provides"]),
     );
@@ -38,7 +42,7 @@ describe("lensGraph", () => {
   });
 
   it("plugin disabled by project settings", () => {
-    const g = lensGraph([plugin("pl@m", true), plugin("pl@m", false, "project-shared", "/p"), pluginServer("ps", "pl@m")], "/p");
+    const g = lens([plugin("pl@m", true), plugin("pl@m", false, "project-shared", "/p"), pluginServer("ps", "pl@m")]);
     expect(node(g, "plugin:pl@m")).toMatchObject({ state: "off", reason: "Disabled in this project" });
     expect(edges(g)).toContain("layer:global>plugin:pl@m:disabled");
     expect(node(g, "mcp:plugin:pl@m:ps")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
@@ -46,17 +50,17 @@ describe("lensGraph", () => {
   });
 
   it("uses the project's own server state for plugin servers", () => {
-    const g = lensGraph([plugin("pl@m", true), pluginServer("ps", "pl@m"), mcpState("/p", "plugin:pl:ps", false)], "/p");
+    const g = lens([plugin("pl@m", true), pluginServer("ps", "pl@m"), mcpState("/p", "plugin:pl:ps", false)]);
     expect(node(g, "mcp:plugin:pl@m:ps")).toMatchObject({ state: "off", reason: "Disabled in this project" });
   });
 
   it("plugin enabled only by the project", () => {
     const items = [plugin("pl@m", false), plugin("pl@m", true, "project-local", "/p"), pluginServer("ps", "pl@m")];
-    const g = lensGraph(items, "/p");
+    const g = lens(items, [listed("pl@m", false)]);
     expect(node(g, "plugin:pl@m")).toMatchObject({ state: "on", detail: "Enabled in this project" });
     expect(edges(g)).toContain("project:/p>plugin:pl@m:provides");
     expect(node(g, "mcp:plugin:pl@m:ps")?.state).toBe("on");
-    const none = lensGraph([plugin("pl@m", false), pluginServer("ps", "pl@m")], "/p");
+    const none = lens([plugin("pl@m", false), pluginServer("ps", "pl@m")], [listed("pl@m", false)]);
     expect(node(none, "plugin:pl@m")).toBeUndefined();
     expect(node(none, "mcp:plugin:pl@m:ps")).toBeUndefined();
   });
@@ -64,7 +68,7 @@ describe("lensGraph", () => {
   it("local settings beat shared beat user", () => {
     const state = (...v: [boolean, boolean, boolean]) =>
       node(
-        lensGraph([plugin("pl@m", v[0]), plugin("pl@m", v[1], "project-shared", "/p"), plugin("pl@m", v[2], "project-local", "/p")], "/p"),
+        lens([plugin("pl@m", v[0]), plugin("pl@m", v[1], "project-shared", "/p"), plugin("pl@m", v[2], "project-local", "/p")]),
         "plugin:pl@m",
       )?.state;
     expect(state(true, false, true)).toBe("on");
@@ -73,25 +77,44 @@ describe("lensGraph", () => {
 
   it("plugin with no enabledPlugins entry is on", () => {
     const items = [pluginServer("stripe", "stripe@synced")];
-    const g = lensGraph(items, "/p");
+    const synced = [listed("stripe@synced", true, { source: "synced" })];
+    const g = lens(items, synced);
     expect(node(g, "plugin:stripe@synced")).toMatchObject({ state: "on" });
     expect(node(g, "mcp:plugin:stripe@synced:stripe")).toMatchObject({ state: "on", label: "stripe" });
     expect(edges(g)).toEqual(expect.arrayContaining(["layer:global>plugin:stripe@synced:inherits", "plugin:stripe@synced>mcp:plugin:stripe@synced:stripe:provides"]));
-    const off = lensGraph([...items, mcpState("/p", "plugin:stripe:stripe", false)], "/p");
+    const off = lens([...items, mcpState("/p", "plugin:stripe:stripe", false)], synced);
     expect(node(off, "mcp:plugin:stripe@synced:stripe")?.state).toBe("off");
   });
 
   it("plugin off in user and project drops it and its servers", () => {
-    const g = lensGraph([plugin("pl@m", false), plugin("pl@m", false, "project-shared", "/p"), pluginServer("ps", "pl@m")], "/p");
+    const g = lens([plugin("pl@m", false), plugin("pl@m", false, "project-shared", "/p"), pluginServer("ps", "pl@m")], [listed("pl@m", false)]);
     expect(g.nodes.map((x) => x.id).sort()).toEqual(["layer:global", "project:/p"]);
   });
 
   it("plugin server keeps its own state beside a same-named user server", () => {
     const items = [userServer("x"), plugin("pl@m", true), plugin("pl@m", false, "project-local", "/p"), pluginServer("x", "pl@m")];
-    const g = lensGraph(items, "/p");
+    const g = lens(items);
     expect(node(g, "mcp:x")?.state).toBe("on");
     expect(node(g, "mcp:plugin:pl@m:x")?.state).toBe("off");
     expect(withoutOff(g).nodes.map((x) => x.id)).toContain("mcp:x");
+  });
+
+  it("a marketplace plugin the list says is off is not inherited", () => {
+    const g = lens([pluginServer("ps", "pl@m")], [listed("pl@m", false)]);
+    expect(g.nodes.map((x) => x.id)).toEqual(["layer:global", "project:/p"]);
+  });
+
+  it("a project-only plugin appears only in its project, provided by the project", () => {
+    const items = [pluginServer("ps", "pl@m")];
+    const only = [listed("pl@m", true, { projects: ["/p"], enabledIn: ["/p"] })];
+    const g = lens(items, only);
+    expect(edges(g)).toContain("project:/p>plugin:pl@m:provides");
+    expect(node(g, "plugin:pl@m")?.detail).toBe("Enabled in this project");
+    expect(node(lensGraph(items, "/q", undefined, only), "plugin:pl@m")).toBeUndefined();
+  });
+
+  it("an enabledPlugins entry for a plugin not in the list draws no node", () => {
+    expect(node(lens([plugin("gone@m", true)], []), "plugin:gone@m")).toBeUndefined();
   });
 
   it("ignores global servers that are not in .claude.json", () => {

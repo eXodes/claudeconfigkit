@@ -1,4 +1,5 @@
 import type { Item } from "../scan/model";
+import type { Plugin } from "../scan/plugins";
 import { baseName } from "../scan/projects";
 
 export type Node = { id: string; label: string; group: "layer" | "project" | "plugin" | "mcp"; warn?: string; state?: "on" | "off"; reason?: string; detail?: string };
@@ -6,7 +7,12 @@ export type Edge = { from: string; to: string; kind: "provides" | "overrides" | 
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export function graph(items: Item[], filter: { project?: string }, name: (project: string) => string = baseName): { nodes: Node[]; edges: Edge[] } {
+export function graph(
+  items: Item[],
+  filter: { project?: string },
+  name: (project: string) => string = baseName,
+  plugins: Plugin[] = [],
+): { nodes: Node[]; edges: Edge[] } {
   const nodes = new Map<string, Node>();
   const edges = new Map<string, Edge>();
   const node = (n: Node) => { nodes.set(n.id, n); return n.id; };
@@ -14,16 +20,23 @@ export function graph(items: Item[], filter: { project?: string }, name: (projec
   const owners = new Map<string, Set<string>>();
   const globalKeys = new Set<string>();
   const projectKeys = new Map<string, Set<string>>();
+  const listed = new Map(plugins.map((p) => [p.id, p]));
+  const projectNode = (p: string) => node({ id: `project:${p}`, label: name(p), group: "project" });
 
   for (const it of items) {
     if (it.layer === "managed") continue;
     const isProj = it.layer === "project-shared" || it.layer === "project-local";
     if (isProj && filter.project && it.project !== filter.project) continue;
     let owner: string;
-    if (isProj && it.project) owner = node({ id: `project:${it.project}`, label: name(it.project), group: "project" });
+    if (isProj && it.project) owner = projectNode(it.project);
     else if (it.layer === "plugin" && it.fromPlugin) {
-      owner = node({ id: `plugin:${it.fromPlugin}`, label: it.fromPlugin, group: "plugin" });
-      edge(node({ id: "layer:global", label: "Global", group: "layer" }), owner, "provides");
+      const plugin = listed.get(it.fromPlugin);
+      const only = plugin?.projects?.filter((p) => !filter.project || p === filter.project);
+      if (only && !only.length) continue;
+      const off = plugin?.enabled === false;
+      owner = node({ id: `plugin:${it.fromPlugin}`, label: it.fromPlugin, group: "plugin", ...(off ? { state: "off", reason: "Disabled" } : {}) });
+      for (const from of only?.map(projectNode) ?? [node({ id: "layer:global", label: "Global", group: "layer" })])
+        edge(from, owner, off ? "disabled" : "provides");
     } else if (it.layer === "desktop") owner = node({ id: "layer:desktop", label: "Desktop", group: "layer" });
     else owner = node({ id: "layer:global", label: "Global", group: "layer" });
 

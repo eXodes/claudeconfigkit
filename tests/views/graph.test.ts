@@ -45,6 +45,19 @@ describe("graph", () => {
     const g = graph([item({ kind: "mcp", name: "fs" }), item({ kind: "mcp", name: "fs" })], {});
     expect(g.nodes.find((x) => x.id === "mcp:fs")?.warn).toBeUndefined();
   });
+  it("a disabled plugin node is off", () => {
+    const g = graph(items, {}, undefined, [{ id: "pl@m", source: "marketplace", enabled: false }]);
+    expect(g.nodes.find((x) => x.id === "plugin:pl@m")).toMatchObject({ state: "off", reason: "Disabled" });
+    expect(g.edges).toContainEqual({ from: "layer:global", to: "plugin:pl@m", kind: "disabled" });
+    expect(g.edges.some((e) => e.to === "plugin:pl@m" && e.kind === "provides")).toBe(false);
+  });
+  it("a project-only plugin hangs from its project, not Global", () => {
+    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: true, projects: ["/r"], enabledIn: ["/r"] }];
+    const g = graph(items, {}, undefined, list);
+    expect(g.edges.filter((e) => e.to === "plugin:pl@m")).toEqual([{ from: "project:/r", to: "plugin:pl@m", kind: "provides" }]);
+    expect(g.nodes.find((x) => x.id === "project:/r")?.label).toBe("r");
+    expect(graph(items, { project: "/p" }, undefined, list).nodes.map((x) => x.id)).not.toContain("plugin:pl@m");
+  });
   it("related walks ancestors and descendants", () => {
     const g = graph(items, { project: "/p" });
     const pl = related(g, ["plugin:pl@m"]);
