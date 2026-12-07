@@ -63,7 +63,7 @@
     {#if !turns.length}
       <div class="empty-state">
         <Icon name="sparkle" size={32} />
-        <h2>Ask Claude</h2>
+        <h2>Start a conversation</h2>
         <p class="muted">Ask for a review of your config, or describe a change. Claude proposes changes as cards. Nothing is written until you apply one.</p>
       </div>
     {/if}

@@ -55,7 +55,7 @@
       <h2 class="muted">{g.check}</h2>
       <ul>
         {#each g.rows as r (r.key)}
-          <li animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
+          <li class="finding" animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
             <span class="dot {r.severity}" role="img" aria-label={r.severity}></span>
             {#if r.exists}<a class="name" href={href("home", r.itemId)}>{r.name}</a>{:else}<span class="name">{r.name}</span>{/if}
             <span class="muted message">{r.message}</span>
@@ -115,8 +115,8 @@
     min-width: 0;
     transition: background-color var(--dur-fast) var(--ease-out);
   }
-  li:hover {
-    background: var(--hover);
+  .finding:hover {
+    background: var(--side);
   }
   li > * {
     min-width: 0;

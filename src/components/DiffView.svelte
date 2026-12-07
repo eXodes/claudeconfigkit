@@ -24,8 +24,10 @@
   }
   .add {
     background: var(--add);
+    box-shadow: inset 3px 0 var(--ok);
   }
   .del {
     background: var(--del);
+    box-shadow: inset 3px 0 var(--err);
   }
 </style>

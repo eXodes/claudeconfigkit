@@ -229,8 +229,8 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Tab:** text only, accent underline when selected.
 - **Dialog:** panel surface, `lg` radius, `--shadow-lg`.
 - **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
-- **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes.
-- **List rows:** no dividing lines; spacing separates them and `hover` tints the one under the pointer.
+- **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
+- **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not.
 
 ## Do's and Don'ts
 
