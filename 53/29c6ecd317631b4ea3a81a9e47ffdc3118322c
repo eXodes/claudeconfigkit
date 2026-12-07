@@ -1,0 +1,32 @@
+tests/schema/settings.test.ts
+  s_997b7484e30e87::t_ef6c9fb64ee209 110-123
+tests/ui/editor.svelte.test.ts
+  s_997b7484e30e87::t_ef6c9fb64ee209 76-99
+tests/ui/setting-input.svelte.test.ts
+  s_997b7484e30e87::t_ef6c9fb64ee209 13-14,40-49
+  s_997b7484e30e87::t_636c4a107b527a 50
+docs/superpowers/specs/2026-12-08-settings-typed-editor-design.md
+  s_997b7484e30e87::t_740cad7a3c1aef 70-71,74,78
+src/components/Editor.svelte
+  s_997b7484e30e87::t_740cad7a3c1aef 5,15,56-58,146,153,163
+src/lib/schema/settings.ts
+  s_997b7484e30e87::t_740cad7a3c1aef 130,132,178-179
+src/components/SettingInput.svelte
+  s_997b7484e30e87::t_740cad7a3c1aef 6,8,12,18,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5329c6ecd317631b4ea3a81a9e47ffdc3118322c",
+  "prompts": {},
+  "sessions": {
+    "s_997b7484e30e87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1deed3c1-2340-499b-96c8-746572f343c2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
