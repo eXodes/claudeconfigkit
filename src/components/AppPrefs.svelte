@@ -10,7 +10,7 @@
   let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();
 
   const snap = () => {
-    const { claude, disabledChecks, driftMs, retention, redactPatterns } = $state.snapshot(app.prefs);
+    const { claude, disabledChecks, driftMs, retention, redactPatterns, wrapDiff } = $state.snapshot(app.prefs);
     return {
       tier: claude.modelTier,
       model: claude.model ?? "",
@@ -20,6 +20,7 @@
       age: retention.maxAgeDays ? String(retention.maxAgeDays) : "",
       entries: retention.maxEntries ? String(retention.maxEntries) : "",
       patterns: redactPatterns.join("\n"),
+      wrap: wrapDiff,
     };
   };
   let saved = $state(snap());
@@ -58,6 +59,7 @@
         driftMs: Math.round(Number(d.drift) * 1000),
         retention: { ...(maxAgeDays ? { maxAgeDays } : {}), ...(maxEntries ? { maxEntries } : {}) },
         redactPatterns: [...new Set(d.patterns.split("\n").map((x) => x.trim()).filter(Boolean))],
+        wrapDiff: d.wrap,
       });
       saved = snap();
       d = snap();
@@ -234,6 +236,14 @@
         <input id="app-entries" bind:value={d.entries} inputmode="numeric" placeholder="No limit" aria-invalid={problem.entries ? "true" : undefined} aria-describedby="app-entries-help" />
         <span id="app-entries-help" class="help" class:bad={!!problem.entries}>{problem.entries ?? "Leave empty for no limit"}</span>
       </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Diffs</legend>
+      <label class="check">
+        <input type="checkbox" bind:checked={d.wrap} />
+        <span>Wrap long lines in diffs</span>
+      </label>
     </fieldset>
 
     <fieldset>

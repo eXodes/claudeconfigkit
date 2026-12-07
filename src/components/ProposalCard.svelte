@@ -49,6 +49,7 @@
 <style>
   article {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s2);
     padding: var(--s3);
     border-radius: var(--r-md);

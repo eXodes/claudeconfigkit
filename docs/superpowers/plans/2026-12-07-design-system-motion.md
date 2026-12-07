@@ -205,3 +205,14 @@ Markup and CSS only.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Render the proposals after the anchor chip (at the end if none); wrap diff lines with a hanging indent.
 - [ ] **Step 4:** Gates, browser check with a fake streaming sample, commit `fix(ask): keep proposals where they were made and wrap diff lines`.
+
+### Task 11: Diff wrapping as a preference
+
+**Files:** `src/lib/prefs.ts`, `src/components/{DiffView,AppPrefs,ProposalCard,ProposalGroup,QuickChange}.svelte`, `tests/prefs.test.ts`, `tests/design.test.ts`.
+
+**Interfaces — Produces:** `Prefs.wrapDiff: boolean`, default `false`.
+
+- [ ] **Step 1: Failing tests:** default and invalid values read `false`; `true` round-trips; `DiffView` scrolls by default with a full-width highlight and wraps under `.wrap`; grids holding a diff cannot be widened by it.
+- [ ] **Step 2:** Run — FAIL.
+- [ ] **Step 3:** Add the preference and checkbox; style both modes.
+- [ ] **Step 4:** Gates, browser check, commit `feat(prefs): make diff line wrapping optional`.

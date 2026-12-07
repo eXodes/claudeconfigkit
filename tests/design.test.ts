@@ -145,10 +145,14 @@ test("the progress bar is themed", () => {
   expect(appCss).toContain("::-webkit-progress-value");
 });
 
-test("long diff lines wrap instead of scrolling out of their highlight", () => {
+test("diff lines scroll by default with a full-width highlight, and wrap only on request", () => {
   const diff = readFileSync("src/components/DiffView.svelte", "utf8");
-  expect(diff).toMatch(/white-space: pre-wrap;/);
-  expect(diff).toMatch(/overflow-wrap: anywhere;/);
+  expect(diff).toContain("class:wrap={app.prefs.wrapDiff}");
+  expect(diff).toMatch(/code\s*\{[^}]*width: max-content;[^}]*min-width: 100%;/);
+  expect(diff).toMatch(/\n  span\s*\{[^}]*white-space: pre;/);
+  expect(diff).toMatch(/\.wrap span\s*\{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/);
+  for (const f of ["components/ProposalCard", "components/ProposalGroup", "components/QuickChange"])
+    expect(readFileSync(`src/${f}.svelte`, "utf8"), f).toContain("grid-template-columns: minmax(0, 1fr);");
 });
 
 test("a long unbroken word in an answer wraps inside the page", () => {

@@ -24,6 +24,12 @@ describe("prefs", () => {
     expect(await loadPrefs(h, A)).toEqual({ ...DEFAULT_PREFS, retention: { maxEntries: 50 } });
   });
 
+  it("diff lines do not wrap unless the saved value is true", async () => {
+    expect(DEFAULT_PREFS.wrapDiff).toBe(false);
+    expect((await loadPrefs(createMemoryHost({ [F]: JSON.stringify({ wrapDiff: "yes" }) }), A)).wrapDiff).toBe(false);
+    expect((await loadPrefs(createMemoryHost({ [F]: JSON.stringify({ wrapDiff: true }) }), A)).wrapDiff).toBe(true);
+  });
+
   it("corrupt or non-object file gives defaults", async () => {
     expect(await loadPrefs(createMemoryHost({ [F]: "{nope" }), A)).toEqual(DEFAULT_PREFS);
     expect(await loadPrefs(createMemoryHost({ [F]: "[1]" }), A)).toEqual(DEFAULT_PREFS);
@@ -34,7 +40,7 @@ describe("prefs", () => {
     const p: Prefs = {
       claude: { modelTier: "complex", model: "m", effort: "high" },
       projects: ["/x"], projectMeta: { "/x": { name: "X", label: "work", hidden: true } }, includeDesktop: false, disabledChecks: ["c"], driftMs: 2000,
-      retention: { maxAgeDays: 30, maxEntries: 10 }, redactPatterns: ["sk-.*"],
+      retention: { maxAgeDays: 30, maxEntries: 10 }, redactPatterns: ["sk-.*"], wrapDiff: true,
     };
     await savePrefs(h, A, p);
     expect([...h.files.keys()]).toEqual([F]);

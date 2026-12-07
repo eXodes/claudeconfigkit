@@ -23,6 +23,7 @@ The 2026-12-04 UI revamp gave ClaudeConfigKit tokens in `src/app.css`. The owner
 ## Non-goals
 
 - New pages, checks or write actions.
+- Preferences beyond the diff wrapping option.
 - Changes to `write.ts`, `actions.ts`, `history/`, `claude/redact.ts`, `claude/tools.ts`, `platform/host.ts` or the `index.html` manifest.
 - A new look. The "Warm Claude" palette and system font stay.
 - Expressive motion: no springs, staggers, hover lifts or Map layout animation.
@@ -137,7 +138,8 @@ Rejected: a looping bar (cannot tell where it is or whether it is stuck); a skel
 ### Ask Claude answers
 
 - Proposal cards sit where Claude proposed them, and stay there while the rest of the answer streams in below. Several proposals stay one group at the first one. Rejected: holding cards until the answer ends (the owner wants them usable at once).
-- Diffs wrap long lines, indented past the +/- mark, so the red and green highlight covers the whole line.
+- Diff lines do not wrap: they scroll sideways, and the red and green highlight covers each whole line.
+- "Wrap long lines in diffs" (Preferences, App; off by default) wraps them instead, indented past the +/- mark. It applies to every diff.
 
 ### Polish
 
