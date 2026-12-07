@@ -1,0 +1,27 @@
+src/lib/views/lens.ts
+  s_4b2dc9a70375ca::t_6ffc5178ffa4fc 3,13,25,27-28,31-37,43
+src/lib/views/graph.ts
+  s_4b2dc9a70375ca::t_6ffc5178ffa4fc 2,10-15,23-24,31,33-39
+src/pages/Map.svelte
+  s_4b2dc9a70375ca::t_6ffc5178ffa4fc 27-31,33-34,165
+tests/views/graph.test.ts
+  s_4b2dc9a70375ca::t_df015091ea8e0c 48-60
+tests/views/lens.test.ts
+  s_4b2dc9a70375ca::t_e1eefe22b6f9f5 4,15-17,23,45,53,59,63,71,80-81,85,90,96,102-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "22d8a981e3d34727b06aeaa49b0939132be1b059",
+  "prompts": {},
+  "sessions": {
+    "s_4b2dc9a70375ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b13b951e-6d4e-4c8a-b2d5-2de2caa0a54c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
