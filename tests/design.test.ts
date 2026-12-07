@@ -144,3 +144,9 @@ test("the progress bar is themed", () => {
   expect(appCss).toMatch(/(^|\n)progress\s*\{[^}]*appearance:\s*none/);
   expect(appCss).toContain("::-webkit-progress-value");
 });
+
+test("long diff lines wrap instead of scrolling out of their highlight", () => {
+  const diff = readFileSync("src/components/DiffView.svelte", "utf8");
+  expect(diff).toMatch(/white-space: pre-wrap;/);
+  expect(diff).toMatch(/overflow-wrap: anywhere;/);
+});

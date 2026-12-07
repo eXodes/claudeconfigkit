@@ -19,8 +19,11 @@
   }
   span {
     display: block;
-    padding: 0 var(--s3);
-    white-space: pre;
+    /* the hanging indent keeps wrapped text clear of the +/- mark */
+    padding: 0 var(--s3) 0 calc(var(--s3) + 2ch);
+    text-indent: -2ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .add {
     background: var(--add);

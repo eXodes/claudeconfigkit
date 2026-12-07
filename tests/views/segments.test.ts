@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { segments, toolLabel, type ToolEvent } from "../../src/lib/views/segments";
+import { proposalAnchor, segments, toolLabel, type ToolEvent } from "../../src/lib/views/segments";
 
 const ev = (name: string, at: number, ok = true): ToolEvent => ({ name, label: name, ok, at });
 
@@ -47,5 +47,24 @@ describe("toolLabel", () => {
     expect(toolLabel("list_findings", null)).toBe("List findings");
     expect(toolLabel("propose_change", {})).toBe("Propose change");
     expect(toolLabel("other", {})).toBe("other");
+  });
+});
+
+describe("proposalAnchor", () => {
+  const call = (name: string, at: number, ok = true): ToolEvent => ({ name, label: name, ok, at });
+
+  it("stays at the proposing call while later text streams in below it", () => {
+    const events = [call("read_item", 0), call("propose_change", 0)];
+    expect(proposalAnchor(segments("", events))).toBe(1);
+    expect(proposalAnchor(segments("I removed the extra lines.", events))).toBe(1);
+  });
+
+  it("skips a refused proposal", () => {
+    const events = [call("propose_change", 0, false), call("propose_change", 5)];
+    expect(proposalAnchor(segments("Done.", events))).toBe(2);
+  });
+
+  it("is -1 without a proposing call", () => {
+    expect(proposalAnchor(segments("Hello", []))).toBe(-1);
   });
 });

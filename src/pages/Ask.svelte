@@ -17,7 +17,7 @@
   import ProposalGroup from "../components/ProposalGroup.svelte";
   import Markdown from "../components/Markdown.svelte";
   import Icon from "../components/Icon.svelte";
-  import { segments } from "../lib/views/segments";
+  import { proposalAnchor, segments } from "../lib/views/segments";
 
   let sample = $state<Sample | null | undefined>(undefined);
   getSample().then((s) => (sample = s));
@@ -48,6 +48,14 @@
   }
 </script>
 
+{#snippet proposed(t: Turn)}
+  {#if t.proposals.length > 1}
+    <ProposalGroup entries={t.proposals} prompt={t.prompt} {writer} />
+  {:else}
+    {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
+  {/if}
+{/snippet}
+
 <div class="page ask">
   <header class="page-head">
     <h1>Ask Claude</h1>
@@ -71,18 +79,17 @@
     <div class="log">
       {#each turns as t (t.id)}
         <div class="you"><Markdown text={t.prompt} /></div>
+        {@const segs = segments(t.text, t.events)}
+        {@const anchor = proposalAnchor(segs)}
         <div class="answer">
-          {#each segments(t.text, t.events) as s}
+          {#each segs as s, i}
             {#if s.t === "text"}<Markdown text={s.v} />{:else}<span class="chip" class:bad={!s.e.ok}>{s.e.label}</span>{/if}
+            {#if i === anchor}{@render proposed(t)}{/if}
           {:else}
             {#if t.status === "running"}<p class="muted">Thinking…</p>{/if}
           {/each}
           {#each t.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
-          {#if t.proposals.length > 1}
-            <ProposalGroup entries={t.proposals} prompt={t.prompt} {writer} />
-          {:else}
-            {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
-          {/if}
+          {#if anchor < 0}{@render proposed(t)}{/if}
           {#if t.status === "stopped"}<p class="muted">Stopped.</p>{/if}
           {#if t.truncated}<p class="muted">The answer was cut short.</p>{/if}
           {#if t.error}<p class="callout err">{t.error}</p>{/if}

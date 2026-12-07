@@ -194,3 +194,14 @@ Markup and CSS only.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Set `bootStep` in `boot1`; loading screen in `App.svelte`; `progress` styles with token-based durations.
 - [ ] **Step 4:** Gates, browser check, commit `feat(design): show loading progress`.
+
+### Task 10: Proposal placement and wrapped diffs
+
+**Files:** `src/lib/views/segments.ts`, `src/pages/Ask.svelte`, `src/components/DiffView.svelte`, `tests/views/segments.test.ts`, `tests/design.test.ts`.
+
+**Interfaces — Produces:** `proposalAnchor(segs: Segment[]): number` (index of the first successful `propose_change` chip, or -1).
+
+- [ ] **Step 1: Failing tests:** the anchor does not move as text grows, skips a refused call, is -1 without one; the diff wraps.
+- [ ] **Step 2:** Run — FAIL.
+- [ ] **Step 3:** Render the proposals after the anchor chip (at the end if none); wrap diff lines with a hanging indent.
+- [ ] **Step 4:** Gates, browser check with a fake streaming sample, commit `fix(ask): keep proposals where they were made and wrap diff lines`.

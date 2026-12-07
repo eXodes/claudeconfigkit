@@ -134,6 +134,11 @@ The app icon, a themed native `<progress>` bar and the name of the current boot 
 
 Rejected: a looping bar (cannot tell where it is or whether it is stuck); a skeleton of Home (more markup to keep in step).
 
+### Ask Claude answers
+
+- Proposal cards sit where Claude proposed them, and stay there while the rest of the answer streams in below. Several proposals stay one group at the first one. Rejected: holding cards until the answer ends (the owner wants them usable at once).
+- Diffs wrap long lines, indented past the +/- mark, so the red and green highlight covers the whole line.
+
 ### Polish
 
 - Separate surfaces with background and spacing before borders.
