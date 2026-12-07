@@ -71,6 +71,10 @@
 </div>
 
 <style>
+  /* Keeps a focused link from scrolling in under the sticky table header. */
+  .page {
+    scroll-padding-top: var(--s7);
+  }
   label select {
     margin-left: var(--s2);
   }

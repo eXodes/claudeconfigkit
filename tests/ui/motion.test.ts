@@ -20,6 +20,7 @@ afterEach(() => {
   // First: everything below needs the real document back.
   vi.unstubAllGlobals();
   delete (document as { startViewTransition?: unknown }).startViewTransition;
+  delete (document as { getAnimations?: unknown }).getAnimations;
   vi.restoreAllMocks();
   document.documentElement.removeAttribute("style");
   visit("#/home");
@@ -84,7 +85,6 @@ test("a page change while a dialog fades out skips the transition", () => {
   const fading = { effect: { target: document.createElement("dialog") } } as unknown as Animation;
   Object.defineProperty(document, "getAnimations", { value: () => [fading], configurable: true });
   visit("#/effective");
-  delete (document as { getAnimations?: unknown }).getAnimations;
   expect(start).not.toHaveBeenCalled();
   expect(route.page).toBe("effective");
 });

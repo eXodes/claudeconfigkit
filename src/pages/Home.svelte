@@ -78,7 +78,7 @@
   <div class="pane main">
     <!-- One key for all three views: a key inside an if branch would be new each switch and never play. -->
     {#key item ? `${editing}:${item.id}` : ""}
-      <div class="swap" in:fly={{ y: 4, duration: dur("base") }}>
+      <div class="swap" in:fly={{ y: -4, duration: dur("base") }}>
         {#if item && editing}
           <Editor {item} onclose={() => (editing = false)} />
         {:else if item}
