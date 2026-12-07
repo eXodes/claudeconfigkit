@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { CHECKS } from "../lib/checks";
   import { expandHome } from "../lib/platform/host";
@@ -243,7 +245,7 @@
       </div>
     </fieldset>
 
-    {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status">{status.text}</p>{/if}
+    {#if status}<p class="callout {status.ok ? 'ok' : 'err'}" role="status" in:slide={{ duration: dur("base") }}>{status.text}</p>{/if}
     <div class="form-foot">
       <button class="primary" onclick={save} disabled={busy || !changed || Object.keys(problem).length > 0}>Save</button>
       <button onclick={() => (d = snap())} disabled={busy || !changed}>Revert</button>

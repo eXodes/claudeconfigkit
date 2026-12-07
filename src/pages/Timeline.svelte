@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { href, route } from "../lib/router.svelte";
   import type { Entry } from "../lib/history/store";
@@ -71,7 +74,7 @@
 
   {#each shown.slice(0, limit) as e (e.id)}
     {@const files = visibleFiles(e, file)}
-    <article class="entry">
+    <article class="entry" animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
       <button class="summary" aria-expanded={!!open[e.id]} onclick={() => (open[e.id] = !open[e.id])}>
         <span class="chev"><Icon name="chevron" /></span>
         <span class="badge {e.source === 'drift' ? 'warn' : ''}">{sourceLabel(e)}</span>

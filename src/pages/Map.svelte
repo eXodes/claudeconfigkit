@@ -230,6 +230,9 @@
     fill: var(--side);
     stroke: var(--text-3);
     stroke-width: 1.5;
+    transition:
+      fill var(--dur-fast) var(--ease-out),
+      stroke var(--dur-fast) var(--ease-out);
   }
   .node.layer rect {
     stroke: var(--accent-500);

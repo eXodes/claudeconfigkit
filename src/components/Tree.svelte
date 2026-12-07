@@ -196,6 +196,7 @@
     color: var(--text);
     text-decoration: none;
     white-space: nowrap;
+    transition: background var(--dur-fast) var(--ease-out);
   }
   a:hover {
     background: var(--hover);

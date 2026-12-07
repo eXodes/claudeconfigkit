@@ -50,6 +50,14 @@ test("a page change runs in a view transition and ends on the last hash", () => 
   expect(route).toEqual({ page: "map", param: "x" });
 });
 
+test("going back before the transition runs does not restore the abandoned page", () => {
+  const { run } = stubTransitions();
+  visit("#/map");
+  visit("#/home");
+  run();
+  expect(route.page).toBe("home");
+});
+
 test("a param change on the same page skips the transition", () => {
   visit("#/map");
   const { start } = stubTransitions();

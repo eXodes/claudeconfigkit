@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fly } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import type { ProposalEntry } from "../lib/claude/apply";
@@ -12,7 +14,7 @@
   const where = $derived(app.host?.home ? p.file.replace(app.host.home, "~") : p.file);
 </script>
 
-<article class:done={status === "applied" || status === "discarded"}>
+<article class:done={status === "applied" || status === "discarded"} in:fly={{ y: 8, duration: dur("slow") }}>
   <header class="head">
     {#if selectable}
       <input type="checkbox" bind:checked={entry.include} disabled={status !== "open"} aria-label={`Include ${item ? item.name : (p.keyPath?.join(".") ?? where)}`} />

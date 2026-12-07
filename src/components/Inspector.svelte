@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { availableActions, type Action } from "../lib/actions";
   import { app, canEdit } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
@@ -142,7 +144,7 @@
       </div>
     </form>
   {/if}
-  {#if app.notice}<p class="callout {app.notice.ok ? 'ok' : 'err'}" role="status">{app.notice.text}</p>{/if}
+  {#if app.notice}<p class="callout {app.notice.ok ? 'ok' : 'err'}" role="status" in:slide={{ duration: dur("base") }}>{app.notice.text}</p>{/if}
 
   <h3>Value</h3>
   {#if doc}

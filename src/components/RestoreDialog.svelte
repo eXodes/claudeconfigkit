@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fade, slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { fileLabel } from "../lib/views/timeline";
   import type { RestoreChange, RestorePlan, Scope } from "../lib/history/restore";
@@ -62,7 +64,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && !running && onclose()} />
 
-<div class="dialog" role="dialog" aria-label={title} tabindex="-1" bind:this={el}>
+<div class="dialog" role="dialog" aria-label={title} tabindex="-1" bind:this={el} in:fade|global={{ duration: dur("base") }}>
   <h2>{title}</h2>
   {#if loadError}
     <p class="callout err">{loadError}</p>
@@ -90,7 +92,7 @@
       </div>
     {/if}
   {/each}
-  {#if failure}<p class="callout err" role="alert">{failure}</p>{/if}
+  {#if failure}<p class="callout err" role="alert" in:slide={{ duration: dur("base") }}>{failure}</p>{/if}
   <div class="row">
     {#if plan?.changes.length && !loadError}
       <button class="primary" onclick={restore} disabled={running}>{running ? "Restoring…" : "Restore"}</button>

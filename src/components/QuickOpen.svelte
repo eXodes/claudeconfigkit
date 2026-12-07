@@ -7,6 +7,9 @@
 
 <script lang="ts">
   import { tick } from "svelte";
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { go } from "../lib/router.svelte";
   import { PAGE_ICON, quickResults, type QuickResult } from "../lib/views/quickopen";
@@ -85,7 +88,7 @@
   />
   <ul id="quickopen-list" role="listbox" aria-label="Results" bind:this={list}>
     {#each results as r, i (r.kind === "page" ? `p:${r.page}` : r.id)}
-      <li id="quickopen-{i}" role="option" aria-selected={i === cur} tabindex="-1" onclick={() => open(r)} onkeydown={onKey} onmousemove={() => (sel = i)}>
+      <li animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }} id="quickopen-{i}" role="option" aria-selected={i === cur} tabindex="-1" onclick={() => open(r)} onkeydown={onKey} onmousemove={() => (sel = i)}>
         <Icon name={r.kind === "page" ? PAGE_ICON[r.page] : "search"} />
         <span class="label">{r.label}</span>
         {#if r.kind === "item"}<span class="faint detail">{r.detail}</span>{/if}
