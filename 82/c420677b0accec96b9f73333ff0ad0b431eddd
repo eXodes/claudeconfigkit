@@ -1,0 +1,25 @@
+src/pages/Effective.svelte
+  s_73007e4a0a0af5::t_b2239fc12506ff 36,45,54,56,63-72,132-143
+tests/views/effective.test.ts
+  s_73007e4a0a0af5::t_8e111874c7815c 8-11,14,16,19-35,38-69,71,76
+src/lib/views/effective.ts
+  s_73007e4a0a0af5::t_b2239fc12506ff 4-13,17-18,27-63,68,74,79-80
+README.md
+  s_73007e4a0a0af5::t_b2239fc12506ff 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "82c420677b0accec96b9f73333ff0ad0b431eddd",
+  "prompts": {},
+  "sessions": {
+    "s_73007e4a0a0af5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0458d074-babc-4aa7-b198-a177305b9007",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
