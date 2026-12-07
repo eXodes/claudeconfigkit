@@ -10,6 +10,7 @@
   import { effective } from "../lib/views/effective";
   import { layerFile, overriddenBy, setFrontmatterKey, targets } from "../lib/views/prefs";
   import SettingInput from "./SettingInput.svelte";
+  import Combobox from "./Combobox.svelte";
 
   const FIELDS = formFields();
   const common = FIELDS.filter((f) => PINNED.includes(f.key.join(".")));
@@ -95,7 +96,6 @@
     <span class="help"><code>{file.replace(app.host.home, "~")}</code></span>
   </div>
 
-  <datalist id="agent-models">{#each AGENT_MODELS as a}<option value={a}></option>{/each}</datalist>
 
   {#snippet row(f: Field)}
     {@const over = overriddenBy(app.items, target, f.key, app.prefs.projects, rows, app.prefs.projectMeta)}
@@ -140,7 +140,7 @@
           <div class="field">
             <label for="agent-{i}" title={a.file}>{a.name} <small>{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></label>
             <div class="inline">
-              <input id="agent-{i}" value={agentDrafts[a.file] ?? agentModel(a.value)} oninput={(e) => (agentDrafts[a.file] = e.currentTarget.value)} list="agent-models" placeholder="Not set" />
+              <Combobox id="agent-{i}" value={agentDrafts[a.file] ?? agentModel(a.value)} options={AGENT_MODELS} oninput={(v) => (agentDrafts[a.file] = v)} placeholder="Not set" />
               <button onclick={() => saveAgent(a.file, a.name)} disabled={busy || agentDrafts[a.file] === undefined || agentDrafts[a.file] === agentModel(a.value)}>Save</button>
             </div>
           </div>
@@ -184,6 +184,10 @@
   .inline {
     display: flex;
     gap: var(--s2);
+  }
+  .field .inline :global(.combobox) {
+    flex: 1;
+    min-width: 0;
   }
   .field .inline :global(:is(input, select, textarea)) {
     flex: 1;

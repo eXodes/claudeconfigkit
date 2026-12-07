@@ -20,7 +20,9 @@ it("renders a string as unquoted text with model suggestions", () => {
   const el = show(["model"], "opus");
   expect(el.tagName).toBe("INPUT");
   expect(el.value).toBe("opus");
-  expect(document.querySelector("datalist option[value='sonnet']")).not.toBeNull();
+  el.click();
+  flushSync();
+  expect([...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)).toContain("sonnet");
 });
 
 it("renders an enum as a select that keeps an off-list value", () => {

@@ -78,6 +78,7 @@ npx vite build
 - Write user files only through the safe-write path; delete only via Trash.
 - Nothing new reaches Claude without redaction.
 - No remote scripts or assets, and no `{@html}` with config values or Claude output.
+- UI work: read `DESIGN.md` first. Adding or changing a component, interaction pattern or token updates `DESIGN.md` in the same branch (tokens change together with `src/app.css`); name it in the plan's files.
 - Conventional Commits (release-please reads them). PR body follows `.github/pull_request_template.md`.
 - Plan task numbers and spec section refs stay in `docs/superpowers/`; never in code, tests or comments.
 - Never pick the executor yourself; the user chooses per plan.

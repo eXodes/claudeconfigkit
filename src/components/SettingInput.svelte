@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Field } from "../lib/schema/settings";
+  import Combobox from "./Combobox.svelte";
 
   const ALIASES = ["default", "best", "sonnet", "opus", "haiku", "fable", "sonnet[1m]", "opus[1m]", "opusplan", "opusplan[1m]", "claude-sonnet-5", "claude-opus-5-5"];
 
@@ -16,7 +17,8 @@
   </select>
 {:else if field.type === "list"}
   <textarea {id} {value} aria-invalid={invalid} aria-describedby={errorId} oninput={(e) => oninput(e.currentTarget.value)} rows="4" placeholder="Not set"></textarea>
+{:else if suggest}
+  <Combobox {id} {value} options={suggest} {oninput} aria-invalid={invalid} aria-describedby={errorId} placeholder="Not set" />
 {:else}
-  <input {id} {value} aria-invalid={invalid} aria-describedby={errorId} oninput={(e) => oninput(e.currentTarget.value)} list={suggest ? `${id}-opts` : undefined} inputmode={field.type === "int" ? "numeric" : field.type === "number" ? "decimal" : undefined} placeholder="Not set" />
-  {#if suggest}<datalist id="{id}-opts">{#each suggest as o}<option value={o}></option>{/each}</datalist>{/if}
+  <input {id} {value} aria-invalid={invalid} aria-describedby={errorId} oninput={(e) => oninput(e.currentTarget.value)} inputmode={field.type === "int" ? "numeric" : field.type === "number" ? "decimal" : undefined} placeholder="Not set" />
 {/if}

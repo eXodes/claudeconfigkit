@@ -283,7 +283,7 @@ it("picks the editor again when reloading after a conflict", async () => {
 
 **Files:**
 - Create: `src/components/Combobox.svelte`
-- Modify: `src/components/SettingInput.svelte`, `src/components/ClaudeSettings.svelte`, `src/components/AppPrefs.svelte`, `src/app.css` (reuse the `select` chevron)
+- Modify: `src/components/SettingInput.svelte`, `src/components/ClaudeSettings.svelte`, `src/components/AppPrefs.svelte`, `src/app.css` (reuse the `select` chevron), `DESIGN.md`, `CLAUDE.md`
 - Test: `tests/ui/combobox.svelte.test.ts`; update `tests/ui/setting-input.svelte.test.ts`
 
 **Interfaces — Produces:** `<Combobox value={string} options={string[]} oninput?={(v: string) => void} oncommit?={(v: string) => void} {...inputAttributes} />`. `oninput` fires on typing and on pick; `oncommit` on pick and on the input's `change`. Other attributes (`id`, `placeholder`, `aria-*`) go to the `<input>`. Behavior: the spec's amendment.

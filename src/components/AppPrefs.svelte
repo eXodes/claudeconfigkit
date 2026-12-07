@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Combobox from "./Combobox.svelte";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
@@ -7,6 +8,7 @@
   import { posInt, prefProblems, reorder } from "../lib/views/prefs";
   import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
 
+  const SAMPLE_MODELS = ["claude-sonnet-5-5", "claude-opus-5-5"];
   let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();
 
   const snap = () => {
@@ -153,7 +155,7 @@
       >
         <span>{p}</span>
         <input value={m.name ?? ""} placeholder={baseName(p)} aria-label="Name for {p}" onchange={(e) => meta(p, { name: e.currentTarget.value })} />
-        <input value={m.label ?? ""} placeholder="Label" list="project-labels" aria-label="Label for {p}" onchange={(e) => meta(p, { label: e.currentTarget.value })} />
+        <Combobox value={m.label ?? ""} options={labels} placeholder="Label" aria-label="Label for {p}" oncommit={(v) => meta(p, { label: v })} />
         <label class="check"><input type="checkbox" checked={!m.hidden} onchange={(e) => meta(p, { hidden: !e.currentTarget.checked })} />Show</label>
         <button onclick={() => move(i, i - 1)} disabled={busy || i === 0} aria-label="Move {p} up">↑</button>
         <button onclick={() => move(i, i + 1)} disabled={busy || i === app.prefs.projects.length - 1} aria-label="Move {p} down">↓</button>
@@ -163,7 +165,6 @@
       <li class="muted">No projects tracked.</li>
     {/each}
   </ul>
-  <datalist id="project-labels">{#each labels as l}<option value={l}></option>{/each}</datalist>
   {#if untracked.length}
     <p class="muted">From your Claude Code history:</p>
     <ul>
@@ -199,14 +200,13 @@
       </div>
       <div class="field">
         <label for="app-model">Specific model</label>
-        <input id="app-model" bind:value={d.model} placeholder="Use the tier" list="sample-models" aria-invalid={problem.model ? "true" : undefined} aria-describedby={problem.model ? "app-model-help" : undefined} />
+        <Combobox id="app-model" value={d.model} options={SAMPLE_MODELS} oninput={(v) => (d.model = v)} placeholder="Use the tier" aria-invalid={problem.model ? "true" : undefined} aria-describedby={problem.model ? "app-model-help" : undefined} />
         {#if problem.model}<span id="app-model-help" class="help bad">{problem.model}</span>{/if}
       </div>
       <div class="field">
         <label for="app-effort">Effort</label>
         <select id="app-effort" bind:value={d.effort}><option value="">Not set</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
       </div>
-      <datalist id="sample-models"><option value="claude-sonnet-5-5"></option><option value="claude-opus-5-5"></option></datalist>
     </fieldset>
 
     <fieldset>
@@ -306,7 +306,8 @@
     font-size: var(--t-sm);
     color: var(--text-2);
   }
-  .proj input:not([type]) {
+  .proj input:not([type]),
+  .proj :global(.combobox) {
     width: 12rem;
   }
   .dim {
