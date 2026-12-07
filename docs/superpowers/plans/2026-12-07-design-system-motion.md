@@ -183,3 +183,14 @@ Markup and CSS only.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Global rule as above (`!important` beats flat buttons' `box-shadow: none`). Flush controls set `--ring: var(--ring-inset); outline-offset: -1px`. Invalid fields set a red `--ring` and `outline-color`. Remove component overrides; map node uses `drop-shadow`. Update `DESIGN.md`.
 - [ ] **Step 4:** Gates, browser tab sweep with fake data, commit `fix(design): use one focus ring everywhere`.
+
+### Task 9: Loading progress
+
+**Files:** `src/lib/state.svelte.ts`, `src/App.svelte`, `src/app.css`, `DESIGN.md`, `tests/ui/state.test.ts`, `tests/design.test.ts`.
+
+**Interfaces — Produces:** `export const BOOT_STEPS: readonly string[]` (5 labels); `App.bootStep` (index of the current step, back to 0 on every boot).
+
+- [ ] **Step 1: Failing tests:** step is 0 when access is checked and `BOOT_STEPS.length - 1` after boot; a retry that stops at no-access reads 0; `progress` has a themed global rule.
+- [ ] **Step 2:** Run — FAIL.
+- [ ] **Step 3:** Set `bootStep` in `boot1`; loading screen in `App.svelte`; `progress` styles with token-based durations.
+- [ ] **Step 4:** Gates, browser check, commit `feat(design): show loading progress`.

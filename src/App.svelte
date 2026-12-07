@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getDesktop, isInstalled } from "./lib/platform/claude";
-  import { app, boot } from "./lib/state.svelte";
+  import { app, boot, BOOT_STEPS } from "./lib/state.svelte";
+  import { iconSvg } from "./lib/icon";
   import { route } from "./lib/router.svelte";
   import { APP_VERSION } from "./lib/app";
   import Landing from "./pages/Landing.svelte";
@@ -23,6 +24,8 @@
     if (route.page === "home") app.selected = route.param;
   });
   $effect(() => () => app.stop());
+
+  const logo = `data:image/svg+xml,${encodeURIComponent(iconSvg())}`;
 
   const issues = $derived(Object.entries(app.unavailable));
 </script>
@@ -86,7 +89,12 @@
             <button onclick={() => boot(d!)}>Try again</button>
           </section>
         {:else}
-          <p class="center muted">Loading config…</p>
+          <section class="loading">
+            <img src={logo} width="56" height="56" alt="" />
+            <h1>Loading config</h1>
+            <progress aria-label="Loading config" max={BOOT_STEPS.length} value={app.bootStep + 1}></progress>
+            <p class="muted" aria-live="polite">{BOOT_STEPS[app.bootStep]}… ({app.bootStep + 1} of {BOOT_STEPS.length})</p>
+          </section>
         {/if}
       {/if}
     </div>
@@ -143,6 +151,29 @@
   .center h1 {
     font-size: 1.4rem;
     margin: 0 0 0.5rem;
+  }
+  .loading {
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s5);
+    animation: rise var(--dur-slow) var(--ease-out);
+  }
+  .loading h1 {
+    margin: 0;
+    font-size: var(--t-xl);
+    font-weight: 600;
+  }
+  .loading p {
+    margin: 0;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 var(--s2);
+    }
   }
   .row {
     display: flex;

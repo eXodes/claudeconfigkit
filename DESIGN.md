@@ -223,6 +223,7 @@ Respect `prefers-reduced-motion`: changes become instant. It sets every step to 
 Style native elements globally. Do not wrap one in a component to style it.
 
 - **Button:** panel surface with a line border. `primary` for the one main action, `danger` (error text) for destructive ones.
+- **Progress:** native `<progress>`, pill track, accent fill that glides between values and shimmers while waiting.
 - **Input, textarea, select:** panel surface, inset cue, accent border on focus, error border when `aria-invalid`.
 - **Checkbox and radio:** 16px, filled with `primary` when checked.
 - **Badge:** small pill, tinted for `err` and `warn`.

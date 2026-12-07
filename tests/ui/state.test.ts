@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { canEdit, createApp, WINDOW_OPTIONS, type App } from "../../src/lib/state.svelte";
+import { BOOT_STEPS, canEdit, createApp, WINDOW_OPTIONS, type App } from "../../src/lib/state.svelte";
 import { availableActions, shellQuote } from "../../src/lib/actions";
 import { CLAUDE_PROBE } from "../../src/lib/platform/claude-bin";
 import { PLUGIN_LIST_ARGS } from "../../src/lib/scan/plugins";
@@ -26,6 +26,24 @@ const make = () => {
 afterEach(() => apps.splice(0).forEach((a) => a.stop()));
 
 describe("boot", () => {
+  it("reports each loading step, from the first to the last", async () => {
+    const a = make();
+    const f = fakeDesktop(withPrefs());
+    const state = f.desktop.permissions.state.bind(f.desktop.permissions);
+    let atAccess = -1;
+    f.desktop.permissions.state = ((name: "full-access") => ((atAccess = a.bootStep), state(name))) as typeof f.desktop.permissions.state;
+    await a.boot(f.desktop);
+    expect(atAccess).toBe(0);
+    expect(a.bootStep).toBe(BOOT_STEPS.length - 1);
+  });
+
+  it("starts the steps again on a retry that stops early", async () => {
+    const a = make();
+    await a.boot(fakeDesktop(withPrefs()).desktop);
+    await a.boot(fakeDesktop(withPrefs(), { access: "denied" }).desktop);
+    expect(a.bootStep).toBe(0);
+  });
+
   it("produces items, findings and exactly one baseline; a second boot adds none", async () => {
     const host = withPrefs();
     const a = make();

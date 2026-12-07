@@ -128,6 +128,12 @@ Rejected: per-component focus classes (repetitive, new controls would miss it); 
 
 Svelte transition durations come from one helper, `src/lib/motion.ts`, which returns 0 under reduced motion.
 
+### Loading screen
+
+The app icon, a themed native `<progress>` bar and the name of the current boot step ("3 of 5"). Steps follow the real boot: checking access, opening history, finding config files, recording changes, reading and checking config. The bar fill glides between steps and shimmers during a long one; both stop under reduced motion.
+
+Rejected: a looping bar (cannot tell where it is or whether it is stuck); a skeleton of Home (more markup to keep in step).
+
 ### Polish
 
 - Separate surfaces with background and spacing before borders.

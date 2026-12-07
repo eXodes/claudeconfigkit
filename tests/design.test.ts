@@ -139,3 +139,8 @@ test("neighbours and the map viewport leave the focus ring whole", () => {
   expect(map).toMatch(/\.box\s*\{[^}]*padding: var\(--s1\)/);
   expect(map).toMatch(/svg\s*\{[^}]*overflow: visible/);
 });
+
+test("the progress bar is themed", () => {
+  expect(appCss).toMatch(/(^|\n)progress\s*\{[^}]*appearance:\s*none/);
+  expect(appCss).toContain("::-webkit-progress-value");
+});
