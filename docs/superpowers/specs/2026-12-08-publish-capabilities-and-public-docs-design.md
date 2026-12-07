@@ -63,6 +63,7 @@ Order: intro, Features, Install (with "Keep it updated"), What it reads and writ
 
 - **Install**: prerequisites (macOS, Claude desktop app, Claude Code, Node 22, `gh` signed in); clone or fork; `npm ci`; `/publish-artifact`; open the link, Install as app, allow full access. Keep the id-or-link and `preview` notes. The paste-in prompt for people without the skill also names the two capabilities.
 - **Keep it updated**: pull or sync, rerun the command. Optional: a Claude Code scheduled task that runs the same prompt daily, with both repositories selected (your fork first, then the original). A schedule is used because GitHub triggers have no push event (only pull request, release and issue). State plainly that live always publishes the original project's latest release, not your local changes, and that automating it ships new releases of a full-access app into your account.
+- Badges under the title: CI, release, compiled bundle size (a fixed number, updated by hand) and license.
 - Drop the separate "Publishing" section and the release-please text.
 - Tighten wording; keep the tables and facts.
 

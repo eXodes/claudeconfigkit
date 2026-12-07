@@ -1,5 +1,10 @@
 # ClaudeConfigKit
 
+[![CI](https://github.com/eXodes/claudeconfigkit/actions/workflows/ci.yml/badge.svg)](https://github.com/eXodes/claudeconfigkit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/eXodes/claudeconfigkit)](https://github.com/eXodes/claudeconfigkit/releases/latest)
+![Bundle size](https://img.shields.io/badge/bundle-327%20kB%20(107%20kB%20gzip)-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 See, edit, check and version every Claude Code and Claude Desktop config on your Mac, in one desktop app.
 
 ![ClaudeConfigKit home view](docs/screenshot.png)
