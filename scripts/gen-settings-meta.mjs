@@ -22,6 +22,9 @@ function meta(p) {
   if (types.length) out.type = types.length === 1 ? types[0] : types;
   if (enums.every(Boolean)) out.enum = [...new Set(enums.flat())];
   else if (enums.some(Boolean)) out.options = [...new Set(enums.filter(Boolean).flat())];
+  let items = branches.find((b) => b.type === "array")?.items;
+  if (items?.$ref) items = schema.$defs[items.$ref.split("/").pop()];
+  if (items?.type) out.items = { type: items.type, ...(items.enum ? { enum: items.enum } : {}) };
   if ("default" in p) out.default = p.default;
   for (const k of ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"]) if (typeof p[k] === "number") out[k] = p[k];
   const d = short(p.description);

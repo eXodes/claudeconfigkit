@@ -209,6 +209,7 @@ select[aria-invalid="true"],
   outline-color: var(--err);
 }
 
+input[role="combobox"],
 select {
   appearance: none;
   padding-right: var(--s6);
