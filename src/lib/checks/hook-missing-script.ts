@@ -47,7 +47,7 @@ export const hookMissingScript: Check = {
   id: "hook-missing-script",
   async run(items, host) {
     const out: Finding[] = [];
-    for (const i of live(items).filter((x) => x.kind === "hook")) {
+    for (const i of live(items).filter((x) => x.kind === "hook" && !x.disabled)) {
       const handlers = isObj(i.value) && Array.isArray(i.value.hooks) ? i.value.hooks : [];
       for (const h of handlers) {
         if (!isObj(h) || h.type !== "command" || typeof h.command !== "string") continue;

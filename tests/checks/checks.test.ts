@@ -40,6 +40,10 @@ describe("hook-missing-script", () => {
     expect(f.map((x) => x.itemId)).toEqual(["a", "b", "c", "d", "e"]);
     expect(f.every((x) => x.severity === "error")).toBe(true);
   });
+  it("stays quiet about hooks that are turned off", async () => {
+    const f = await hookMissingScript.run([hook("a", "/nope/x.sh", { layer: "plugin", fromPlugin: "p@m", disabled: true })], host);
+    expect(f).toEqual([]);
+  });
   it("handles quoted paths", async () => {
     const f = await hookMissingScript.run([
       hook("a", '"/sp ace/x.sh" --flag'),

@@ -333,6 +333,24 @@ describe("connectors and plugins", () => {
     expect(items.some((i) => i.kind === "setting" && i.name === "model" && i.layer === "global")).toBe(true);
   });
 
+  it("skips a synced folder that cannot be resolved and checks the others", async () => {
+    const host = createMemoryHost({ ...synced(), [`${LINEAR}/.claude-plugin/plugin.json`]: "{," });
+    const realpath = host.realpath;
+    host.realpath = async (p) => {
+      if (p === STRIPE) throw new Error(`ENOENT: ${p}`);
+      return realpath(p);
+    };
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    expect(items.find((i) => i.file === `${LINEAR}/.claude-plugin/plugin.json`)?.error).toMatch(/^invalid-json/);
+    expect(items.some((i) => i.file === SY && i.error)).toBe(false);
+  });
+
+  it("reports an empty synced plugin.json", async () => {
+    const pj = `${LINEAR}/.claude-plugin/plugin.json`;
+    const { items } = await scan({ ...synced(), [pj]: "" });
+    expect(items.find((i) => i.file === pj)?.error).toMatch(/^invalid-json/);
+  });
+
   it("scans synced plugins, whole marketplace checkouts included", async () => {
     const { items } = await scan(synced());
     expect(items.find((i) => i.kind === "mcp" && i.name === "stripe")).toMatchObject({ layer: "plugin", fromPlugin: "stripe@synced", readonly: true, file: `${STRIPE}/.mcp.json` });

@@ -165,6 +165,28 @@ describe("loadPlugins", () => {
     expect(lists(host)).toBe(2);
   });
 
+  it("lists again a minute after the command failed, and keeps a good answer", async () => {
+    const host = cli([rec("a@m", true)], {}, files());
+    const exec = host.exec;
+    let failing = true;
+    let now = 0;
+    host.now = () => now;
+    host.exec = async (cmd, cwd) => {
+      const result = await exec(cmd, cwd);
+      return failing && cmd === LIST ? ok("", 1) : result;
+    };
+    await loadPlugins(host, [], false);
+    now = 60_000;
+    await loadPlugins(host, [], false);
+    expect(lists(host)).toBe(1);
+    failing = false;
+    now = 60_001;
+    expect(await loadPlugins(host, [], false)).toMatchObject([{ id: "a@m" }]);
+    now = 600_000;
+    await loadPlugins(host, [], false);
+    expect(lists(host)).toBe(2);
+  });
+
   it("ignores unrelated settings edits", async () => {
     const host = cli([rec("a@m", true)], {}, files());
     await loadPlugins(host, ["/p"], false);

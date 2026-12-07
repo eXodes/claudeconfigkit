@@ -211,9 +211,10 @@ async function brokenSyncedItems(host: Host): Promise<Item[]> {
       if (!b.isDir) continue;
       const dir = `${top}/${a.name}/${b.name}`;
       const f = `${dir}/.claude-plugin/plugin.json`;
-      const real = await realWithin(host, await host.realpath(dir), f);
-      const text = real && (await readText(host, real));
-      if (!text) continue;
+      const root = await host.realpath(dir).catch(() => null); // a dangling folder link throws
+      const real = root && (await realWithin(host, root, f));
+      const text = real ? await readText(host, real) : null;
+      if (text === null) continue;
       const r = parseJson(text);
       if (!r.ok || !isObj(r.value)) out.push(badJson({ layer: "plugin", file: f, readonly: true }, r.ok ? "top-level value is not an object" : r.error));
     }

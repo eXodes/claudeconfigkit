@@ -62,16 +62,22 @@ async function runList(host: Host, bin: string, cwd: string, timeoutMs: number):
   }
 }
 
-export async function listPlugins(host: Host, timeoutMs = 15_000): Promise<Plugin[]> {
+type Listed = { plugins: Plugin[]; fallback?: boolean };
+
+const fromFiles = async (host: Host): Promise<Listed> => ({ plugins: await pluginsFromFiles(host), fallback: true });
+
+export const listPlugins = async (host: Host, timeoutMs = 15_000): Promise<Plugin[]> => (await list(host, timeoutMs)).plugins;
+
+async function list(host: Host, timeoutMs: number): Promise<Listed> {
   const bin = await claudeBin(host);
-  if (!bin) return pluginsFromFiles(host);
+  if (!bin) return fromFiles(host);
   try {
     const records = await runList(host, bin, host.home, timeoutMs);
     // the home run reports project installs as off, so ask again inside each project
     const there = new Map<string, Record<string, unknown>[]>();
     for (const p of new Set(records.flatMap((r) => projectOf(r) ?? [])))
       if (await isDir(host, p)) there.set(p, await runList(host, bin, p, timeoutMs));
-    return consolidate(
+    const plugins = consolidate(
       records.map((r) => {
         const id = r.id as string;
         const project = projectOf(r);
@@ -79,8 +85,9 @@ export async function listPlugins(host: Host, timeoutMs = 15_000): Promise<Plugi
         return { id, enabled, installPath: str(r.installPath), project };
       }),
     );
+    return { plugins };
   } catch {
-    return pluginsFromFiles(host);
+    return fromFiles(host);
   }
 }
 
@@ -137,18 +144,21 @@ async function cacheKey(host: Host, projects: string[]): Promise<string> {
   return JSON.stringify(parts);
 }
 
-const cache = new WeakMap<Host, { key: string; plugins: Plugin[] }>();
+const RETRY_MS = 60_000;
+// `failedAt` is set when the plugins came from files, so the CLI is asked again later
+const cache = new WeakMap<Host, { key: string; plugins: Plugin[]; failedAt?: number }>();
 const folders = (projects: string[], plugins: Plugin[]) => [...new Set([...projects, ...plugins.flatMap((p) => p.projects ?? [])])].sort();
 
 export async function loadPlugins(host: Host, projects: string[], force: boolean): Promise<Plugin[]> {
   const hit = cache.get(host);
   const before = folders(projects, hit?.plugins ?? []);
   const key = await cacheKey(host, before);
-  if (!force && hit?.key === key) return hit.plugins;
-  const plugins = await listPlugins(host);
+  const expired = hit?.failedAt !== undefined && host.now() - hit.failedAt > RETRY_MS;
+  if (!force && !expired && hit?.key === key) return hit.plugins;
+  const { plugins, fallback } = await list(host, 15_000);
   const after = folders(projects, plugins);
   // the key taken before listing is kept when possible, so an edit made during the call is not missed
-  cache.set(host, { key: after.join("\n") === before.join("\n") ? key : await cacheKey(host, after), plugins });
+  cache.set(host, { key: after.join("\n") === before.join("\n") ? key : await cacheKey(host, after), plugins, ...(fallback ? { failedAt: host.now() } : {}) });
   return plugins;
 }
 

@@ -106,7 +106,7 @@ One node. A user-scope record wins for state, label and components. With only pr
 
 ### Freshness (builder call)
 
-The scan repeats every few seconds and user writes wait on it, so CLI results are cached. They are read again on a manual rescan, or when `installed_plugins.json`, the synced `manifest.json` or any `enabledPlugins` value changes.
+The scan repeats every few seconds and user writes wait on it, so CLI results are cached. There is no manual rescan control. The list is read at app start, again when `installed_plugins.json`, the synced `manifest.json` or any `enabledPlugins` value changes, and again after a minute if the CLI failed.
 
 ### Ask Claude (builder call)
 
