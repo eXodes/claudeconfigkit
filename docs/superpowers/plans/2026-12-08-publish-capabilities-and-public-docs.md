@@ -34,7 +34,7 @@
 **Files:**
 - Modify: `.claude/skills/publish-artifact/SKILL.md`
 
-- [ ] **Step 1: Cloud-task paragraph.** Replace "Cloud tasks start from a GitHub event (pull request into `main` for preview, a published release for live)." with "Cloud tasks start from a GitHub event: a pull request into `main` for preview; a published release, or in a fork a push to `main`, for live."
+- [ ] **Step 1: Cloud-task paragraph.** Replace "Cloud tasks start from a GitHub event (pull request into `main` for preview, a published release for live)." with "Cloud tasks start from a GitHub event (a pull request into `main` for preview, a published release for live) or, for a fork's live publish, on a schedule."
 
 - [ ] **Step 2: Live source.** In step 1, replace the `live:` bullet (through the end of its tag instructions) with:
 
@@ -118,7 +118,7 @@ Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an ar
 
 Pull or sync your fork, then run `/publish-artifact live` again.
 
-To automate it, create a Claude Code scheduled task that runs `/publish-artifact live` on pushes to your fork's `main`. Install the Claude GitHub App on the fork, and select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
+To automate it, create a Claude Code scheduled task that runs `/publish-artifact live` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
 ````
 
 - [ ] **Step 2: README order.** Then: What it reads and writes, Safety model, Known limitations, Development, Docs, License. Delete the "Publishing" section. Table and bullet contents stay byte-identical.

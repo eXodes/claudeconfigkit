@@ -14,7 +14,7 @@ The README also points at a public artifact that does not exist and describes pu
 ## Goals
 
 - A newly published artifact has `desktop` and `sample` declared without a manual step.
-- A fork or clone can publish the original project's latest release, by hand or from its own trigger.
+- A fork or clone can publish the original project's latest release, by hand or from its own scheduled task.
 - README reads as one install path for an outside user.
 - CLAUDE.md holds maintainer release facts once and points to the skill for steps.
 
@@ -23,7 +23,7 @@ The README also points at a public artifact that does not exist and describes pu
 - No change to app code, `index.html`, workflows or release-please config.
 - No change to the superpowers pipeline, sizing, gates or hard rules in CLAUDE.md.
 - No public artifact link and no artifact ids in the repo.
-- A copy pushed to a new, non-fork repo is not supported by the trigger (by hand, an `upstream` remote makes it work).
+- A copy pushed to a new, non-fork repo is not supported by the scheduled task (by hand, an `upstream` remote makes it work).
 - Failure: live publishes anything but a release tag, or the skill drops a capability the owner declared or changes sharing.
 
 ## Approaches
@@ -52,6 +52,8 @@ Live release in a fork:
 
 Preview is unchanged and uses `origin`.
 
+**Return to the starting branch.** A manual run that checked out a commit ends with `git switch -`, also when it stops early, so a later pull does not fail on a detached HEAD.
+
 **Declare capabilities, after a successful publish.** `read_declaration`; if `desktop` and `sample` are both there, skip. Else `declare_capabilities` with the existing declaration plus the missing ones, using `shared_live` when the artifact is not owner-only. On a conflict re-read and retry once, then stop and report that the artifact was published but not declared.
 
 The final report says whether capabilities were added or already present. For a new artifact it also says: open it, Install as app, allow full access.
@@ -63,7 +65,7 @@ The only capability change the skill may make is adding `desktop` and `sample`.
 Order: intro, Features, Install (with "Keep it updated"), What it reads and writes, Safety model, Known limitations, Development, Docs, License.
 
 - **Install**: prerequisites (macOS, Claude desktop app, Claude Code, Node 22, `gh` signed in); clone or fork; `npm ci`; `/publish-artifact live`; open the link, Install as app, allow full access. Keep the id-or-link and `preview` notes. The paste-in prompt for people without the skill also names the two capabilities.
-- **Keep it updated**: pull or sync, rerun the command. Optional: a Claude Code scheduled task triggered by pushes to your fork's `main` with the same prompt. It needs the Claude GitHub App on the fork, and both repositories selected (your fork first, then the original). State plainly that live always publishes the original project's latest release, not your local changes, and that automating it ships new releases of a full-access app into your account.
+- **Keep it updated**: pull or sync, rerun the command. Optional: a Claude Code scheduled task that runs the same prompt daily, with both repositories selected (your fork first, then the original). A schedule is used because GitHub triggers have no push event (only pull request, release and issue). State plainly that live always publishes the original project's latest release, not your local changes, and that automating it ships new releases of a full-access app into your account.
 - Drop the separate "Publishing" section and the release-please text.
 - Tighten wording; keep the tables and facts.
 
@@ -79,5 +81,5 @@ The 2026-12-06 releases and 2026-12-04 deploy specs get a "Superseded in part by
 
 - `npm run check`, `npx vitest run`, `npx vite build`.
 - The `SRC` and latest-release commands, run here, give this repo and its current tag.
-- The fork path and its trigger are not tested here; that needs a second GitHub account.
+- The fork path and its scheduled task are not tested here; that needs a second GitHub account.
 - With the owner's go-ahead, publish once and confirm `read_declaration` shows `desktop` and `sample` and the app installs.
