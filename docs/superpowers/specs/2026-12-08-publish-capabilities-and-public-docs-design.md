@@ -54,6 +54,8 @@ Preview is unchanged and uses `origin`.
 
 **Return to the starting branch.** A manual run that checked out a commit ends with `git switch -`, also when it stops early, so a later pull does not fail on a detached HEAD.
 
+**Skip when up to date.** A scheduled live run does not publish if the target artifact changed after the release was published, because each new version re-asks the user for full access; it still runs the declare step.
+
 **Declare capabilities, after a successful publish.** `read_declaration`; if `desktop` and `sample` are both there, skip. Else `declare_capabilities` with the existing declaration plus the missing ones, using `shared_live` when the artifact is not owner-only. On a conflict re-read and retry once, then stop and report that the artifact was published but not declared.
 
 The final report says whether capabilities were added or already present. For a new artifact it also says: open it, Install as app, allow full access.

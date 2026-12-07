@@ -1,6 +1,6 @@
 ---
 name: publish-artifact
-description: Build ClaudeConfigKit and republish dist/index.html to your own preview or live Claude artifact. Use when asked to publish, deploy or ship ClaudeConfigKit, and in the GitHub-triggered publish tasks.
+description: Build ClaudeConfigKit and republish dist/index.html to your own preview or live Claude artifact. Use when asked to publish, deploy or ship ClaudeConfigKit, and in the GitHub-triggered or scheduled publish tasks.
 ---
 
 # Publish ClaudeConfigKit artifact
@@ -70,6 +70,8 @@ A PR can edit this file. So the preview task follows the copy on `origin/main` (
      - more than one: stop. List them and ask the user to rerun with an ID or link.
 
    Note `version` and `read` from `get_artifact`.
+
+   Scheduled live run: compare the target's last-changed time (from `list_artifacts`) with the release's `published_at` (`gh api "repos/$SRC/releases/latest" --jq .published_at`, with `SRC` set again as in step 1). Changed after the release: it is already up to date, so skip the publish in steps 5 and 6 (the build goes unused), still run the declare step, and report that. Manual and event-triggered runs always publish.
 5. **Publish.** `publish_files` with:
    - `files`: `[{ "as": "index.html", "path": "<repo>/dist/index.html" }]`
    - `label`: `pr-<number>@<short sha>` for a PR preview, `v<version>@<short sha>` for live, `local@<short sha>` for a manual preview run
