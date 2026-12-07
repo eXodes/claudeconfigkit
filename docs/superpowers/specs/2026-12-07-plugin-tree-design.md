@@ -59,18 +59,24 @@ The user chose A, and chose "one node per plugin" over keeping the lists grouped
 ### What the user sees
 
 ```text
-PLUGINS
-▾ superpowers@synced          on · default
-  ▸ Hooks 1
-  ▸ Skills 14
-▾ caveman@caveman             on · global
-▸ ck@cavekit-marketplace      on · edda only
-▸ cc-plugin-easel@builtin     on · builtin
-▸ stripe@synced               off · global
+PLUGINS ON
+▸ caveman          caveman · global
+▸ ck               cavekit · edda only
+▸ superpowers      synced · default
+PLUGINS OFF
+▸ stripe           synced · global
+BUILT-IN
+▸ easel            on
+▸ you-should-know  off
 ```
 
-- A "Plugins" group heading, one collapsible section per plugin, after the other sections' current position of the old Plugins section.
-- Sorted: on before off, then by id.
+- Three headed groups: `Plugins on`, `Plugins off`, `Built-in`. One collapsible section per plugin, where the old Plugins section was.
+- Inside `Plugins on` and `Plugins off`, rows are ordered by who decided (`managed`, `global`, project only, `default`), then by name.
+- `Built-in` lists on before off, then by name.
+- A row's title is the plugin name: no `@source`, and no `cc-plugin-` on built-ins.
+- Grey text is `<source> · <who decided>`, where source is `synced` or the marketplace name without a trailing `-marketplace`. Built-ins show `on` or `off`, plus the decider when a setting names them.
+
+Approaches for the ordering: three groups by state (chosen: what runs is on top), groups by source (shows where to manage, hides what is active), or one reordered list (smallest, no headings).
 - A plugin with no readable components says "No components".
 - Items inside drop the repeated plugin id from their detail text.
 - The Global, Plugins list of `enabledPlugins` entries stays: it is the editable setting.

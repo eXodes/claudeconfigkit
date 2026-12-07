@@ -185,3 +185,22 @@ mcpStateItems(items, projects, claudeJson, known, plugins: Plugin[]): Item[]
 ## After the tasks
 
 Run the app and compare Home › Plugins with `claude plugin list --json`. `artifact-apps`, `refactoring-ui`, `refactoring-guru` show skills; `ck` reads `on · edda only`.
+
+### Task 5: Easier-to-scan plugin order
+
+**Spec:** `docs/superpowers/specs/2026-12-07-plugin-tree-design.md`, "What the user sees".
+
+**Files:**
+- Modify: `src/lib/views/tree.ts`
+- Test: `tests/views/tree.test.ts`
+
+**Interfaces:** `treeSections` signature and section keys (`plugin:<id>`) are unchanged; only order, `group`, `label` and `note` change.
+
+- [ ] **Step 1: Write failing tests.**
+  - order: on rows `managed`, `global`, `<project> only`, `default`, each A-Z by name; then off rows the same way; then built-ins on before off. Groups `Plugins on`, `Plugins off`, `Built-in`.
+  - labels: `caveman@caveman` shows `caveman`; `cc-plugin-easel@builtin` shows `easel`.
+  - notes: `caveman · global`, `cavekit · edda only` (from `ck@cavekit-marketplace`), `synced · default`; built-in `on`, `off`, and `off · global` when a setting names it.
+- [ ] **Step 2:** `npx vitest run tests/views/tree.test.ts`. Expect FAIL.
+- [ ] **Step 3: Implement** in `treeSections`; update the assertions that expect `Plugins` and full ids.
+- [ ] **Step 4:** Gates.
+- [ ] **Step 5:** Commit `feat(home): group plugins by state and order them by who decided`, push to the PR branch.
