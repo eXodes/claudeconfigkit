@@ -109,7 +109,6 @@
     border-radius: var(--r-md);
     background: var(--panel);
     box-shadow: var(--shadow-md);
-    outline: none;
   }
   h2 {
     margin: 0 0 var(--s2);

@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { beforeAll, expect, test } from "vitest";
 
 /** Custom properties derived in CSS, which the design tokens do not carry. */
-const EXEMPT = ["--primary-hover", "--err-bg", "--warn-bg", "--ok-bg", "--ring", "--inset", "--shadow-sm", "--shadow-md", "--shadow-lg"];
+const EXEMPT = ["--primary-hover", "--err-bg", "--warn-bg", "--ok-bg", "--ring", "--ring-inset", "--inset", "--shadow-sm", "--shadow-md", "--shadow-lg"];
 
 type Props = Record<string, string>;
 
@@ -100,7 +100,7 @@ test("checkboxes and radios keep the platform control in forced colours", () => 
 
 test("the scrollbar thumb and a focused invalid field stay visible", () => {
   expect(appCss).toMatch(/scrollbar-color:\s*var\(--text-3\) transparent/);
-  expect(appCss).toMatch(/\[aria-invalid="true"\]:focus-visible\s*\{\s*outline-color:\s*var\(--err\)/);
+  expect(appCss).toMatch(/\[aria-invalid="true"\]:focus-visible\s*\{[^}]*outline-color:\s*var\(--err\)/);
 });
 
 test("a control scrolled into view by focus keeps room for its ring", () => {
@@ -122,4 +122,13 @@ test("the landing page keeps clear of global form classes and fits a 320px phone
 test("the README shows the screenshot", () => {
   expect(readFileSync("README.md", "utf8")).toContain("](docs/screenshot.png)");
   expect(existsSync("docs/screenshot.png")).toBe(true);
+});
+
+test("every focusable element shares one ring, and no component draws its own", () => {
+  expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--accent\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
+  for (const file of readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".svelte"))) {
+    const css = readFileSync(`src/${file}`, "utf8");
+    expect(css, file).not.toMatch(/outline-offset:\s*-?2px/);
+    if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--accent)/);
+  }
 });

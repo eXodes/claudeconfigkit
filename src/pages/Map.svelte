@@ -248,9 +248,11 @@
   .node.pinned rect {
     fill: var(--sel);
   }
+  /* SVG takes no box-shadow; the drop shadow is the same glow. */
   .node:focus-visible rect {
     stroke: var(--accent);
-    stroke-width: 3;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 3px var(--accent));
   }
   .dim {
     opacity: 0.15;

@@ -151,7 +151,8 @@
     box-shadow: none;
   }
   .summary:focus-visible {
-    outline-offset: -2px;
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   .summary:hover:not(:disabled) {
     background: var(--hover);

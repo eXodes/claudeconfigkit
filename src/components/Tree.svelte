@@ -202,7 +202,8 @@
     background: var(--hover);
   }
   a:focus-visible {
-    outline-offset: -2px;
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   a.sel {
     background: var(--sel);

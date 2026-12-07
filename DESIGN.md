@@ -191,7 +191,8 @@ Elevation is for cards, buttons and things that float.
 | `--shadow-md` | `0 1px 3px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1)` | Popovers, floating panels |
 | `--shadow-lg` | `0 4px 8px rgb(0 0 0 / 0.1), 0 20px 40px rgb(0 0 0 / 0.18)` | Dialogs |
 | `--inset` | `inset 0 1px 2px rgb(0 0 0 / 0.05)` | Text fields |
-| `--ring` | `0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | Focus glow on fields |
+| `--ring` | `0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | Focus glow, with a 1px solid accent edge, on every focusable element |
+| `--ring-inset` | `inset 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | The same glow drawn inside flush rows |
 
 ## Shapes
 
@@ -222,7 +223,7 @@ Respect `prefers-reduced-motion`: changes become instant. It sets every step to 
 Style native elements globally. Do not wrap one in a component to style it.
 
 - **Button:** panel surface with a line border. `primary` for the one main action, `danger` (error text) for destructive ones.
-- **Input, textarea, select:** panel surface, inset cue, accent border and ring on focus, error border when `aria-invalid`.
+- **Input, textarea, select:** panel surface, inset cue, accent border on focus, error border when `aria-invalid`.
 - **Checkbox and radio:** 16px, filled with `primary` when checked.
 - **Badge:** small pill, tinted for `err` and `warn`.
 - **Callout:** left rule in the status colour on its tint.

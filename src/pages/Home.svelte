@@ -116,7 +116,10 @@
     cursor: col-resize;
     touch-action: none;
     background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
-    outline: none;
+  }
+  .divider:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   .divider:hover,
   .divider:focus-visible,

@@ -199,10 +199,6 @@
   button:hover:not(:disabled) {
     background: color-mix(in srgb, var(--accent-600) 85%, #000);
   }
-  button:focus-visible,
-  .gh:focus-visible {
-    outline-color: var(--accent-600);
-  }
   button:disabled {
     cursor: default;
   }

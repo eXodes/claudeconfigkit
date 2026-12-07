@@ -120,9 +120,8 @@
     box-shadow: none;
   }
   dialog input:focus-visible {
-    outline-color: var(--accent);
-    outline-offset: -2px;
-    box-shadow: none;
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   ul {
     list-style: none;
@@ -132,7 +131,8 @@
     overflow-y: auto;
   }
   ul:focus-visible {
-    outline-offset: -2px;
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
   }
   li {
     display: flex;

@@ -72,14 +72,14 @@ Body sections, in this order: Overview, Colors, Typography, Layout, Elevation & 
 
 `tests/design.test.ts` reads only the front matter with a small line walker (no YAML dependency), resolves references, and asserts every colour, size, radius, spacing, duration and easing token appears with the same value in `src/app.css`. Dark tokens are checked against the `prefers-color-scheme: dark` block. `components` entries are not mirrored; the test only checks their references resolve.
 
-The check runs both ways (builder's call): a custom property in a `:root` block with no token also fails, except a short exempt list in the test for values derived in CSS (`--primary-hover`, `--err-bg`, `--warn-bg`, `--ok-bg`, `--ring`) and aliases that only point at another property.
+The check runs both ways (builder's call): a custom property in a `:root` block with no token also fails, except a short exempt list in the test for values derived in CSS (`--primary-hover`, `--err-bg`, `--warn-bg`, `--ok-bg`, `--ring`, `--ring-inset`) and aliases that only point at another property.
 
 ### New tokens in `src/app.css`
 
 - Shadows, two-part: `--shadow-sm` (buttons, cards), `--shadow-md` (popovers), `--shadow-lg` (dialogs). `--shadow-1` is replaced.
 - `--inset` for inputs.
 - `--dur-fast --dur-base --dur-slow --ease-out --ease-emph`.
-- `--ring` (focus glow).
+- `--ring` and `--ring-inset` (focus glow).
 - `--r-lg` (12px), `--r-full`.
 - One reduced-motion block sets the durations to 0 and disables view transitions.
 
@@ -88,7 +88,7 @@ The check runs both ways (builder's call): a custom property in a `:root` block 
 | Element | Treatment |
 |---|---|
 | `button` | Raised (`--shadow-sm`), pressed state, transitions; `primary` and `danger` kept |
-| text `input`, `textarea`, `select` | Inset cue; accent border plus ring on focus |
+| text `input`, `textarea`, `select` | Inset cue; accent border on focus |
 | `select` | `appearance: none`, inline SVG chevron |
 | checkbox, radio | `appearance: none`, 16px, animated mark |
 | `details` / `summary` | Rotating chevron, animated open where `::details-content` is supported |
@@ -101,11 +101,15 @@ A switch style (`input[role=switch]`) is added only if a view already has an on/
 
 ### Focus rings
 
-Cause: `:focus-visible` draws 2px outside the control, and `overflow` containers without padding clip it.
+Every focusable element shows one ring: a 1px solid accent edge plus a 3px soft glow (`--ring`), from one global `:focus-visible` rule. Glow alone is under 3:1, so the solid edge stays.
 
-- Rows and tabs that sit flush in a scroller draw the ring inside (`outline-offset: -2px`).
-- Scroll containers (`.page`, the Home panes, dialog lists) get at least 4px padding on every side.
-- Text inputs and selects use the accent border plus `--ring`.
+- Cause of cropping: `overflow` containers clip anything drawn outside a flush control. Rows, tabs and other flush controls draw the glow inside (`--ring: var(--ring-inset)`).
+- Scroll containers keep at least 4px padding where they hold controls.
+- Invalid fields use the same ring in red.
+- The solid outline survives forced-colors mode, where shadows are dropped.
+- SVG map nodes cannot take a box shadow and draw the glow as a drop shadow.
+
+Rejected: per-component focus classes (repetitive, new controls would miss it); glow only (contrast).
 
 ### Motion map
 

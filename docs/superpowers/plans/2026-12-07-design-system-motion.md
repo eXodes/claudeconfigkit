@@ -172,3 +172,14 @@ Markup and CSS only.
 - [ ] **Step 2:** On every page: tab through controls (no clipped ring, including inside an open `<details>`), check light, dark and reduced motion, open QuickOpen, a Restore panel and an empty state. Fix what fails, in the task's commit style.
 - [ ] **Step 3:** Landing under OS dark mode stays light.
 - [ ] **Step 4:** Final gates, show output.
+
+### Task 8: One focus ring everywhere
+
+**Files:** `src/app.css`, `tests/design.test.ts`, `DESIGN.md`, `src/components/{QuickOpen,Tree,RestoreDialog}.svelte`, `src/pages/{Timeline,Home,Map,Landing}.svelte`.
+
+**Interfaces — Produces:** `--ring-inset` (the glow drawn inside; exempt from the drift test).
+
+- [ ] **Step 1: Failing test:** the global `:focus-visible` rule has `outline: 1px solid var(--accent); outline-offset: 0; box-shadow: var(--ring) !important`; no `.svelte` file sets a `2px`/`-2px` outline offset, or (except the SVG map) `outline: none` or an accent outline.
+- [ ] **Step 2:** Run — FAIL.
+- [ ] **Step 3:** Global rule as above (`!important` beats flat buttons' `box-shadow: none`). Flush controls set `--ring: var(--ring-inset); outline-offset: -1px`. Invalid fields set a red `--ring` and `outline-color`. Remove component overrides; map node uses `drop-shadow`. Update `DESIGN.md`.
+- [ ] **Step 4:** Gates, browser tab sweep with fake data, commit `fix(design): use one focus ring everywhere`.
