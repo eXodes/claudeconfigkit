@@ -38,6 +38,18 @@ The cached server-managed settings (`~/.claude/remote-settings.json`) count as m
 
 The Flags column becomes **Effective**: the applied value, then neutral badges. Cells that contribute are highlighted. Overridden cells are muted. Desktop cells are never muted.
 
+## Row detail
+
+Long and multi-line values are cut off in the table. Clicking a row shows them in full.
+
+Approaches: (1) a panel under the row, which keeps the table context and lets several rows stay open; (2) a native dialog, with more room but one row at a time. **The user picked 1.**
+
+- Clicking anywhere on a row, except a link, opens or closes its panel. The key name is a button, so the keyboard works too.
+- The panel shows the applied value, formatted and wrapped. A tall value scrolls inside the panel.
+- A row with no single value (hooks or memory from several layers) shows each contributing layer's value, labelled.
+- A managed row says that a managed policy sets the key. Policy values are not shown.
+- Selecting text does not close the panel. Source cells still open Home.
+
 ## Left to the builder
 
-Names and layout details. No new component or token, so `DESIGN.md` does not change.
+Names and layout details. No new component or token. `DESIGN.md` gains the expandable table row.

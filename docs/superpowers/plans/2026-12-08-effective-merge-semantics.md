@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - `npm run check`: 0 errors, 0 warnings. `npx vitest run` and `npx vite build` pass.
-- No `{@html}`, no new dependency, no new token. `DESIGN.md` unchanged.
+- No `{@html}`, no new dependency, no new token.
 - No spec or task references in code or tests.
 
 ## Review Focus
@@ -92,3 +92,46 @@ Reuse an existing `isObj` if one is exported; otherwise a one-line local.
 - [ ] **Step 6: Run** `npm run check && npx vitest run && npx vite build`. Expected: all pass.
 
 - [ ] **Step 7: Commit** `feat(effective): show the applied value instead of conflict flags`
+
+---
+
+### Task 2: Row detail
+
+**Files:**
+- Modify: `src/pages/Effective.svelte`
+- Modify: `DESIGN.md` (Components list)
+- Test: `tests/ui/effective.svelte.test.ts` (new)
+
+**Interfaces:**
+- Consumes: `Row` from `effective()` (`result`, `contributes`, `managed`, `cells`), `fullText` from `views/format`.
+
+- [ ] **Step 1: Write the failing test**
+
+Mount the page with happy-dom, as `tests/ui/tree.svelte.test.ts` does. Set `app.prefs.projects = ["/p"]` and `app.items`. Assert:
+
+| Action | Expected |
+|---|---|
+| before any click | no `pre`; the key button has `aria-expanded="false"` |
+| click the key button of a `permissions` row merged from two layers | one `pre` with `JSON.stringify(merged, null, 2)`; `aria-expanded="true"` |
+| click it again | no `pre` |
+| click the row's Effective cell | the panel opens |
+| click a source link | the panel does not open |
+| open a `Stop` hook row set in two layers | two `pre`, labelled `Project shared` and `Global` |
+| open a managed `model` row | no `pre`; text contains `A managed policy sets this key` |
+| open two rows | both panels stay |
+
+- [ ] **Step 2: Run** `npx vitest run tests/ui/effective.svelte.test.ts`. Expected: FAIL.
+
+- [ ] **Step 3: Implement**
+
+- Open rows: a `SvelteSet<string>` of row keys.
+- The key `th` holds a borderless `button` with `aria-expanded`. The `tr` `onclick` toggles too, and does nothing when the target is inside `a, button` or text is selected. The button has its own handler.
+- Detail: a second `tr` with one `td colspan={COLS.length + 2}`, rendered only when open.
+- `pre`: `tabindex="0"`, `white-space: pre-wrap`, `overflow-wrap: anywhere`, `max-height: 20rem`. The detail cell resets the table's `nowrap`.
+- Managed with an applied value: show the value, then "A managed policy sets this key. Its entries are not shown." Managed without one: the first sentence only.
+
+- [ ] **Step 4: `DESIGN.md`** Components list: `- **Expandable table row:** click the row or its key button to open a full-width panel under it. Links in the row keep their own action.`
+
+- [ ] **Step 5: Run** `npm run check && npx vitest run && npx vite build`. Expected: all pass.
+
+- [ ] **Step 6: Commit** `feat(effective): show the full value of a row on click`
