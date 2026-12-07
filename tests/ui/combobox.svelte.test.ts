@@ -68,6 +68,32 @@ it("picks with the pointer and closes on Escape without changing text", () => {
   expect(got.commit).toEqual(["sonnet"]);
 });
 
+it("leaves keys to the input method while composing", () => {
+  const { el, shown } = setup("");
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", isComposing: true, bubbles: true, cancelable: true }));
+  flushSync();
+  expect(shown()).toEqual([]);
+});
+
+it("names the list", () => {
+  setup();
+  expect(document.querySelector('[role="listbox"]')!.getAttribute("aria-label")).toBe("Suggestions");
+});
+
+it("scrolls to the highlighted option when opening upwards", () => {
+  const seen: string[] = [];
+  const original = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+    seen.push(this.textContent!.trim());
+  };
+  try {
+    setup("").key("ArrowUp");
+    expect(seen).toEqual(["haiku"]);
+  } finally {
+    HTMLElement.prototype.scrollIntoView = original;
+  }
+});
+
 it("is a plain input without options", () => {
   const { el } = setup("", []);
   expect(el.getAttribute("role")).toBeNull();

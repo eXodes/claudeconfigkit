@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushSync } from "svelte";
   import type { HTMLInputAttributes } from "svelte/elements";
 
   type Props = Omit<HTMLInputAttributes, "value" | "oninput"> & {
@@ -34,7 +35,7 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (!options.length) return;
+    if (!options.length || e.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
@@ -43,6 +44,8 @@
         show();
         active = step > 0 ? 0 : shown.length - 1;
       } else active = active < 0 && step < 0 ? shown.length - 1 : (active + step + shown.length) % shown.length;
+      // A list opened by this key press has no rows in the DOM yet.
+      flushSync();
       document.getElementById(`${uid}-${active}`)?.scrollIntoView?.({ block: "nearest" });
     } else if (e.key === "Enter" && expanded) {
       if (active >= 0) {
@@ -81,7 +84,7 @@
   />
   {#if options.length}
     <!-- Pressing on the list must not blur the input, or it closes before the click lands. -->
-    <ul id="{uid}-list" role="listbox" hidden={!expanded} onmousedown={(e) => e.preventDefault()}>
+    <ul id="{uid}-list" role="listbox" aria-label="Suggestions" hidden={!expanded} onmousedown={(e) => e.preventDefault()}>
       {#each shown as o, i (o)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <li id="{uid}-{i}" role="option" tabindex="-1" aria-selected={i === active} onclick={() => pick(o)} onmousemove={() => (active = i)}>{o}</li>

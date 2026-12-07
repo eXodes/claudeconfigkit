@@ -310,7 +310,9 @@
   .proj :global(.combobox) {
     width: 12rem;
   }
-  .dim {
+  /* Opacity on the row itself would also fade and trap the label's suggestion list. */
+  .dim > :not(:global(.combobox)),
+  .dim :global(.combobox > input) {
     opacity: 0.6;
   }
   .inline {
