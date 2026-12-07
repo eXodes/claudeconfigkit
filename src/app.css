@@ -624,6 +624,12 @@ progress::-webkit-progress-value {
   /* a long step still looks alive; a zero duration under reduced motion stops it */
   animation: shimmer calc(var(--dur-slow) * 6) linear infinite;
 }
+/* A stopped shimmer would sit on the fill as a smudge. */
+@media (prefers-reduced-motion: reduce) {
+  progress::-webkit-progress-value {
+    background-image: none;
+  }
+}
 @keyframes shimmer {
   from {
     background-position: -70% 0;
