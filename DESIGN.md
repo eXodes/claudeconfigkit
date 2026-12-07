@@ -233,6 +233,7 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Dialog:** panel surface, `lg` radius, `--shadow-lg`.
 - **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
+- **Expandable table row:** click the row or its key button to open a full-width panel under it. Links in the row keep their own action.
 - **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not.
 
 ## Do's and Don'ts

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SvelteSet } from "svelte/reactivity";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import { effective, type Column } from "../lib/views/effective";
@@ -11,6 +12,18 @@
     ["project-shared", "Project shared"],
     ["project-local", "Project local"],
   ];
+
+  const LABELS = Object.fromEntries(COLS) as Record<Column, string>;
+
+  const open = new SvelteSet<string>();
+  const toggle = (key: string) => {
+    if (!open.delete(key)) open.add(key);
+  };
+  // links and the key button act on their own, and selecting text is not a click
+  function rowClick(e: MouseEvent, key: string) {
+    if ((e.target as Element).closest("a, button") || getSelection()?.toString()) return;
+    toggle(key);
+  }
 
   let choice = $state<string | null>(null);
   const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
@@ -46,8 +59,12 @@
       </thead>
       <tbody>
         {#each rows as r (r.key)}
-          <tr>
-            <th scope="row" title={r.key}>{r.key}</th>
+          <!-- the key button is the keyboard route for the same action -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <tr class="row" onclick={(e) => rowClick(e, r.key)}>
+            <th scope="row" title={r.key}>
+              <button type="button" aria-expanded={open.has(r.key)} onclick={() => toggle(r.key)}>{r.key}</button>
+            </th>
             {#each COLS as [col]}
               {@const cell = r.cells[col]}
               <td class:winner={r.contributes.includes(col)} class:loser={!!r.winner && r.winner !== col && col !== "desktop"}>
@@ -72,6 +89,25 @@
               </div>
             </td>
           </tr>
+          {#if open.has(r.key)}
+            <tr>
+              <td class="detail" colspan={COLS.length + 2}>
+                {#if r.result !== undefined}
+                  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                  <pre tabindex="0">{fullText(r.result)}</pre>
+                {:else}
+                  {#each r.contributes as col}
+                    <h2>{LABELS[col]}</h2>
+                    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                    <pre tabindex="0">{fullText(r.cells[col]!.value)}</pre>
+                  {/each}
+                {/if}
+                {#if r.managed}
+                  <p class="muted">A managed policy sets this key.{r.contributes.length ? " Its entries are not shown." : ""}</p>
+                {/if}
+              </td>
+            </tr>
+          {/if}
         {/each}
       </tbody>
     </table>
@@ -107,6 +143,34 @@
   tbody th {
     font-weight: 500;
     width: 16%;
+  }
+  .row {
+    cursor: pointer;
+  }
+  tbody th button {
+    all: unset;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  tbody th button:focus-visible {
+    box-shadow: var(--ring-inset);
+  }
+  .detail {
+    white-space: normal;
+  }
+  .detail h2 {
+    margin: var(--s2) 0 var(--s1);
+    font-size: var(--t-sm);
+    color: var(--text-2);
+  }
+  pre {
+    max-height: 20rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: var(--t-sm);
   }
   /* The link truncates itself, so the cell never crops its focus ring. */
   td a {
