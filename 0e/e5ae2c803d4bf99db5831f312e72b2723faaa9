@@ -1,0 +1,38 @@
+DESIGN.md
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 194-195,226
+src/components/Tree.svelte
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 205-206
+docs/superpowers/plans/2026-12-07-design-system-motion.md
+  s_fc712d605845d9::t_5751ae107e3961 175-185
+docs/superpowers/specs/2026-12-07-design-system-motion-design.md
+  s_fc712d605845d9::t_5751ae107e3961 75,82,91,104,106-112
+tests/design.test.ts
+  s_fc712d605845d9::t_7b63e4f391fbce 1,5,103,126-133
+  s_fc712d605845d9::t_201cfe515aaf8f 134
+src/components/QuickOpen.svelte
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 123-124,134-135
+src/pages/Map.svelte
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 251,254-255
+src/app.css
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 74,124-125,127-133,193,195,208,442-443
+src/pages/Home.svelte
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 119-122
+src/pages/Timeline.svelte
+  s_fc712d605845d9::t_c57bbfe4f1a2c0 154-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0ee5ae2c803d4bf99db5831f312e72b2723faaa9",
+  "prompts": {},
+  "sessions": {
+    "s_fc712d605845d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4124ce76-1cc8-4d59-8e75-384ec799e02a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
