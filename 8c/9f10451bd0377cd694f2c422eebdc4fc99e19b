@@ -1,0 +1,21 @@
+tests/schema/settings.test.ts
+  s_997b7484e30e87::t_3990a0cee519fc 110-113,133-138
+src/lib/schema/settings.ts
+  s_997b7484e30e87::t_29ad32341929f9 135,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c9f10451bd0377cd694f2c422eebdc4fc99e19b",
+  "prompts": {},
+  "sessions": {
+    "s_997b7484e30e87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1deed3c1-2340-499b-96c8-746572f343c2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
