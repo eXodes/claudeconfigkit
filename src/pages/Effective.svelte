@@ -33,7 +33,7 @@
   </header>
 
   {#if !project}
-    <p class="muted">Add a project in Preferences to see which values win.</p>
+    <p class="muted">Add a project in Preferences to see which values apply.</p>
   {:else if !rows.length}
     <p class="muted">No settings, hooks, MCP servers, plugins or memory files for this project.</p>
   {:else}
@@ -42,7 +42,7 @@
         <tr>
           <th>Key</th>
           {#each COLS as [, label]}<th>{label}</th>{/each}
-          <th>Flags</th>
+          <th>Effective</th>
         </tr>
       </thead>
       <tbody>
@@ -51,17 +51,25 @@
             <th scope="row" title={r.key}>{r.key}</th>
             {#each COLS as [col]}
               {@const cell = r.cells[col]}
-              <td class:winner={r.winner === col} class:loser={!!r.winner && r.winner !== col}>
+              <td class:winner={r.contributes.includes(col)} class:loser={!!r.winner && r.winner !== col && col !== "desktop"}>
                 {#if cell}
-                  <a href={href("home", cell.itemId)} title={fullText(cell.value)} aria-label="{r.key} in {col}{r.winner === col ? ', winning value' : ''}">
+                  <a href={href("home", cell.itemId)} title={fullText(cell.value)} aria-label="{r.key} in {col}{r.contributes.includes(col) ? ', applies' : ''}">
                     {truncate(valueText(cell.value), 48)}
                   </a>
                 {/if}
               </td>
             {/each}
             <td>
-              {#each r.flags as f}<span class="badge {f === 'conflict' ? 'err' : 'warn'}">{f}</span>{/each}
-              {#if managed.has(r.key)}<span class="badge warn" title="A managed policy sets this key">managed</span>{/if}
+              <div class="applied">
+                {#if managed.has(r.key)}
+                  <span class="badge warn" title="A managed policy sets this key">managed policy</span>
+                {:else if r.result !== undefined}
+                  <span class="value" title={fullText(r.result)}>{truncate(valueText(r.result), 48)}</span>
+                {:else}
+                  <span class="value">all {r.contributes.length} apply</span>
+                {/if}
+                {#each r.flags as f}<span class="badge">{f}</span>{/each}
+              </div>
             </td>
           </tr>
         {/each}
@@ -121,7 +129,17 @@
   td.loser a {
     color: var(--text-3);
   }
-  .badge + .badge {
-    margin-left: var(--s1);
+  .applied {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s1);
+  }
+  .value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: var(--t-sm) var(--mono);
+  }
+  .badge {
+    flex: none;
   }
 </style>

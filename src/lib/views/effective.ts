@@ -1,10 +1,21 @@
 import type { Item, Kind } from "../scan/model";
 
 export type Column = "desktop" | "global" | "project-shared" | "project-local";
-export type Row = { key: string; kind: Kind; cells: Partial<Record<Column, { itemId: string; value: unknown }>>; winner?: Column; flags: ("duplicate" | "conflict")[] };
+export type Row = {
+  key: string;
+  kind: Kind;
+  cells: Partial<Record<Column, { itemId: string; value: unknown }>>;
+  mode: "override" | "merge" | "all";
+  contributes: Column[];
+  winner?: Column;
+  result?: unknown;
+  flags: ("overridden" | "merged")[];
+};
 
 const KINDS = new Set<Kind>(["setting", "mcp", "hook", "plugin", "memory"]);
 const CODE: Column[] = ["project-local", "project-shared", "global"];
+// Claude Code takes these whole from the closest file instead of merging them.
+const WHOLE = new Set(["fallbackModel", "modelPicker"]);
 
 const stable = (v: unknown): string =>
   JSON.stringify(v, (_, x) =>
@@ -13,25 +24,60 @@ const stable = (v: unknown): string =>
       : x,
   ) ?? "undefined";
 
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function layer(lo: unknown, hi: unknown): unknown {
+  if (Array.isArray(lo) && Array.isArray(hi)) return [...new Map([...lo, ...hi].map((v) => [stable(v), v])).values()];
+  if (!isObj(lo) || !isObj(hi)) return hi;
+  const keys = [...new Set([...Object.keys(lo), ...Object.keys(hi)])];
+  return Object.fromEntries(keys.map((k) => [k, !Object.hasOwn(hi, k) ? lo[k] : Object.hasOwn(lo, k) ? layer(lo[k], hi[k]) : hi[k]]));
+}
+
+// Desktop is a separate app, so only the Claude Code layers combine.
+function resolve(r: Row): void {
+  const code = CODE.filter((c) => r.cells[c]);
+  const values = code.map((c) => r.cells[c]!.value);
+  if (!code.length) {
+    r.winner = "desktop";
+    r.contributes = ["desktop"];
+    r.result = r.cells.desktop!.value;
+  } else if (r.mode === "override") {
+    r.winner = code[0];
+    r.contributes = [code[0]];
+    r.result = values[0];
+    if (values.some((v) => stable(v) !== stable(values[0]))) r.flags.push("overridden");
+  } else {
+    r.contributes = code;
+    if (r.mode === "merge") r.result = values.reduceRight(layer);
+    else if (code.length === 1) r.result = values[0];
+    if (code.length > 1) r.flags.push("merged");
+  }
+}
+
+function modeOf(r: Row): Row["mode"] {
+  if (r.kind === "hook" || r.kind === "memory") return "all";
+  const values = CODE.flatMap((c) => (r.cells[c] ? [r.cells[c].value] : []));
+  const mergeable = r.kind === "setting" && !WHOLE.has(r.key.slice("setting:".length));
+  return mergeable && (values.every(Array.isArray) || values.every(isObj)) ? "merge" : "override";
+}
+
 export function effective(items: Item[], project: string): Row[] {
   const rows = new Map<string, Row>();
   const managed = new Set<string>();
   for (const it of items) {
-    if (!KINDS.has(it.kind)) continue;
+    if (it.error || !KINDS.has(it.kind)) continue;
     const key = `${it.kind}:${it.name}`;
     if (it.layer === "managed") { managed.add(key); continue; }
     if (it.layer === "plugin") continue;
     if ((it.layer === "project-shared" || it.layer === "project-local") && it.project !== project) continue;
     let r = rows.get(key);
-    if (!r) rows.set(key, (r = { key, kind: it.kind, cells: {}, flags: [] }));
+    if (!r) rows.set(key, (r = { key, kind: it.kind, cells: {}, mode: "override", contributes: [], flags: [] }));
     // several items can share a key within one layer (e.g. hooks with the same event); first one is shown
     r.cells[it.layer] ??= { itemId: it.id, value: it.value };
   }
   for (const r of rows.values()) {
-    const cols = Object.keys(r.cells) as Column[];
-    if (cols.length > 1) r.flags.push("duplicate");
-    if (new Set(cols.map((c) => stable(r.cells[c]!.value))).size > 1) r.flags.push("conflict");
-    r.winner = managed.has(r.key) ? undefined : CODE.find((c) => r.cells[c]) ?? (r.cells.desktop ? "desktop" : undefined);
+    r.mode = modeOf(r);
+    if (!managed.has(r.key)) resolve(r);
   }
   return [...rows.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }

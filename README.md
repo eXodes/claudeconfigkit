@@ -13,7 +13,7 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 
 - **Home**: every config item in a layered tree (Desktop, Global, Managed, Plugins, each project) with an inspector that shows the source file, key, description and what overrides it.
 - **Map**: a graph of how layers, projects, plugins and MCP servers connect.
-- **Effective**: what each layer sets for a project and which value wins.
+- **Effective**: what each layer sets for a project and what Claude Code applies.
 - **Timeline / time machine**: every change, including edits made outside the app, with diff, undo and restore to any point.
 - **Ask Claude**: ask for reviews or edits in plain language; secrets are redacted before anything reaches Claude and every proposal is applied as a diff you approve.
 - **Preferences**: forms for Claude Code settings (driven by the official settings schema), agent models, tracked projects and app options.
