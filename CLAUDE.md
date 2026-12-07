@@ -8,7 +8,7 @@ ClaudeConfigKit: a Svelte 5 + TypeScript app that ships as a single self-contain
 
 CI (`.github/workflows/ci.yml`) runs the gates. Releases are versioned by release-please (`.github/workflows/release.yml`, Conventional Commits; the repo must allow Actions to create pull requests): merging its "release" PR tags `vX.Y.Z` and attaches `dist/index.html` to the GitHub Release.
 
-Publishing goes through the `publish-artifact` skill (`/publish-artifact [preview] [id or link]`, live by default), so no artifact ids live in the repo. Here, PRs into `main` publish a preview (titled "Preview ClaudeConfigKit", built with `VITE_APP_NAME="Preview ClaudeConfigKit"`) and a published release publishes live. A new artifact needs the `desktop` and `sample` capabilities declared; the skill does it.
+Publishing goes through the `publish-artifact` skill (`/publish-artifact [preview] [id or link]`, live by default), so no artifact ids live in the repo. The maintainer's scheduled tasks publish a preview for PRs into `main` (titled "Preview ClaudeConfigKit", built with `VITE_APP_NAME="Preview ClaudeConfigKit"`) and publish live on a published release. A new artifact needs the `desktop` and `sample` capabilities declared; the skill does it.
 
 ## Commands
 
