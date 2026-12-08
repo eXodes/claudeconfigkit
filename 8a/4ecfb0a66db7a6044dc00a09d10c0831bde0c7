@@ -1,0 +1,41 @@
+tests/actions.test.ts
+  s_7f8048e5bc09c7::t_61f3170ceafea5 602-721
+tests/ui/inspector.svelte.test.ts
+  s_7f8048e5bc09c7::t_542d4340d841d5 74-114
+tests/scan/model.test.ts
+  s_7f8048e5bc09c7::t_ee90752e475e25 87-94
+src/lib/scan/mcp-state.ts
+  s_7f8048e5bc09c7::t_000769c6f18e37 6-7
+  s_7f8048e5bc09c7::t_4ec3fa8e7f012e 71
+src/lib/actions.ts
+  s_7f8048e5bc09c7::t_4eec45cc24a33d 290-360
+  s_7f8048e5bc09c7::t_f917401b38ffa0 77-79
+  s_7f8048e5bc09c7::t_ac754b26303a09 452,454-457
+  s_7f8048e5bc09c7::t_9155aae6873c04 54
+DESIGN.md
+  s_7f8048e5bc09c7::t_2d7afc7604e190 238
+src/components/Inspector.svelte
+  s_7f8048e5bc09c7::t_34e0f803cd4b56 44-48
+  s_7f8048e5bc09c7::t_bb50e939453f79 74
+  s_7f8048e5bc09c7::t_8a01a54e355a6a 137-139
+README.md
+  s_7f8048e5bc09c7::t_f83bcb9c9a6eaa 78
+src/lib/state.svelte.ts
+  s_7f8048e5bc09c7::t_0257e35a0c3791 367-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8a4ecfb0a66db7a6044dc00a09d10c0831bde0c7",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
