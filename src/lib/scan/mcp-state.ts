@@ -3,7 +3,8 @@ import { isManaged, pluginOn, type Plugin } from "./plugins";
 
 export type Origin = "local" | "project" | "user" | "connector" | "plugin" | "managed";
 // `locked`: no level can toggle it. `localLocked`: only the project's shared settings can.
-export type McpState = { origin: Origin; enabled: boolean; locked?: string; localLocked?: string };
+// `homeFolder`: the project's shared settings are the user settings, so there is no project-wide toggle.
+export type McpState = { origin: Origin; enabled: boolean; locked?: string; localLocked?: string; homeFolder?: true };
 
 const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 export const NOT_OPENED = "Open this project in Claude Code once first";
@@ -67,7 +68,7 @@ export function mcpStateItems(items: Item[], projects: string[], claudeJson: str
       return {
         id: `project-local:${p}:${file}#projects.${p}:mcp-state:${name}`,
         kind: "mcp-state", name, layer: "project-local", project: p, file,
-        value: { origin, enabled, ...(locked ? { locked } : {}), ...(localLocked ? { localLocked } : {}) } satisfies McpState, readonly: false, detail: origin, ...(enabled ? {} : { disabled: true }),
+        value: { origin, enabled, ...(locked ? { locked } : {}), ...(localLocked ? { localLocked } : {}), ...(claudeJson === `${p}/.claude.json` ? { homeFolder: true as const } : {}) } satisfies McpState, readonly: false, detail: origin, ...(enabled ? {} : { disabled: true }),
       };
     });
   });

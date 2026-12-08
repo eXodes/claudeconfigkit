@@ -41,7 +41,11 @@
   const lock = $derived(isState ? (item.value as { locked?: string; localLocked?: string }) : undefined);
   const locked = $derived(lock?.locked ?? lock?.localLocked);
   const findings = $derived(app.findings.filter((f) => f.itemId === item.id));
-  const actions = $derived(availableActions(item));
+  const id = $derived(item.id);
+  // overridable derived: unticks for another item, not when a rescan replaces the same one
+  let wholeProject = $derived.by(() => (void id, false));
+  const shareable = $derived(isState && availableActions(item, true).length > 0);
+  const actions = $derived(availableActions(item, wholeProject));
   const editable = $derived(canEdit(item));
   const doc = $derived(
     item.value && typeof item.value === "object" && "body" in item.value && "frontmatter" in item.value
@@ -67,7 +71,7 @@
     busy = true;
     let r;
     try {
-      r = await app.act(item, a, needsInput(a) ? { name: input.name, ...(item.kind === "mcp" ? { json: input.json } : {}) } : undefined);
+      r = await app.act(item, a, needsInput(a) ? { name: input.name, ...(item.kind === "mcp" ? { json: input.json } : {}) } : undefined, wholeProject);
     } catch (e) {
       app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) };
       return;
@@ -130,6 +134,9 @@
     {/if}
   </dl>
 
+  {#if shareable}
+    <label class="check"><input type="checkbox" bind:checked={wholeProject} disabled={busy} /> Apply to the whole project</label>
+  {/if}
   <div class="actions">
     {#if editable}<button class="primary" onclick={onedit}>Edit</button>{/if}
     {#each actions as a}

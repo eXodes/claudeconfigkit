@@ -71,3 +71,44 @@ it("offers to install a plugin the project names but lacks", () => {
   definedIn([item], item);
   expect(buttons().filter((b) => b !== "Edit")).toEqual(["Install"]);
 });
+
+const checkbox = () => document.querySelector<HTMLInputElement>("input[type=checkbox]");
+const tick = () => (checkbox()!.click(), flushSync());
+
+it("offers both verbs once the whole project is chosen", () => {
+  const item = pluginState({ enabled: true });
+  definedIn([item], item);
+  expect(checkbox()!.checked).toBe(false);
+  expect(checkbox()!.closest("label")!.textContent!.trim()).toBe("Apply to the whole project");
+  tick();
+  expect(buttons()).toEqual(["Enable", "Disable"]);
+  tick();
+  expect(buttons()).toEqual(["Disable"]);
+});
+
+it("keeps the reason and offers the checkbox when only the project level can change a server", () => {
+  const item: Item = { ...state, value: { origin: "project", enabled: false, localLocked: "Disabled in shared settings" } };
+  definedIn([item], item);
+  tick();
+  expect(document.querySelector(".callout")?.textContent).toBe("Disabled in shared settings");
+  expect(buttons()).toEqual(["Enable", "Disable"]);
+});
+
+it.each([{ locked: "x" }, { homeFolder: true }])("has no checkbox for a state no project file can change (%o)", (more) => {
+  const item: Item = { ...state, value: { origin: "user", enabled: true, ...more } };
+  definedIn([item], item);
+  expect(checkbox()).toBeNull();
+});
+
+it("unticks when another item is shown, and stays ticked when the same one is rescanned", () => {
+  const props = $state({ item: pluginState({ enabled: true }), onedit: () => {} });
+  cmp = mount(Inspector, { target: document.body, props });
+  flushSync();
+  tick();
+  props.item = pluginState({ enabled: false });
+  flushSync();
+  expect(checkbox()!.checked).toBe(true);
+  props.item = { ...state };
+  flushSync();
+  expect(checkbox()!.checked).toBe(false);
+});

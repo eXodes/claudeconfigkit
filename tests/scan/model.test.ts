@@ -84,6 +84,14 @@ describe("buildModel", () => {
     expect(items.find((i) => i.name === "disabledMcpServers")?.readonly).toBe(true);
   });
 
+  it("marks the home folder's server states, whose project settings are the user settings", async () => {
+    const { items } = await scan(homeFiles(), [H, APP]);
+    const marked = (p: string) => items.filter((i) => i.kind === "mcp-state" && i.project === p).map((i) => (i.value as { homeFolder?: boolean }).homeFolder);
+    expect(marked(H).length).toBeGreaterThan(0);
+    expect(marked(H).every((m) => m === true)).toBe(true);
+    expect(marked(APP).every((m) => m === undefined)).toBe(true);
+  });
+
   it("locks .mcp.json servers disabled in shared settings", async () => {
     const files = homeFiles();
     files[`${APP}/.mcp.json`] = JSON.stringify({ mcpServers: { shared: {}, other: {} } });

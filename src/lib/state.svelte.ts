@@ -364,8 +364,8 @@ export class App {
     });
   }
 
-  act(item: Item, action: Action, input?: Record<string, string>): Promise<ActionResult> {
-    return this.write(() => runAction(this.ctx, item, action, input, this.tracked));
+  act(item: Item, action: Action, input?: Record<string, string>, wholeProject?: boolean): Promise<ActionResult> {
+    return this.write(() => runAction(this.ctx, item, action, input, this.tracked, wholeProject));
   }
 }
 

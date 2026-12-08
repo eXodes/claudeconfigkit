@@ -599,3 +599,123 @@ describe("review fixes", () => {
     expect(host.files.get(`${d}/scripts/run.sh`)).toBe("echo hi");
   });
 });
+
+describe("applying a toggle to the whole project", () => {
+  const SHARED = `${PRJ}/.claude/settings.json`;
+  const LOCAL = `${PRJ}/.claude/settings.local.json`;
+  const plug = (more: Record<string, unknown> = {}) =>
+    item({ kind: "plugin-state", name: "a@m", layer: "project-local", project: PRJ, file: LOCAL, value: { enabled: true, ...more } });
+  const mcp = (name: string, origin: string, more: Record<string, unknown> = {}) =>
+    item({ kind: "mcp-state", name, layer: "project-local", project: PRJ, file: origin === "project" ? `${PRJ}/.mcp.json` : CJ, value: { origin, enabled: true, ...more } });
+  const text = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
+  const apply = (ctx: Ctx, i: Item, a: "enable" | "disable") => runAction(ctx, i, a, undefined, undefined, true);
+  const other = { permissions: { allow: ["Read"] }, enabledPlugins: { "z@m": true }, deniedMcpServers: [{ serverUrl: "https://x/*" }], enabledMcpjsonServers: ["z"] };
+
+  it("offers both verbs when ticked, even without a personal toggle, and nothing when no level can change it", () => {
+    expect(availableActions(plug(), true)).toEqual(["enable", "disable"]);
+    expect(availableActions(mcp("u", "user", { localLocked: "x" }), true)).toEqual(["enable", "disable"]);
+    expect(availableActions(plug({ locked: "x" }), true)).toEqual([]);
+    expect(availableActions(mcp("u", "user", { locked: "x" }), true)).toEqual([]);
+    expect(availableActions(mcp("u", "user", { homeFolder: true }), true)).toEqual([]);
+    expect(availableActions(mcp("u", "user", { homeFolder: true }))).toEqual(["disable"]);
+    expect(availableActions(plug())).toEqual(["disable"]);
+  });
+
+  it.each([
+    ["disable", plug(), { enabledPlugins: { "z@m": true, "a@m": false } }],
+    ["enable", plug(), { enabledPlugins: { "z@m": true, "a@m": true } }],
+    ["disable", mcp("s", "project"), { disabledMcpjsonServers: ["s"] }],
+    ["enable", mcp("s", "project"), { enabledMcpjsonServers: ["z", "s"] }],
+    ["disable", mcp("claude.ai Gmail", "connector"), { deniedMcpServers: [{ serverUrl: "https://x/*" }, { serverName: "claude.ai Gmail" }] }],
+  ] as const)("%s writes the committed settings, keeps other keys and records one entry (%#)", async (action, i, change) => {
+    const { host, ctx } = await setup({ [SHARED]: text(other) });
+    expect(await apply(ctx, i, action)).toMatchObject({ ok: true, entry: { source: "editor", files: [{ path: SHARED }] } });
+    expect(host.files.get(SHARED)).toBe(text({ ...other, ...change }));
+    expect(await ctx.store.entries()).toHaveLength(1);
+    expect([...host.files.keys()].filter((k) => k.startsWith(PRJ) || k === CJ || k === GS)).toEqual([SHARED]);
+    expect(host.execs).toEqual([]);
+  });
+
+  it("enabling a .mcp.json server clears the project's rejection and denial of that name only", async () => {
+    const { host, ctx } = await setup({
+      [SHARED]: text({ disabledMcpjsonServers: ["s", "t"], deniedMcpServers: [{ serverName: "s" }, { serverName: "t" }] }),
+    });
+    expect(await apply(ctx, mcp("s", "project"), "enable")).toMatchObject({ ok: true });
+    expect(json(host, SHARED)).toEqual({ disabledMcpjsonServers: ["t"], deniedMcpServers: [{ serverName: "t" }], enabledMcpjsonServers: ["s"] });
+    expect(await ctx.store.entries()).toHaveLength(1);
+  });
+
+  it("enabling any other server removes its denial", async () => {
+    const { host, ctx } = await setup({ [SHARED]: text({ deniedMcpServers: [{ serverName: "u" }, { serverName: "t" }] }) });
+    await apply(ctx, mcp("u", "user"), "enable");
+    expect(json(host, SHARED)).toEqual({ deniedMcpServers: [{ serverName: "t" }] });
+  });
+
+  it("creates the file and keeps an existing file's indentation", async () => {
+    const { host, ctx } = await setup({});
+    await apply(ctx, plug(), "disable");
+    expect(host.files.get(SHARED)).toBe(text({ enabledPlugins: { "a@m": false } }));
+    host.files.set(SHARED, '{\n\t"model": "x"\n}');
+    await apply(ctx, plug(), "disable");
+    expect(host.files.get(SHARED)).toBe('{\n\t"model": "x",\n\t"enabledPlugins": {\n\t\t"a@m": false\n\t}\n}');
+  });
+
+  it.each([
+    ["{oops", plug(), "disable"],
+    ["", plug(), "disable"],
+    ["[1]", plug(), "disable"],
+    ["null", mcp("u", "user"), "disable"],
+    ['{"enabledPlugins":["a@m"]}', plug(), "disable"],
+    ['{"enabledPlugins":null}', plug(), "enable"],
+    ['{"deniedMcpServers":{"serverName":"u"}}', mcp("u", "user"), "disable"],
+    ['{"deniedMcpServers":"u"}', mcp("u", "user"), "enable"],
+    ['{"deniedMcpServers":"s"}', mcp("s", "project"), "enable"],
+    ['{"disabledMcpjsonServers":"s"}', mcp("s", "project"), "disable"],
+    ['{"enabledMcpjsonServers":"s"}', mcp("s", "project"), "enable"],
+    ["{}", { ...plug(), name: "plain" }, "disable"],
+    ["{}", mcp(" u", "user"), "disable"],
+  ] as const)("writes nothing for %s (%#)", async (before, i, action) => {
+    const { host, ctx } = await setup({ [SHARED]: before });
+    expect(await apply(ctx, i, action)).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(SHARED)).toBe(before);
+    expect(await ctx.store.entries()).toHaveLength(0);
+  });
+
+  it("never writes the user settings through the home folder", async () => {
+    const { host, ctx } = await setup({ [GS]: "{}" });
+    expect(await apply(ctx, { ...mcp("u", "user"), project: H }, "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(GS)).toBe("{}");
+  });
+
+  it("offers nothing and writes nothing when locked", async () => {
+    const { host, ctx } = await setup({});
+    expect(await apply(ctx, plug({ locked: "x" }), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.has(SHARED)).toBe(false);
+  });
+
+  it("says so when nothing changes, keeping a version constraint", async () => {
+    const before = text({ enabledPlugins: { "a@m": ["^1.0.0"] } });
+    const { host, ctx } = await setup({ [SHARED]: before });
+    expect(await apply(ctx, plug(), "enable")).toEqual({ ok: true, entry: null, message: "The project's settings already say this." });
+    expect(host.files.get(SHARED)).toBe(before);
+    expect(await ctx.store.entries()).toHaveLength(0);
+  });
+
+  const OVERRIDE = "Your own setting still overrides this.";
+  it.each([
+    [LOCAL, { enabledPlugins: { "a@m": false } }, plug(), "enable"],
+    [LOCAL, { enabledPlugins: { "a@m": true } }, plug(), "disable"],
+    [LOCAL, { disabledMcpjsonServers: ["s"] }, mcp("s", "project"), "enable"],
+    [CJ, { projects: { [PRJ]: { disabledMcpServers: ["u"] } } }, mcp("u", "user"), "enable"],
+  ] as const)("keeps a personal setting and says it overrides (%#)", async (file, mine, i, action) => {
+    const { host, ctx } = await setup({ [file]: text(mine), [SHARED]: text({ deniedMcpServers: [{ serverName: "u" }] }) });
+    expect(await apply(ctx, i, action)).toMatchObject({ ok: true, entry: { files: [{ path: SHARED }] }, message: OVERRIDE });
+    expect(host.files.get(file)).toBe(text(mine));
+    expect(await apply(ctx, i, action)).toEqual({ ok: true, entry: null, message: `The project's settings already say this. ${OVERRIDE}` });
+  });
+
+  it("says nothing about a personal setting that agrees, or a local approval a project rejection outranks", async () => {
+    const { ctx } = await setup({ [LOCAL]: text({ enabledPlugins: { "a@m": false }, enabledMcpjsonServers: ["s"] }) });
+    for (const i of [plug(), mcp("s", "project")]) expect(await apply(ctx, i, "disable")).not.toHaveProperty("message");
+  });
+});

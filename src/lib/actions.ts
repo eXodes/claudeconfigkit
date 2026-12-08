@@ -51,7 +51,7 @@ function route(item: Item): Route | null {
   return (item.layer === "global" || item.layer === "project-local") && base(item.file) === ".claude.json" ? "mcp-cli" : null;
 }
 
-export function availableActions(item: Item): Action[] {
+export function availableActions(item: Item, wholeProject = false): Action[] {
   const r = route(item);
   switch (r) {
     case "plugin":
@@ -74,7 +74,9 @@ export function availableActions(item: Item): Action[] {
     case "mcp-state":
     case "plugin-state": {
       const v = item.value as McpState | PluginState;
-      return v.locked || ("localLocked" in v && v.localLocked) ? [] : [v.enabled ? "disable" : "enable"];
+      if (v.locked) return [];
+      if (wholeProject) return "homeFolder" in v ? [] : ["enable", "disable"];
+      return "localLocked" in v && v.localLocked ? [] : [v.enabled ? "disable" : "enable"];
     }
     default:
       return [];
@@ -285,6 +287,77 @@ async function mcpToggle(ctx: Ctx, project: string, name: string, action: Action
   return { ok: true, entry: await ctx.store.append({ source: "editor", files, note: `${action} ${name} in ${project}` }) };
 }
 
+const OVERRIDES = "Your own setting still overrides this.";
+const UNCHANGED = "The project's settings already say this.";
+
+// A rejection in any settings file beats an approval, so a local approval never overrides a project-wide disable.
+async function overridden(host: Host, item: Item, on: boolean): Promise<boolean> {
+  const project = item.project!;
+  const state = item.kind === "mcp-state" ? (item.value as McpState) : null;
+  if (state && !on) return false;
+  const mcpjson = state?.origin === "project";
+  const r = await readJson(host, state && !mcpjson ? paths(host.home).claudeJson : `${project}/.claude/settings.local.json`);
+  if (!r.ok) return false;
+  if (!state) {
+    const mine = getAt(r.value, ["enabledPlugins", item.name]);
+    return mine !== undefined && (mine !== false) !== on;
+  }
+  const off = getAt(r.value, mcpjson ? ["disabledMcpjsonServers"] : ["projects", project, "disabledMcpServers"]);
+  return Array.isArray(off) && off.includes(item.name);
+}
+
+// Writes the committed settings.json. Anything of an unexpected shape fails instead of being replaced.
+async function projectToggle(ctx: Ctx, item: Item, action: Action): Promise<ActionResult> {
+  const { name, project } = item;
+  const on = action === "enable";
+  if (project === ctx.host.home) return fail("invalid", "The home folder's settings.json is your user settings, not a project's");
+  const file = `${project}/.claude/settings.json`;
+  const text = await ctx.host.read(file);
+  const parsed = text === null ? { ok: true as const, value: {} } : parseJson(text);
+  if (!parsed.ok) return fail("invalid", `Invalid JSON in ${file}: ${parsed.error}`);
+  const root = parsed.value;
+  if (!isObj(root)) return fail("invalid", `${file} is not a JSON object`);
+  const next: Record<string, unknown> = { ...root };
+
+  // adds `add` when nothing matches; without `add`, removes the matches
+  const edit = (key: string, match: (x: unknown) => boolean, add?: unknown): Fail | null => {
+    const cur = root[key];
+    if (cur !== undefined && !Array.isArray(cur)) return fail("invalid", `${key} in ${file} is not a list`);
+    const list: unknown[] = cur ?? [];
+    const found = list.some(match);
+    if (add === undefined && found) next[key] = list.filter((x) => !match(x));
+    if (add !== undefined && !found) next[key] = [...list, add];
+    return null;
+  };
+  const named = (x: unknown) => x === name;
+  const denial = (x: unknown) => isObj(x) && x.serverName === name;
+
+  let bad: Fail | null = null;
+  if (item.kind === "plugin-state") {
+    if (!PLUGIN_ID.test(name)) return fail("invalid", `${name} is not a name@marketplace plugin id`);
+    const map = root.enabledPlugins;
+    if (map !== undefined && !isObj(map)) return fail("invalid", `enabledPlugins in ${file} is not an object`);
+    const cur = map?.[name];
+    // a list of version constraints also means on, and enabling must not drop it
+    if (on ? cur !== true && !Array.isArray(cur) : cur !== false) next.enabledPlugins = { ...map, [name]: on };
+  } else if (name !== name.trim() || !name) {
+    return fail("invalid", "A server name with surrounding spaces cannot be written to settings");
+  } else if ((item.value as McpState).origin !== "project") {
+    bad = edit("deniedMcpServers", denial, on ? undefined : { serverName: name });
+  } else if (on) {
+    bad = edit("enabledMcpjsonServers", named, name) ?? edit("disabledMcpjsonServers", named) ?? edit("deniedMcpServers", denial);
+  } else {
+    bad = edit("disabledMcpjsonServers", named, name);
+  }
+  if (bad) return bad;
+
+  const note = (await overridden(ctx.host, item, on)) ? OVERRIDES : undefined;
+  if (Object.keys(next).every((k) => next[k] === root[k])) return { ok: true, entry: null, message: note ? `${UNCHANGED} ${note}` : UNCHANGED };
+  const fmt = text === null ? { indent: "  ", trailingNewline: true } : detectFormat(text);
+  const w = await writeText(ctx, file, stringify(next, fmt), text === null ? null : await sha256(text), "editor");
+  return w.ok && note ? { ...w, message: note } : w;
+}
+
 const stashPath = (host: Host) => `${paths(host.home).appData}/desktop-mcp-disabled.json`;
 
 async function readStash(host: Host): Promise<{ stash: Record<string, unknown> } | Fail> {
@@ -376,9 +449,12 @@ export async function runAction(
   action: Action,
   input?: Record<string, string>,
   tracked?: Tracked[],
+  wholeProject = false,
 ): Promise<ActionResult> {
-  if (!availableActions(item).includes(action)) return fail("invalid", `${action} is not available for ${item.kind} ${item.name}`);
-  switch (route(item)) {
+  if (!availableActions(item, wholeProject).includes(action)) return fail("invalid", `${action} is not available for ${item.kind} ${item.name}`);
+  const via = route(item);
+  if (wholeProject && (via === "mcp-state" || via === "plugin-state")) return projectToggle(ctx, item, action);
+  switch (via) {
     case "plugin": {
       const scope = scopeOf(item)!;
       const verb = action === "add" ? "install" : action === "remove" ? "uninstall" : action;
