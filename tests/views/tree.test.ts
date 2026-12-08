@@ -126,8 +126,8 @@ it("describes each row with its file on a name clash, its scope and its state", 
   const b: Item = { ...item("/a/app"), id: "2", disabled: true, error: "x" };
   const [g] = treeSections([a, b], ["/a/app"], [])[0].groups;
   expect(g.items.map((r) => [r.key, r.name, r.detail, r.off])).toEqual([
-    ["1", "model", "settings.local.json · local", false],
     ["2", "model", "settings.json · disabled · error", true],
+    ["1", "model", "settings.local.json · local", false],
   ]);
 });
 
@@ -144,8 +144,8 @@ it("adds global items to a project and marks the clash loser", () => {
     mk("project-shared", "skill", "deploy"), mk("global", "skill", "deploy"), mk("global", "skill", "lean"),
     mk("project-shared", "agent", "review"), mk("global", "agent", "review"), mk("global", "memory", "CLAUDE.md"),
   ]);
-  expect(g.Skills).toEqual([["deploy", "overridden", true], ["deploy", "global", false], ["lean", "global", false]]);
-  expect(g.Agents).toEqual([["review", "", false], ["review", "global · overridden", true]]);
+  expect(g.Skills).toEqual([["deploy", "global", false], ["lean", "global", false], ["deploy", "overridden", true]]);
+  expect(g.Agents).toEqual([["review", "global · overridden", true], ["review", "", false]]);
   expect(g["CLAUDE.md"]).toEqual([["CLAUDE.md", "global", false]]);
 });
 
@@ -156,8 +156,8 @@ it("hints the file of same-named own rows only, never on an overridden one", () 
     mk("project-shared", "skill", "c", { file: "/a/app/one.md" }), mk("project-shared", "skill", "c", { file: "/a/app/two.md" }), mk("global", "skill", "c"),
   ]);
   expect(g.Commands).toEqual([["a", "one.md", false], ["a", "two.md", false]]);
-  expect(g.Agents).toEqual([["b", "", false], ["b", "global · overridden", true]]);
-  expect(g.Skills).toEqual([["c", "overridden", true], ["c", "overridden", true], ["c", "global", false]]);
+  expect(g.Agents).toEqual([["b", "global · overridden", true], ["b", "", false]]);
+  expect(g.Skills).toEqual([["c", "global", false], ["c", "overridden", true], ["c", "overridden", true]]);
 });
 
 it("lists components of the plugins on in the project only", () => {
@@ -192,12 +192,12 @@ it("names who decided each plugin and links the deciding entry", () => {
   ];
   const rows = groups(items, list)[0].items;
   expect(rows.map((r) => [r.key, r.name, r.detail, r.item?.layer])).toEqual([
+    ["plugin:m@m", "m", "off · managed", "managed"],
     ["plugin:cc-plugin-b@builtin", "b", "built-in", undefined],
     ["plugin:g@m", "g", "global", "global"],
+    ["plugin:s@synced", "s", "claude.ai", undefined],
     ["plugin:here@m", "here", "this project", undefined],
     ["plugin:l@m", "l", "off · this project", "project-local"],
-    ["plugin:m@m", "m", "off · managed", "managed"],
-    ["plugin:s@synced", "s", "claude.ai", undefined],
   ]);
 });
 
@@ -220,7 +220,7 @@ it("shows one MCP list from the project's server states", () => {
     state("ctx", "connector", { disabled: true }),
   ]);
   expect(Object.keys(g)).toEqual(["MCP servers"]);
-  expect(g["MCP servers"]).toEqual([["db", "local", false], ["db", "overridden", true], ["ctx", "claude.ai · disabled", true]]);
+  expect(g["MCP servers"]).toEqual([["ctx", "claude.ai · disabled", true], ["db", "local", false], ["db", "overridden", true]]);
 });
 
 it("finds the definition behind each server state", () => {
@@ -250,8 +250,8 @@ it("lets a skill beat a command of the same name at any level, but not across pl
     ],
     [plugin("on@m")],
   );
-  expect(g.Commands).toEqual([["deploy", "overridden", true], ["lint", "", false], ["fmt", "plugin on", false]]);
-  expect(g.Skills).toEqual([["fmt", "", false], ["deploy", "global", false], ["lint", "plugin on", false]]);
+  expect(g.Commands).toEqual([["fmt", "plugin on", false], ["deploy", "overridden", true], ["lint", "", false]]);
+  expect(g.Skills).toEqual([["deploy", "global", false], ["lint", "plugin on", false], ["fmt", "", false]]);
 });
 
 it("says when an inherited item has an error", () => {
@@ -261,4 +261,18 @@ it("says when an inherited item has an error", () => {
 it("gives a missing project no inherited rows", () => {
   const s = treeSections([mk("global", "skill", "lean")], [], ["/d/gone"]);
   expect(s.find((x) => x.key === "project:/d/gone")!.groups).toEqual([]);
+});
+
+it("sorts project rows by source, then source label, then name", () => {
+  const from = (name: string, fromPlugin: string) => mk("plugin", "skill", name, { fromPlugin });
+  const g = project(
+    [
+      mk("project-shared", "skill", "a"), from("b", "bb@m"), from("z", "aa@m"), from("c", "s@synced"),
+      mk("global", "skill", "e"), mk("global", "skill", "d"), mk("managed", "skill", "f"),
+      state("a", "project"), state("b", "plugin"), state("c", "connector"), state("d", "user"), state("e", "managed"),
+    ],
+    [plugin("aa@m"), plugin("bb@m"), plugin("s@synced", true, { source: "synced" })],
+  );
+  expect(g.Skills.map((r) => r[0])).toEqual(["f", "d", "e", "c", "z", "b", "a"]);
+  expect(g["MCP servers"].map((r) => r[0])).toEqual(["e", "d", "c", "b", "a"]);
 });
