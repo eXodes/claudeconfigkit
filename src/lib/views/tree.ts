@@ -34,12 +34,11 @@ const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
 
 const SOURCE = { managed: 0, global: 1, claudeAi: 2, plugin: 3, own: 4 };
 const ORIGIN: Record<Origin, number> = { managed: SOURCE.managed, user: SOURCE.global, connector: SOURCE.claudeAi, plugin: SOURCE.plugin, local: SOURCE.own, project: SOURCE.own };
-// `after` stays directly below its row, whatever its own source
-type Sourced = { rank: number; from: string; row: Row; after?: Row };
+type Sourced = { rank: number; from: string; row: Row };
 const bySource = (list: Sourced[]): Row[] =>
   list
-    .sort((a, b) => a.rank - b.rank || a.from.localeCompare(b.from) || a.row.name.localeCompare(b.row.name))
-    .flatMap((x) => (x.after ? [x.row, x.after] : [x.row]));
+    .sort((a, b) => Number(a.row.off) - Number(b.row.off) || a.rank - b.rank || a.from.localeCompare(b.from) || a.row.name.localeCompare(b.row.name))
+    .map((x) => x.row);
 
 const dupes = (list: Item[]) => new Set(list.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
 
@@ -127,12 +126,13 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
 function mcpRows(items: Item[], project: string): Row[] {
   const states = items.filter((i) => i.project === project && i.kind === "mcp-state");
   return bySource(
-    states.map((s) => {
+    states.flatMap((s): Sourced[] => {
       const { origin } = s.value as McpState;
       const from = origin === "connector" ? "claude.ai" : origin;
       const won: Row = { key: s.id, name: s.name, item: s, def: definitionOf(items, s), detail: join(from, s.disabled ? "disabled" : ""), off: !!s.disabled };
       const lost = origin === "local" && items.find((i) => i.kind === "mcp" && i.name === s.name && i.file === `${project}/.mcp.json`);
-      return { rank: ORIGIN[origin], from, row: won, ...(lost && { after: { key: lost.id, name: lost.name, item: lost, detail: "overridden", off: true } }) };
+      const own = { rank: ORIGIN[origin], from, row: won };
+      return lost ? [own, { rank: SOURCE.own, from: "project", row: { key: lost.id, name: lost.name, item: lost, detail: "overridden", off: true } }] : [own];
     }),
   );
 }

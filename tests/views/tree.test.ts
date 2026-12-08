@@ -126,8 +126,8 @@ it("describes each row with its file on a name clash, its scope and its state", 
   const b: Item = { ...item("/a/app"), id: "2", disabled: true, error: "x" };
   const [g] = treeSections([a, b], ["/a/app"], [])[0].groups;
   expect(g.items.map((r) => [r.key, r.name, r.detail, r.off])).toEqual([
-    ["2", "model", "settings.json · disabled · error", true],
     ["1", "model", "settings.local.json · local", false],
+    ["2", "model", "settings.json · disabled · error", true],
   ]);
 });
 
@@ -145,7 +145,7 @@ it("adds global items to a project and marks the clash loser", () => {
     mk("project-shared", "agent", "review"), mk("global", "agent", "review"), mk("global", "memory", "CLAUDE.md"),
   ]);
   expect(g.Skills).toEqual([["deploy", "global", false], ["lean", "global", false], ["deploy", "overridden", true]]);
-  expect(g.Agents).toEqual([["review", "global · overridden", true], ["review", "", false]]);
+  expect(g.Agents).toEqual([["review", "", false], ["review", "global · overridden", true]]);
   expect(g["CLAUDE.md"]).toEqual([["CLAUDE.md", "global", false]]);
 });
 
@@ -156,7 +156,7 @@ it("hints the file of same-named own rows only, never on an overridden one", () 
     mk("project-shared", "skill", "c", { file: "/a/app/one.md" }), mk("project-shared", "skill", "c", { file: "/a/app/two.md" }), mk("global", "skill", "c"),
   ]);
   expect(g.Commands).toEqual([["a", "one.md", false], ["a", "two.md", false]]);
-  expect(g.Agents).toEqual([["b", "global · overridden", true], ["b", "", false]]);
+  expect(g.Agents).toEqual([["b", "", false], ["b", "global · overridden", true]]);
   expect(g.Skills).toEqual([["c", "global", false], ["c", "overridden", true], ["c", "overridden", true]]);
 });
 
@@ -171,8 +171,8 @@ it("lists components of the plugins on in the project only", () => {
   const g = project(items, [plugin("on@synced", false, { source: "synced" }), plugin("off@m"), plugin("d@m"), plugin("idle@m", false), plugin("s@synced", false, { source: "synced" })]);
   expect(g.Skills).toEqual([["a", "plugin on · claude.ai", false]]);
   expect(g.Plugins).toEqual([
-    ["d", "default", false], ["idle", "off · default", true], ["s", "off · claude.ai", true], ["ghost@m", "not installed", true],
-    ["off", "off · this project", true], ["on", "this project · claude.ai", false],
+    ["d", "default", false], ["on", "this project · claude.ai", false], ["idle", "off · default", true],
+    ["s", "off · claude.ai", true], ["ghost@m", "not installed", true], ["off", "off · this project", true],
   ]);
 });
 
@@ -192,11 +192,11 @@ it("names who decided each plugin and links the deciding entry", () => {
   ];
   const rows = groups(items, list)[0].items;
   expect(rows.map((r) => [r.key, r.name, r.detail, (r.def ?? r.item)?.layer])).toEqual([
-    ["plugin:m@m", "m", "off · managed", "managed"],
     ["plugin:cc-plugin-b@builtin", "b", "built-in", undefined],
     ["plugin:g@m", "g", "global", "global"],
     ["plugin:s@synced", "s", "claude.ai", undefined],
     ["plugin:here@m", "here", "this project", undefined],
+    ["plugin:m@m", "m", "off · managed", "managed"],
     ["plugin:l@m", "l", "off · this project", "project-local"],
   ]);
 });
@@ -260,7 +260,7 @@ it("shows one MCP list from the project's server states", () => {
     state("ctx", "connector", { disabled: true }),
   ]);
   expect(Object.keys(g)).toEqual(["MCP servers"]);
-  expect(g["MCP servers"]).toEqual([["ctx", "claude.ai · disabled", true], ["db", "local", false], ["db", "overridden", true]]);
+  expect(g["MCP servers"]).toEqual([["db", "local", false], ["ctx", "claude.ai · disabled", true], ["db", "overridden", true]]);
 });
 
 it("finds the definition behind each server state", () => {
@@ -290,7 +290,7 @@ it("lets a skill beat a command of the same name at any level, but not across pl
     ],
     [plugin("on@m")],
   );
-  expect(g.Commands).toEqual([["fmt", "plugin on", false], ["deploy", "overridden", true], ["lint", "", false]]);
+  expect(g.Commands).toEqual([["fmt", "plugin on", false], ["lint", "", false], ["deploy", "overridden", true]]);
   expect(g.Skills).toEqual([["deploy", "global", false], ["lint", "plugin on", false], ["fmt", "", false]]);
 });
 
@@ -315,4 +315,13 @@ it("sorts project rows by source, then source label, then name", () => {
   );
   expect(g.Skills.map((r) => r[0])).toEqual(["f", "d", "e", "c", "z", "b", "a"]);
   expect(g["MCP servers"].map((r) => r[0])).toEqual(["e", "d", "c", "b", "a"]);
+});
+
+it("lists rows that are on before rows that are off, whatever their source", () => {
+  const g = project([
+    mk("managed", "command", "a"), mk("global", "skill", "a"), mk("project-shared", "command", "z"),
+    mk("project-shared", "mcp", "db", { file: "/a/app/.mcp.json" }), state("db", "local"), state("old", "managed", { disabled: true }), state("web", "project"),
+  ]);
+  expect(g.Commands).toEqual([["z", "", false], ["a", "managed · overridden", true]]);
+  expect(g["MCP servers"]).toEqual([["db", "local", false], ["web", "project", false], ["old", "managed · disabled", true], ["db", "overridden", true]]);
 });
