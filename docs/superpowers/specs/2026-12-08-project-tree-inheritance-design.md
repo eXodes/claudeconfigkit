@@ -21,7 +21,7 @@ A project node in the Home tree lists only the files inside that project. In tha
 
 - Settings inheritance (the Effective page owns it).
 - Parent-directory and nested `.claude/` discovery, `--add-dir`.
-- Editing from inherited rows. They link to the original item, which keeps its own edit rules.
+- Editing from inherited rows. They link to the original item or its state, which keeps its own edit rules.
 - Writing the committed `.claude/settings.json` unless the project checkbox is ticked.
 - Matching `deniedMcpServers` entries by command or URL.
 - Adding marketplaces, or installing `@synced` or `@builtin` plugins.
@@ -92,6 +92,19 @@ Known limits: `syncClaudeAiSkills: false` in local settings and a managed skills
 ### Skill visibility
 
 `skillOverrides` is applied to every skill row except plugin skills, which ignore it. The closest file that names the skill wins: managed, project local, project shared, then user `settings.json`; the Global section uses managed and user only. `off` reads `disabled` and counts as off; `name-only` reads `name only` and `user-invocable-only` reads `user only`, both on. [Docs](https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings).
+
+### Turning a skill on or off
+
+Every skill that is not from a plugin can be turned on or off. Plugin skills are locked.
+
+- Each such skill a project loads is a per-project `skill-state` item, like `plugin-state`. Its row opens it; the inspector shows the skill's text, a `Defined in` link, and Enable or Disable.
+- Personal: `skillOverrides[name]` = `"off"` or `"on"` in `<project>/.claude/settings.local.json`. With "Apply to the whole project", the same key in `.claude/settings.json`, and the override message when the local file contradicts it. Both go through safe-write.
+- A skill that is `name-only` or `user-invocable-only` offers both Enable and Disable.
+- A managed entry or the home folder locks it.
+- A claude.ai skill opened from Global gets Enable and Disable (never Remove), writing user `settings.json`.
+- A row that lost a name clash keeps opening the file itself.
+- `skill-state` items are left out of quick open and Ask Claude's item list, since there is one per skill per project.
+- Approaches: per-project state items (chosen, same as plugins and servers) or carrying the project in the route (fewer items, a second pattern).
 
 ### Applying a toggle to the whole project
 

@@ -257,3 +257,22 @@ Ranks: managed items and the `managed` origin are `managed`; global items and `u
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** `npm run check`, `npx vitest run`, `npx vite build` pass.
 - [ ] **Step 5:** Commit `feat: apply a plugin or server toggle to the whole project`.
+
+---
+
+### Task 10: Turn a skill on or off per project
+
+**Files:** Create `src/lib/scan/skill-state.ts`. Modify `src/lib/scan/model.ts`, `src/lib/actions.ts`, `src/lib/views/tree.ts`, `src/lib/views/quickopen.ts`, `src/lib/claude/tools.ts`, `src/components/Inspector.svelte`, `DESIGN.md`, `README.md`. Test `tests/scan/model.test.ts`, `tests/actions.test.ts`, `tests/views/tree.test.ts`, `tests/ui/inspector.svelte.test.ts`.
+
+**Interfaces:**
+- `skillMode(items: Item[], name: string, project?: string): "on" | "name-only" | "user-invocable-only" | "off"` in `skill-state.ts`; the tree's override logic moves there and uses it.
+- `Kind` gains `"skill-state"`. `skillStateItems(items, projects, home): Item[]`, one per live project per non-plugin skill name from project, global and managed layers (clash winner). `id` `project-local:<p>:<file>#skillOverrides.<name>:skill-state:<name>`, `file` `<p>/.claude/settings.local.json`, value `{ mode, locked? }`, `disabled` when off.
+- `definitionOf` handles `skill-state` by name with the clash winner.
+- `availableActions`: `[]` if locked; whole project `["enable","disable"]`; else `on` → `["disable"]`, `off` → `["enable"]`, other modes both. A read-only global item whose name starts `anthropic-skills:` offers `["enable","disable"]`.
+- Writes only through `write.ts`; a non-object `skillOverrides` fails `invalid` and writes nothing.
+
+- [ ] **Step 1:** Failing tests: one state per skill, none for plugin skills; locked by managed and home; both write targets with other keys kept; override message; the claude.ai global item offers no Remove; the project row opens the state; quick open and `list_items` omit states; inspector shows text, `Defined in`, buttons and checkbox.
+- [ ] **Step 2:** Run them, expect failure.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `npm run check`, `npx vitest run`, `npx vite build` pass.
+- [ ] **Step 5:** Commit `feat: turn a skill on or off per project`.
