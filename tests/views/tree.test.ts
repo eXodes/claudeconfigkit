@@ -353,6 +353,16 @@ it("applies only user and managed skillOverrides to the Global section", () => {
   expect(skills.items.map((r) => [r.name, r.detail, r.off])).toEqual([["a", "disabled", true], ["b", "", false]]);
 });
 
+it("merges managed skillOverrides files, server-managed settings first", () => {
+  const g = project([
+    mk("global", "skill", "a"), mk("global", "skill", "b"), mk("global", "skill", "c"),
+    overrides("global", { c: "off" }, "/h/.claude/remote-settings.json"),
+    overrides("managed", { a: "off", c: "on" }, "/m/managed-settings.json"),
+    overrides("managed", { b: "off" }, "/m/managed-settings.d/x.json"),
+  ]);
+  expect(g.Skills.map((r) => [r[0], r[2]])).toEqual([["a", true], ["b", true], ["c", true]]);
+});
+
 it("tags an inherited claude.ai skill with its source", () => {
   const g = project([mk("global", "skill", "anthropic-skills:pdf", { readonly: true, detail: "claude.ai" }), mk("global", "skill", "lean")]);
   expect(g.Skills).toEqual([["lean", "global", false], ["anthropic-skills:pdf", "claude.ai", false]]);

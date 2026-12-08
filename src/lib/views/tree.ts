@@ -56,10 +56,12 @@ const SKILL_MODES: Record<string, string> = { off: "disabled", "name-only": "nam
 function skillRow(r: Row, items: Item[], project?: string): Row {
   const i = r.item;
   if (i?.kind !== "skill" || i.fromPlugin) return r;
-  const set = items.filter((s) => s.kind === "setting" && s.name === "skillOverrides" && !s.error);
-  const at = (f: (s: Item) => boolean) => (set.filter(f).at(-1)?.value as Record<string, unknown> | undefined)?.[i.name];
+  // only files that name the skill, since managed files merge
+  const set = items.filter((s) => s.kind === "setting" && s.name === "skillOverrides" && !s.error && Object.hasOwn(Object(s.value), i.name));
+  const val = (s?: Item) => (s?.value as Record<string, unknown> | undefined)?.[i.name];
+  const at = (f: (s: Item) => boolean) => val(set.filter(f).at(-1));
   const mode = String(
-    at(isManaged) ??
+    val(managedEntry(set)) ??
       (project && (at((s) => s.layer === "project-local" && s.project === project) ?? at((s) => s.layer === "project-shared" && s.project === project))) ??
       at((s) => s.layer === "global" && baseName(s.file) === "settings.json"),
   );
