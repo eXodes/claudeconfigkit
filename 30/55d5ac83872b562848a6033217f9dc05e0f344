@@ -1,0 +1,24 @@
+tests/scan/frontmatter.test.ts
+  s_7f8048e5bc09c7::t_d6f4ae0f93ca11 9-12
+src/lib/scan/frontmatter.ts
+  s_7f8048e5bc09c7::t_7a8d2ad7c8065d 51-55
+  s_7f8048e5bc09c7::t_0ac3c31e1d3459 17-18
+docs/superpowers/specs/2026-12-08-project-tree-inheritance-design.md
+  s_7f8048e5bc09c7::t_62002c0c27d84d 90-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3055d5ac83872b562848a6033217f9dc05e0f344",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
