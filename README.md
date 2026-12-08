@@ -26,6 +26,12 @@ ClaudeConfigKit ships as one file that you publish as a Claude artifact in your 
 
 You need macOS (Windows is planned), the Claude desktop app and Claude Code. Building (a fork without releases, preview, development) also needs Node 22.
 
+The installed app also runs the `claude` command. It asks your login shell (`command -v claude`), then tries `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and `~/.claude/local`. Without it:
+
+- You cannot add or remove MCP servers, or install and uninstall plugins.
+- You cannot enable or disable a plugin, except with "Apply to the whole project".
+- The plugin list is read from files, so built-in plugins are missing.
+
 1. Clone or fork this repo. To build, also run `npm ci`.
 2. In Claude Code, from the repo, run:
 
