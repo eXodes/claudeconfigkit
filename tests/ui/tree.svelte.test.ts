@@ -96,6 +96,21 @@ it("opens the way to a newly selected item and leaves it alone on a refresh", as
   expect(document.querySelector<HTMLDetailsElement>("details.group")!.open).toBe(false);
 });
 
+it("leaves other copies closed when one copy of the selected item is already visible", async () => {
+  const skill: Item = { id: "s", kind: "skill", name: "lean", layer: "global", file: "/h/.claude/skills/lean/SKILL.md", value: {}, readonly: false };
+  const props = $state({ items: [skill], findings: [], projects: ["/a/app"], missing: [] as string[], selected: undefined as string | undefined });
+  cmp = mount(Tree, { target: document.body, props });
+  flushSync();
+  const global = document.querySelector<HTMLDetailsElement>(".tree > details")!;
+  global.open = false;
+
+  props.selected = "s";
+  flushSync();
+  await new Promise((r) => setTimeout(r));
+  expect(document.querySelectorAll("a.sel")).toHaveLength(2);
+  expect(global.open).toBe(false);
+});
+
 it("does not reveal when a refresh renames the selected item", async () => {
   const props = $state({ items: [item(1)], findings: [], projects: ["/a/app"], missing: [] as string[], selected: "/a/app:model" });
   cmp = mount(Tree, { target: document.body, props });

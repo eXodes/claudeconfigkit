@@ -241,6 +241,23 @@ it("finds the definition behind each server state", () => {
   expect(groups([...defs.slice(0, 2), ...states.slice(0, 2)])[0].items.map((r) => r.def)).toEqual(defs.slice(0, 2));
 });
 
+it("lets a skill beat a command of the same name at any level, but not across plugins", () => {
+  const g = project(
+    [
+      mk("project-shared", "command", "deploy"), mk("global", "skill", "deploy"),
+      mk("project-shared", "command", "lint"), mk("plugin", "skill", "lint", { fromPlugin: "on@m" }),
+      mk("project-shared", "skill", "fmt"), mk("plugin", "command", "fmt", { fromPlugin: "on@m" }),
+    ],
+    [plugin("on@m")],
+  );
+  expect(g.Commands).toEqual([["deploy", "overridden", true], ["lint", "", false], ["fmt", "plugin on", false]]);
+  expect(g.Skills).toEqual([["fmt", "", false], ["deploy", "global", false], ["lint", "plugin on", false]]);
+});
+
+it("says when an inherited item has an error", () => {
+  expect(project([mk("global", "agent", "bad", { error: "x" })]).Agents).toEqual([["bad", "global · error", false]]);
+});
+
 it("gives a missing project no inherited rows", () => {
   const s = treeSections([mk("global", "skill", "lean")], [], ["/d/gone"]);
   expect(s.find((x) => x.key === "project:/d/gone")!.groups).toEqual([]);

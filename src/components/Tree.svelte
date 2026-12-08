@@ -53,16 +53,21 @@
     if (id && !renamed) void reveal(id);
   });
 
+  const outside = (row: Element) => {
+    const at = row.getBoundingClientRect();
+    return at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
+  };
+
   async function reveal(id: string) {
-    const row = root.querySelector<HTMLAnchorElement>("a.sel");
-    if (!row) return;
+    // an item can be listed in several sections; if any copy is in view, leave the tree as it is
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>("a.sel")];
+    const row = rows[0];
+    if (!row || rows.some((r) => !r.closest("details:not([open])") && !outside(r))) return;
     for (let d = row.closest("details"); d; d = d.parentElement!.closest("details")) d.open = true;
     // the row has no final position until the sections finish opening
     await Promise.allSettled((root.getAnimations?.({ subtree: true }) ?? []).map((a) => a.finished));
     if (id !== selected) return;
-    const at = row.getBoundingClientRect();
-    const hidden = at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
-    if (hidden) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
+    if (outside(row)) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
   }
 </script>
 

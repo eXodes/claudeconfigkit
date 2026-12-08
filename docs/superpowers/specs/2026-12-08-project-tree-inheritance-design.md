@@ -50,7 +50,7 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 |---|---|---|
 | Skills | own, global, managed, plugins on here | managed > global > project. The loser is struck through and says `overridden`. Plugin skills are namespaced and never clash. |
 | Agents | own, global, managed, plugins on here | managed > project > global > plugin. Plugin agents are namespaced and never clash. |
-| Commands | own, global, managed, plugins on here | As skills (builder call). |
+| Commands | own, global, managed, plugins on here | Between commands, as skills (builder call). A skill the project loads also beats a command of the same name, at any level. Plugin components never clash. |
 | Hooks | own, global, managed, plugins on here | None: hooks merge. |
 | CLAUDE.md | own, global, managed | None: they add up. |
 | MCP servers | the project's `mcp-state` rows | Already resolved. Detail is the origin; `connector` reads `claude.ai`. |
@@ -65,7 +65,7 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 - A built-in plugin reads `built-in`. A project `enabledPlugins` entry for a plugin that is not installed stays listed as `not installed` (builder call).
 - A `.mcp.json` server also defined in local scope stays listed as `overridden` (builder call).
 - Own rows come first, then inherited rows by name (builder call).
-- An item can appear under several projects. Each copy highlights when selected; reveal opens the first (builder call).
+- An item can appear under several projects. Each copy highlights when selected; reveal does nothing if a copy is already in view, else opens the first (builder call).
 
 ## Success
 

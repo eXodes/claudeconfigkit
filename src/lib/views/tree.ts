@@ -77,7 +77,14 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
         .sort(byName);
   const order = PRECEDENCE[kind];
   const rank = (i: Item) => order!.indexOf(i.project ? "project" : i.layer);
-  const beaten = (i: Item) => !!order && !i.fromPlugin && [...own, ...inherited].some((j) => !j.fromPlugin && j.name === i.name && rank(j) > rank(i));
+  // a skill runs instead of a command of the same name, whatever their levels
+  const skills = new Set(
+    kind === "command"
+      ? items.filter((i) => i.kind === "skill" && !i.fromPlugin && (i.project === project || i.layer === "managed" || i.layer === "global")).map((i) => i.name)
+      : [],
+  );
+  const beaten = (i: Item) =>
+    !!order && !i.fromPlugin && (skills.has(i.name) || [...own, ...inherited].some((j) => !j.fromPlugin && j.name === i.name && rank(j) > rank(i)));
   const source = (i: Item) => {
     if (i.fromPlugin) return join(`plugin ${shortId(i.fromPlugin)}`, on.get(i.fromPlugin)!.source === "synced" ? "claude.ai" : "");
     return i.layer === "managed" || baseName(i.file) === "remote-settings.json" ? "managed" : "global";
@@ -86,7 +93,7 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
   const dup = dupes(own);
   return [
     ...own.map((i) => mark(row(i, beaten(i) ? new Set() : dup), beaten(i))),
-    ...inherited.map((i) => mark({ key: i.id, name: i.name, item: i, detail: source(i), off: false }, beaten(i))),
+    ...inherited.map((i) => mark({ key: i.id, name: i.name, item: i, detail: join(source(i), i.error ? "error" : ""), off: false }, beaten(i))),
   ];
 }
 
