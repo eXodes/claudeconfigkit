@@ -147,3 +147,28 @@ it("lists the same features as the app has", async () => {
     "Home", "Map", "Effective", "Timeline", "Ask Claude", "Preferences", "Local checks", "Actions", "Quick open",
   ]);
 });
+
+it.each([
+  ["there is no desktop capability", null, true],
+  ["the state reads unavailable", { state: is("unavailable") }, true],
+  ["the app is installed", { state: is("installed"), open: is("opened") }, false],
+  ["the app can be installed", { state: is("available") }, false],
+])("on an artifact host, links to Claude Desktop only when needed: %s", async (_, install, linked) => {
+  const { happyDOM } = window as unknown as { happyDOM: { setURL(url: string): void } };
+  const url = location.href;
+  happyDOM.setURL("https://00000000-0000-4000-8000-000000000001.frame.claudeusercontent.com/");
+  try {
+    await show(install);
+    const link = document.querySelector(".cta a");
+    expect(!!link).toBe(linked);
+    if (!link) return;
+    expect(link.textContent).toBe("Open in Claude Desktop");
+    expect(link.getAttribute("href")).toBe("https://claude.ai/desktop/artifact/111111114bZ6BZRUqUqZep");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(cta()).toContain("You need the Claude desktop app on macOS.");
+    expect(cta()).not.toContain("runs as a desktop app");
+  } finally {
+    happyDOM.setURL(url);
+  }
+});

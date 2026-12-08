@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { APP_NAME } from "../lib/app";
   import { iconSvg } from "../lib/icon";
+  import { desktopLink } from "../lib/platform/desktop-link";
   import { PAGES } from "../lib/router.svelte";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
@@ -9,6 +10,7 @@
   const logo = `data:image/svg+xml,${encodeURIComponent(iconSvg())}`;
   const REPO = "https://github.com/eXodes/claudeconfigkit";
   const NAV = PAGES.map((p) => [PAGE_LABEL[p], PAGE_ICON[p]] as const);
+  const link = desktopLink(location.hostname);
 
   let { desktop }: { desktop: ClaudeDesktop | null } = $props();
 
@@ -99,6 +101,9 @@
       <button onclick={act} disabled={busy}>{phase === "available" ? "Install as app" : "Open app"}</button>
     {:else if phase === "installed"}
       <p class="note">{APP_NAME} is installed. Open it from your Applications folder or Launchpad.</p>
+    {:else if link}
+      <a href={link} target="_blank" rel="noopener noreferrer">Open in Claude Desktop</a>
+      <p class="note">You need the Claude desktop app on macOS.</p>
     {:else}
       <p class="note">
         {APP_NAME} runs as a desktop app. Open this page in the Claude desktop app on macOS to install it.
@@ -207,7 +212,10 @@
   .cta {
     margin: var(--s5) 0;
   }
-  button {
+  button,
+  .cta a {
+    display: inline-block;
+    text-decoration: none;
     font-weight: 600;
     padding: var(--s2) var(--s5);
     border: 0;
@@ -216,7 +224,8 @@
     color: #fff;
     cursor: pointer;
   }
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled),
+  .cta a:hover {
     background: color-mix(in srgb, var(--accent-600) 85%, #000);
   }
   button:disabled {
