@@ -1,0 +1,32 @@
+tests/ui/tree.svelte.test.ts
+  s_7f8048e5bc09c7::t_a6f97ab37ea0df 99-113
+src/lib/views/tree.ts
+  s_7f8048e5bc09c7::t_1734c917b9df4c 96
+  s_7f8048e5bc09c7::t_7d5feb214d1d9c 80-87
+docs/superpowers/specs/2026-12-08-project-tree-inheritance-design.md
+  s_7f8048e5bc09c7::t_cfe8e0fb2ba18d 68
+  s_7f8048e5bc09c7::t_3523f588afefe2 53
+tests/views/tree.test.ts
+  s_7f8048e5bc09c7::t_0dc4e9d18c6dde 244-260
+src/components/Tree.svelte
+  s_7f8048e5bc09c7::t_3f2f41bf0ac90b 56-60,62-65
+  s_7f8048e5bc09c7::t_2e08da4f92001a 70
+DESIGN.md
+  s_7f8048e5bc09c7::t_8531286ae631c8 237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7f05169e7f68b76b1dc5e131ca7cd83fc016d575",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
