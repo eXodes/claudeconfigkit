@@ -36,7 +36,9 @@
   const customEnv = $derived(
     item.kind === "setting" && item.name === "env" && item.value && typeof item.value === "object" ? Object.keys(item.value).filter((k) => !ENV_NAMES.has(k)) : [],
   );
-  const definition = $derived(item.kind === "mcp-state" ? definitionOf(app.items, item) : undefined);
+  const isState = $derived(item.kind === "mcp-state" || item.kind === "plugin-state");
+  const definition = $derived(isState ? definitionOf(app.items, item) : undefined);
+  const locked = $derived(isState ? (item.value as { locked?: string }).locked : undefined);
   const findings = $derived(app.findings.filter((f) => f.itemId === item.id));
   const actions = $derived(availableActions(item));
   const editable = $derived(canEdit(item));
@@ -89,7 +91,7 @@
   </header>
 
   {#if item.error}<p class="callout err">{item.error}</p>{/if}
-  {#if item.kind === "mcp-state" && (item.value as { locked?: string }).locked}<p class="callout">{(item.value as { locked: string }).locked}</p>{/if}
+  {#if locked}<p class="callout">{locked}</p>{/if}
   {#each findings as f}
     <p class="callout {f.severity === 'error' ? 'err' : f.severity === 'warning' ? 'warn' : ''}"><b>{f.check}</b> {f.message}</p>
   {/each}

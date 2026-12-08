@@ -19,9 +19,9 @@ afterEach(() => {
   app.items = [];
 });
 
-function definedIn(items: Item[]) {
+function definedIn(items: Item[], item = state) {
   app.items = items;
-  cmp = mount(Inspector, { target: document.body, props: { item: state, onedit: () => {} } });
+  cmp = mount(Inspector, { target: document.body, props: { item, onedit: () => {} } });
   flushSync();
   return [...document.querySelectorAll("dt")].find((d) => d.textContent === "Defined in")?.nextElementSibling;
 }
@@ -34,4 +34,24 @@ it("links a project's server state to the server definition", () => {
 
 it("has no definition link when the server is not defined in any tracked file", () => {
   expect(definedIn([state])).toBeUndefined();
+});
+
+const pluginState = (value: unknown): Item => ({
+  id: "plugin-state", kind: "plugin-state", name: "a@m", layer: "project-local", project: "/p", file: "/p/.claude/settings.local.json", value, readonly: false,
+});
+const buttons = () => [...document.querySelectorAll("button")].map((b) => b.textContent!.trim());
+
+it("toggles a project's plugin and links the entry that decides it", () => {
+  const entry: Item = { id: "entry", kind: "plugin", name: "a@m", layer: "global", file: "/h/.claude/settings.json", value: true, readonly: false };
+  const item = pluginState({ enabled: true });
+  const link = definedIn([item, entry], item)!.querySelector("a")!;
+  expect(link.getAttribute("href")).toBe(href("home", entry.id));
+  expect(buttons()).toEqual(["Disable"]);
+});
+
+it("says who locked a plugin instead of offering a button", () => {
+  const item = pluginState({ enabled: true, locked: "Set by your organization" });
+  definedIn([item], item);
+  expect(document.querySelector(".callout")?.textContent).toBe("Set by your organization");
+  expect(buttons()).toEqual([]);
 });

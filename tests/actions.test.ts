@@ -3,6 +3,7 @@ import { availableActions, CLI_TIMEOUT_MS, disabledDesktopServers, runAction, sh
 import { HistoryStore } from "../src/lib/history/store";
 import type { Ctx } from "../src/lib/write";
 import type { Item } from "../src/lib/scan/model";
+import { canEdit } from "../src/lib/editable";
 import type { Tracked } from "../src/lib/scan/tracked";
 import { createMemoryHost } from "./support/memory-host";
 import { CLAUDE_PROBE, claudeBin } from "../src/lib/platform/claude-bin";
@@ -103,6 +104,48 @@ describe("plugins", () => {
     const { host, ctx } = await setup({});
     const r = await runAction(ctx, plugin("global", true), "add", { name: "x y'; rm -rf ~ #" }, []);
     expect(r).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
+  });
+});
+
+describe("per-project plugin state", () => {
+  const LOCAL = `${PRJ}/.claude/settings.local.json`;
+  const state = (enabled: boolean, more: Partial<Item> = {}) =>
+    item({ kind: "plugin-state", name: "a@synced", layer: "project-local", project: PRJ, file: LOCAL, value: { enabled }, ...more });
+
+  it("offers the opposite of the current state only, nothing when locked, and is never editable", () => {
+    expect(availableActions(state(true))).toEqual(["disable"]);
+    expect(availableActions(state(false, { disabled: true }))).toEqual(["enable"]);
+    expect(availableActions(state(true, { value: { enabled: true, locked: "Set by your organization" } }))).toEqual([]);
+    expect(canEdit(state(true))).toBe(false);
+  });
+
+  it("disable runs the local-scope CLI in the project and records the file it wrote", async () => {
+    const cmd = "claude plugin disable --scope local -- 'a@synced'";
+    const { host, ctx } = await setup({});
+    const cwds: (string | undefined)[] = [];
+    host.exec = async (c, cwd) => {
+      host.execs.push(c);
+      cwds.push(cwd);
+      host.files.set(LOCAL, '{"enabledPlugins":{"a@synced":false}}\n');
+      return { stdout: "", stderr: "", code: 0 };
+    };
+    const r = await runAction(ctx, state(true), "disable", undefined, []);
+    expect(host.execs).toEqual([run(cmd)]);
+    expect(cwds).toEqual([PRJ]);
+    expect(r).toMatchObject({ ok: true, entry: { source: "editor", note: cmd, files: [{ path: LOCAL }] } });
+  });
+
+  it("enable shows the CLI's message when it refuses", async () => {
+    const cmd = "claude plugin enable --scope local -- 'a@synced'";
+    const { ctx } = await setup({}, { [run(cmd)]: { stdout: "", stderr: "required by your organization", code: 1 } });
+    expect(await runAction(ctx, state(false), "enable", undefined, [])).toEqual({ ok: false, reason: "io", message: "required by your organization" });
+  });
+
+  it("refuses an id that is not name@marketplace without running anything", async () => {
+    const { host, ctx } = await setup({});
+    for (const name of ["-a@m", "a@m; rm -rf ~", "plain"])
+      expect(await runAction(ctx, state(true, { name }), "disable", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
     expect(host.execs).toEqual([]);
   });
 });

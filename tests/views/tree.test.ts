@@ -168,10 +168,10 @@ it("lists components of the plugins on in the project only", () => {
     mk("project-shared", "plugin", "off@m", { value: false }),
     mk("project-shared", "plugin", "ghost@m", { value: true }),
   ];
-  const g = project(items, [plugin("on@synced", false, { source: "synced" }), plugin("off@m"), plugin("d@m"), plugin("idle@m", false)]);
+  const g = project(items, [plugin("on@synced", false, { source: "synced" }), plugin("off@m"), plugin("d@m"), plugin("idle@m", false), plugin("s@synced", false, { source: "synced" })]);
   expect(g.Skills).toEqual([["a", "plugin on · claude.ai", false]]);
   expect(g.Plugins).toEqual([
-    ["d", "default", false], ["ghost@m", "not installed", true],
+    ["d", "default", false], ["idle", "off · default", true], ["s", "off · claude.ai", true], ["ghost@m", "not installed", true],
     ["off", "off · this project", true], ["on", "this project · claude.ai", false],
   ]);
 });
@@ -191,7 +191,7 @@ it("names who decided each plugin and links the deciding entry", () => {
     plugin("there@m", true, { projects: ["/b/other"], enabledIn: ["/b/other"] }),
   ];
   const rows = groups(items, list)[0].items;
-  expect(rows.map((r) => [r.key, r.name, r.detail, r.item?.layer])).toEqual([
+  expect(rows.map((r) => [r.key, r.name, r.detail, (r.def ?? r.item)?.layer])).toEqual([
     ["plugin:m@m", "m", "off · managed", "managed"],
     ["plugin:cc-plugin-b@builtin", "b", "built-in", undefined],
     ["plugin:g@m", "g", "global", "global"],
@@ -199,6 +199,21 @@ it("names who decided each plugin and links the deciding entry", () => {
     ["plugin:here@m", "here", "this project", undefined],
     ["plugin:l@m", "l", "off · this project", "project-local"],
   ]);
+});
+
+it("opens a project's plugin state and keeps the deciding entry behind it", () => {
+  const states = ["g@m", "free@m"].map((id) => mk("project-local", "plugin-state", id, { value: { enabled: true } }));
+  const other = mk("project-local", "plugin-state", "g@m", { id: "other", project: "/b/other" });
+  const entry = mk("global", "plugin", "g@m", { file: "/h/.claude/settings.json" });
+  const ghost = mk("project-shared", "plugin", "ghost@m", { value: true });
+  const [g] = groups([entry, ghost, other, ...states], [plugin("g@m"), plugin("free@m")]);
+  expect(g.items.map((r) => [r.key, r.item, r.def])).toEqual([
+    ["plugin:free@m", states[1], undefined],
+    ["plugin:g@m", states[0], entry],
+    ["plugin:ghost@m", ghost, undefined],
+  ]);
+  expect(definitionOf([entry, ...states], states[0])).toBe(entry);
+  expect(definitionOf([entry, ...states], states[1])).toBeUndefined();
 });
 
 it("inherits hooks from global settings but not from the home folder's local file", () => {

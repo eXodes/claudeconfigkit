@@ -18,7 +18,7 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 - **Ask Claude**: ask for reviews or edits in plain language; secrets are redacted before anything reaches Claude and every proposal is applied as a diff you approve.
 - **Preferences**: forms for Claude Code settings (driven by the official settings schema), agent models, tracked projects and app options.
 - **Local checks**: invalid JSON, missing hook scripts, duplicate MCP servers, shadowed, unknown and deprecated settings, unused plugins.
-- **Actions**: enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project.
+- **Actions**: enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn plugins, MCP servers and claude.ai connectors on or off per project.
 
 ## Install
 
@@ -75,6 +75,7 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 ## Known limitations
 
 - Claude Code MCP servers are toggled per project through the `~/.claude.json` enabled and disabled arrays, only for projects that already have an entry there (open the project in Claude Code once first). `.mcp.json` servers are toggled in the project's `.claude/settings.local.json` instead.
+- Turning a plugin on or off for one project runs `claude plugin enable` or `disable --scope local`, so it needs the `claude` binary. A plugin required on claude.ai still shows the button; the command's refusal is shown instead.
 - A claude.ai connector that `~/.claude.json` does not record as ever connected appears only in projects where it has been toggled in `/mcp`.
 - A running Claude Code session can overwrite changes ClaudeConfigKit makes to `~/.claude.json`.
 - A crash during a write may lose one history entry.

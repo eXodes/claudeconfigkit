@@ -507,3 +507,36 @@ describe("invalid keyed files", () => {
     expect(mcp?.readonly).toBe(false);
   });
 });
+
+describe("per-project plugin state", () => {
+  const EMPTY = `${H}/work/empty`;
+  const LOCAL = `${APP}/.claude/settings.local.json`;
+  const plugin = (id: string, enabled: boolean, more: Partial<Plugin> = {}): Plugin => ({ id, source: "marketplace", enabled, ...more });
+  const run = async () => {
+    const host = createMemoryHost({
+      ...homeFiles(),
+      [`${EMPTY}/README`]: "x",
+      [LOCAL]: JSON.stringify({ enabledPlugins: { "a@m": false } }),
+      "/Library/Application Support/ClaudeCode/managed-settings.json": JSON.stringify({ enabledPlugins: { "corp@m": true } }),
+    });
+    const plugins = [plugin("a@m", true), plugin("corp@m", false), plugin("there@m", true, { projects: [EMPTY], enabledIn: [EMPTY] })];
+    const { items } = await buildModel(host, await listTracked(host, [APP, EMPTY, GONE], true), plugins);
+    return items.filter((i) => i.kind === "plugin-state");
+  };
+  const of = (items: Item[], project: string) => items.filter((i) => i.project === project).map((i) => [i.name, i.value, !!i.disabled]);
+
+  it("says whether each applicable plugin is on in each project, locked when managed", async () => {
+    const st = await run();
+    const managed = { enabled: true, locked: "Set by your organization" };
+    expect(of(st, APP)).toEqual([["a@m", { enabled: false }, true], ["corp@m", managed, false]]);
+    expect(of(st, EMPTY)).toEqual([["a@m", { enabled: true }, false], ["corp@m", managed, false], ["there@m", { enabled: true }, false]]);
+    expect(of(st, GONE)).toEqual([]);
+  });
+
+  it("points at the project's local settings, where a toggle is written", async () => {
+    expect((await run()).find((i) => i.project === APP)).toEqual({
+      id: `project-local:${APP}:${LOCAL}#enabledPlugins.a@m:plugin-state:a@m`,
+      kind: "plugin-state", name: "a@m", layer: "project-local", project: APP, file: LOCAL, value: { enabled: false }, readonly: false, disabled: true,
+    });
+  });
+});

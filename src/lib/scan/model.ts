@@ -3,11 +3,12 @@ import { expandHome } from "../platform/host";
 import { getAt, parseJson } from "../json/keypath";
 import { parseFrontmatter } from "./frontmatter";
 import { mcpStateItems } from "./mcp-state";
+import { pluginStateItems } from "./plugin-state";
 import { pluginsFromFiles, type Plugin } from "./plugins";
 import { paths } from "../platform/paths";
 import { extensionFiles, MAX_BYTES, readText, type Layer, type Tracked } from "./tracked";
 
-export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "skill" | "agent" | "command" | "memory" | "extension";
+export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "plugin-state" | "skill" | "agent" | "command" | "memory" | "extension";
 export type Item = {
   id: string; kind: Kind; name: string; layer: Layer; project?: string; file: string;
   keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; pluginRoot?: string; error?: string; disabled?: boolean;
@@ -321,6 +322,6 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
   for (const p of projects) if (!missingProjects.includes(p) && (await host.stat(p))) live.push(p);
   // The views key lists by id, and one repeated id stops the whole page from rendering.
   const seen = new Set<string>();
-  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list)].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list), ...pluginStateItems(items, live, list)].filter((i) => !seen.has(i.id) && seen.add(i.id));
   return { items: unique, missingProjects, plugins: list };
 }

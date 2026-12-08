@@ -7,6 +7,7 @@ import { detectDrift } from "./history/drift";
 import type { Entry, FileChange } from "./history/store";
 import type { Item } from "./scan/model";
 import { NOT_OPENED, type McpState } from "./scan/mcp-state";
+import type { PluginState } from "./scan/plugin-state";
 import { readText, type Tracked } from "./scan/tracked";
 import { withLock, writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
 
@@ -33,12 +34,14 @@ type Route =
   | "mcp-cli"
   | "mcp-desktop"
   | "mcp-desktop-disabled"
-  | "mcp-state";
+  | "mcp-state"
+  | "plugin-state";
 
 function route(item: Item): Route | null {
   if (item.readonly || item.fromPlugin || item.error) return null;
   const scope = scopeOf(item);
   if (item.kind === "mcp-state") return item.project && isObj(item.value) ? "mcp-state" : null;
+  if (item.kind === "plugin-state") return item.project && isObj(item.value) ? "plugin-state" : null;
   if (item.kind === "plugin") return scope && item.keyPath?.[item.keyPath.length - 2] === "enabledPlugins" ? "plugin" : null;
   if (item.kind === "skill" && scope) return base(item.file) === "SKILL.md" ? "file-skill" : null;
   if ((item.kind === "agent" || item.kind === "command") && scope) return "file-remove";
@@ -65,8 +68,9 @@ export function availableActions(item: Item): Action[] {
       return ["disable", "add", "remove"];
     case "mcp-desktop-disabled":
       return ["enable", "remove"];
-    case "mcp-state": {
-      const v = item.value as McpState;
+    case "mcp-state":
+    case "plugin-state": {
+      const v = item.value as McpState | PluginState;
       return v.locked ? [] : [v.enabled ? "disable" : "enable"];
     }
     default:
@@ -383,6 +387,10 @@ export async function runAction(
       }
       const yes = action === "remove" ? " -y" : "";
       return cli(ctx, `plugin ${verb} --scope ${scope}${yes} -- ${shellQuote(name)}`, item.project, tracked, touched(ctx, "plugin", scope, item.project));
+    }
+    case "plugin-state": {
+      if (!PLUGIN_ID.test(item.name)) return fail("invalid", `${item.name} is not a name@marketplace plugin id`);
+      return cli(ctx, `plugin ${action} --scope local -- ${shellQuote(item.name)}`, item.project, tracked, touched(ctx, "plugin", "local", item.project));
     }
     case "file-skill": {
       if (action === "remove") return removeFile(ctx, item);

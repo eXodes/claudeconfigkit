@@ -91,7 +91,7 @@
               <li>
                 {#if r.item}
                   {@const found = worst(r)}
-                  <!-- a server's state row also stands for the project's own definition of it -->
+                  <!-- a state row also stands for the project's own definition or entry behind it -->
                   {@const sel = r.item.id === selected || (!!r.def?.project && r.def.id === selected)}
                   <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
                     {@render label(r)}

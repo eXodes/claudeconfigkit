@@ -58,7 +58,21 @@ const byKind = (list: Item[]): Group[] =>
     return { label, items: of.map((i) => row(i, dup)) };
   }).filter((g) => g.items.length);
 
+// the `enabledPlugins` entry that decides a plugin's state in a project, or names a plugin that is not installed
+function pluginEntry(items: Item[], id: string, project: string): Item | undefined {
+  const of = items.filter((i) => i.kind === "plugin" && i.name === id);
+  const mine = of.filter((i) => i.project === project);
+  return (
+    of.filter((i) => i.layer === "managed").at(-1) ??
+    mine.find((i) => i.layer === "project-local") ??
+    mine[0] ??
+    of.find((i) => i.layer === "global" && baseName(i.file) === "settings.json")
+  );
+}
+
+// what a project's on/off state comes from: the server definition, or the deciding plugin entry
 export function definitionOf(items: Item[], state: Item): Item | undefined {
+  if (state.kind === "plugin-state") return pluginEntry(items, state.name, state.project!);
   const named = (i: Item) => i.name === state.name;
   const own = (i: Item) => named(i) && i.file === state.file && i.project === state.project;
   const connector = (i: Item) => i.keyPath?.[0] === "claudeAiMcpEverConnected";
@@ -130,20 +144,17 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
     [...ids].flatMap((id): Sourced[] => {
       const plugin = plugins.find((p) => p.id === id);
       if (plugin?.projects && !plugin.projects.includes(project)) return [];
-      const of = entries.filter((i) => i.name === id);
-      const managed = of.filter((i) => i.layer === "managed").at(-1);
-      const mine = of.find((i) => i.project === project && i.layer === "project-local") ?? of.find((i) => i.project === project);
-      const item = managed ?? mine ?? of.find((i) => i.layer === "global" && baseName(i.file) === "settings.json");
+      const entry = pluginEntry(items, id, project);
       const key = `plugin:${id}`;
-      if (!plugin) return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item, detail: "not installed", off: true } }];
+      if (!plugin) return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item: entry, detail: "not installed", off: true } }];
       const on = pluginOn(plugin, items, project);
-      if (!on && mine?.value !== false) return [];
-      const by = managed ? "managed" : mine || plugin.projects ? "this project" : decidedBy(plugin, items, String);
+      const by = entry?.layer === "managed" ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
       const synced = plugin.source === "synced";
       const who = join(synced && by === "default" ? "" : by === "builtin" ? "built-in" : by, synced ? "claude.ai" : "");
       const name = plugin.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id);
       const rank = by === "managed" ? SOURCE.managed : by === "this project" ? SOURCE.own : synced && by === "default" ? SOURCE.claudeAi : SOURCE.global;
-      return [{ rank, from: who, row: { key, name, item, detail: on ? who : join("off", who), off: !on } }];
+      const item = items.find((i) => i.kind === "plugin-state" && i.project === project && i.name === id);
+      return [{ rank, from: who, row: { key, name, item, def: entry, detail: on ? who : join("off", who), off: !on } }];
     }),
   );
 }
