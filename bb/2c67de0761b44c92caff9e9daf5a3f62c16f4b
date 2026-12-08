@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-09-inspector-details-design.md
+  s_9e5c445701c415::t_566e4efade88d3 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb2c67de0761b44c92caff9e9daf5a3f62c16f4b",
+  "prompts": {},
+  "sessions": {
+    "s_9e5c445701c415": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5c2bf2c-bc5c-44e8-ac6b-19742f97f72c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
