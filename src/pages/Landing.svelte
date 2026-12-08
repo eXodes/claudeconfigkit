@@ -30,8 +30,8 @@
     try {
       move(await desktop.install.state());
     } catch (e) {
-      phase = "unavailable";
-      error = `Install is unavailable: ${reason(e)}.`;
+      // A failed re-read must not turn a known app into install advice.
+      if (phase === "unavailable") error = `Install is unavailable: ${reason(e)}.`;
     }
   };
 

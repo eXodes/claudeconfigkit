@@ -97,6 +97,29 @@ it("drops the install error once a retry installs the app", async () => {
   expect(cta()).not.toContain("Could not");
 });
 
+it.each([
+  ["installed", "Open app"],
+  ["available", "Install as app"],
+])("keeps a known %s state when a later read fails", async (known, label) => {
+  const state = vi.fn().mockResolvedValueOnce(known).mockRejectedValue(new Error("EPERM: no"));
+  await show({ state, open: is("opened") });
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  expect(state).toHaveBeenCalledTimes(2);
+  expect(button()!.textContent).toBe(label);
+  expect(cta()).toBe(label);
+});
+
+it("keeps the click error when a later read fails", async () => {
+  const state = vi.fn().mockResolvedValueOnce("installed").mockRejectedValue(new Error("EPERM: no"));
+  await show({ state, open: is("failed") });
+  button()!.click();
+  await settle();
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  expect(cta()).toBe("Open app Could not open the app.");
+});
+
 it("does not read the state while a click is in flight", async () => {
   const state = is("available");
   await show({ state, request: () => new Promise(() => {}) });
