@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Views only: no changes under `src/lib/scan/`, `write.ts`, `actions.ts`, `history/`, `platform/`.
+- Tasks 1 to 3 are views only. Tasks 5 and 6 change `scan/` and `actions.ts`. Never `write.ts`, `history/`, `platform/`.
 - Plugin and MCP state come from `pluginOn`, `decidedBy` and the `mcp-state` items.
 - Source words: `global`, `managed`, `plugin <name>`, `claude.ai`, `this project`, `default`, `built-in`.
 - No spec or task references in code or tests. No new CSS tokens.
@@ -164,3 +164,53 @@ In `tests/ui/tree.svelte.test.ts`, following its existing render style: with `se
 - [ ] **Step 3:** Add the `dt`/`dd`. Link text is the definition's `file`. In `DESIGN.md` describe the row pattern: source in the detail text, struck through when off or overridden, plain text when there is nothing to open. Replace the stale README line about plugin MCP servers with nothing if it is no longer true per `scan/mcp-state.ts`.
 - [ ] **Step 4:** All three gates pass.
 - [ ] **Step 5:** Commit `feat(inspector): link a project server to its definition`.
+
+---
+
+### Task 4: Sort project rows by source
+
+**Files:** Modify `src/lib/views/tree.ts`, `DESIGN.md`. Test `tests/views/tree.test.ts`.
+
+**Interfaces:** Produces internal `SOURCE = { managed: 0, global: 1, claudeAi: 2, plugin: 3, own: 4 }` and one comparator used by every project group: source rank, then source label, then name.
+
+Ranks: managed items and the `managed` origin are `managed`; global items and `user`, `default`, `built-in` are `global`; claude.ai connectors, synced-plugin components and synced plugins with no setting are `claudeAi`; other plugin components and servers are `plugin`; the project's own rows, `local`, `project`, `this project`, `not installed` are `own`. A shadowed `.mcp.json` row stays directly after its winner.
+
+- [ ] **Step 1:** Failing test: a project with a project, global, managed, synced-plugin and marketplace-plugin skill, named so that name order is the reverse of source order, yields managed, global, claude.ai, plugin, own. Same shape for MCP states (`managed`, `user`, `connector`, `plugin`, `project`). Update existing expected orders.
+- [ ] **Step 2:** `npx vitest run tests/views/tree.test.ts` fails.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `npx vitest run && npm run check` pass.
+- [ ] **Step 5:** Commit `feat(tree): sort project rows by source, then name`.
+
+### Task 5: Per-project plugin state with enable and disable
+
+**Files:** Create `src/lib/scan/plugin-state.ts`. Modify `src/lib/scan/model.ts`, `src/lib/actions.ts`, `src/lib/views/tree.ts`, `src/components/Inspector.svelte`, `DESIGN.md`, `README.md`. Test `tests/scan/model.test.ts`, `tests/actions.test.ts`, `tests/views/tree.test.ts`, `tests/ui/inspector.svelte.test.ts`.
+
+**Interfaces:**
+- Produces: `Kind` gains `"plugin-state"`. `type PluginState = { enabled: boolean; locked?: string }`. `pluginStateItems(items: Item[], projects: string[], plugins: Plugin[]): Item[]`, called in `buildModel` beside `mcpStateItems` with the same live projects.
+- Item: `id` `project-local:<p>:<file>#enabledPlugins.<id>:plugin-state:<id>`, `name` the plugin id, `layer` `project-local`, `file` `<p>/.claude/settings.local.json`, `readonly` false, `disabled` when off.
+- `enabled` is `pluginOn(plugin, items, p)`. `locked` is `Set by your organization` when a managed entry names the id. Skip plugins whose `projects` excludes `p`.
+- `availableActions`: `[]` if locked, else `["disable"]` or `["enable"]`. `runAction`: `cli(ctx, "plugin <verb> --scope local -- <quoted id>", project, tracked, touched(ctx, "plugin", "local", project))`.
+- Tree Plugins rows use the state item as `item`; the deciding entry moves to `def`. Every state is listed. Inspector shows `Defined in` linking to `def`, and the locked callout, for both state kinds.
+- Check `effective`, checks, graph, lens, quick open and `claude/tools.ts` ignore or handle the new kind as they do `mcp-state`.
+
+- [ ] **Step 1:** Failing tests: state on/off and locked in the model; a plugin scoped to another project has no state; `disable` runs exactly `plugin disable --scope local -- 'a@synced'` with cwd the project; locked offers no action; the tree lists an off-everywhere plugin as `off · claude.ai`; the inspector shows the button and `Defined in`.
+- [ ] **Step 2:** Run them, expect failure.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** All gates pass.
+- [ ] **Step 5:** Commit `feat: turn plugins on or off per project`.
+
+### Task 6: Install a plugin the project names but lacks
+
+**Files:** Modify `src/lib/scan/model.ts`, `src/lib/actions.ts`. Test `tests/scan/model.test.ts`, `tests/actions.test.ts`, `tests/ui/inspector.svelte.test.ts`.
+
+**Interfaces:**
+- Produces: `Item.missing?: boolean`, set in `buildModel` on project-layer `plugin` items whose id is in no listed plugin. `Action` gains `"install"`.
+- `availableActions` for a missing item: `["install"]`, or `[]` when the id ends `@synced` or `@builtin`, or does not match `PLUGIN_ID`.
+- `runAction`: `plugin install --scope <project|local> -- <quoted id>` with cwd the project, scope from the item's layer.
+- No `missing` flag when the plugin list is empty, so a failed listing never offers installs.
+
+- [ ] **Step 1:** Failing tests: shared entry installs with `--scope project`, local entry with `--scope local`; `x@synced` offers nothing; a global entry is never `missing`; a CLI failure returns its message.
+- [ ] **Step 2:** Run them, expect failure.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** All gates pass.
+- [ ] **Step 5:** Commit `feat: install a project's missing plugin`.
