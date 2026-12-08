@@ -1,5 +1,5 @@
 import type { McpState, Origin } from "../scan/mcp-state";
-import type { Item, Kind } from "../scan/model";
+import { SYNCED_SKILL, type Item, type Kind } from "../scan/model";
 import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
@@ -110,6 +110,7 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
       const synced = on.get(i.fromPlugin)!.source === "synced";
       return [synced ? SOURCE.claudeAi : SOURCE.plugin, join(`plugin ${shortId(i.fromPlugin)}`, synced ? "claude.ai" : "")];
     }
+    if (i.kind === "skill" && i.name.startsWith(SYNCED_SKILL)) return [SOURCE.claudeAi, "claude.ai"];
     return isManaged(i) ? [SOURCE.managed, "managed"] : [SOURCE.global, "global"];
   };
   const mark = (r: Row, lost: boolean): Row => (lost ? { ...r, detail: join(r.detail, "overridden"), off: true } : r);

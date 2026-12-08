@@ -55,7 +55,7 @@ To automate it, create a Claude Code scheduled task that runs `/publish-artifact
 
 | Path | Read | Write |
 | --- | --- | --- |
-| `~/.claude/` (settings, `CLAUDE.md`, agents, commands, skills, installed plugins) | yes | yes, except `settings.local.json` and `remote-settings.json` |
+| `~/.claude/` (settings, `CLAUDE.md`, agents, commands, skills, installed plugins) | yes | yes, except `settings.local.json`, `remote-settings.json` and `skills/synced/` (claude.ai skills) |
 | `~/.claude.json` | listed key paths only: `mcpServers`, global config keys, and per tracked project `mcpServers`, `enabledMcpServers`, `disabledMcpServers`, `hasTrustDialogAccepted` | `mcpServers` through the `claude mcp` CLI; `projects[path].enabledMcpServers` / `disabledMcpServers` through the MCP toggle only |
 | `<project>/.claude/` (settings, agents, commands, skills), `CLAUDE.md`, `CLAUDE.local.md` | yes | yes |
 | `<project>/.mcp.json` | yes | through the `claude mcp` CLI |

@@ -223,6 +223,25 @@ async function brokenSyncedItems(host: Host): Promise<Item[]> {
   return out;
 }
 
+export const SYNCED_SKILL = "anthropic-skills:";
+
+// claude.ai skills sit one folder deeper than the user's own, per account. A sync rewrites them, so they are read-only and untracked.
+async function syncedSkillItems(host: Host): Promise<Item[]> {
+  const top = `${paths(host.home).claudeDir}/skills/synced`;
+  const out: Item[] = [];
+  for (const a of await host.list(top)) {
+    if (!a.isDir) continue;
+    for (const e of await host.list(`${top}/${a.name}`)) {
+      const file = `${top}/${a.name}/${e.name}/SKILL.md`;
+      const text = e.isDir ? await readText(host, file) : null;
+      if (text === null) continue;
+      const item = textItem({ layer: "global", file, readonly: true }, text, undefined, "skill");
+      out.push({ ...item, name: `${SYNCED_SKILL}${item.name}`, detail: "claude.ai" });
+    }
+  }
+  return out;
+}
+
 function extensionItems(c: Ctx, text: string): Item[] {
   const r = parseJson(text);
   if (!r.ok || !isObj(r.value)) return [badJson(c, r.ok ? "top-level value is not an object" : r.error)];
@@ -286,6 +305,11 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
     } catch (e) {
       items.push(failed({ layer: t.layer, project: t.project, file: t.path, readonly: true }, e));
     }
+  }
+  try {
+    items.push(...(await syncedSkillItems(host)));
+  } catch (e) {
+    items.push(failed({ layer: "global", file: `${paths(host.home).claudeDir}/skills/synced`, readonly: true }, e));
   }
   let list: Plugin[] = [];
   try {

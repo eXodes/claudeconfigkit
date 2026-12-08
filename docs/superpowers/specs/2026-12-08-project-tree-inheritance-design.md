@@ -83,6 +83,10 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 - Rows that are on come before rows that are off (`disabled`, `overridden`, `not installed`). Within each, they sort by source, then source label, then name: managed, global (`user`, `default` and `built-in` count as global), claude.ai, plugin, then the project's own (`this project`, `local`, `project`, `not installed`). A shadowed `.mcp.json` row sorts with the off rows.
 - An item can appear under several projects. Each copy highlights when selected; reveal does nothing if a copy is already in view, else opens the first (builder call).
 
+### Skills synced from claude.ai
+
+Claude Code downloads them to `~/.claude/skills/synced/<account>/<name>/` and loads each as `anthropic-skills:<name>`. They are listed under Global and in every project, read-only, detail `claude.ai`, ranked as claude.ai, and not tracked in history. This is a scan change.
+
 ### Applying a toggle to the whole project
 
 Every plugin and MCP state has an "Apply to the whole project" checkbox, off by default. Unticked, a toggle is personal, as above. Ticked, Enable and Disable are both offered and write the committed `.claude/settings.json` through safe-write:

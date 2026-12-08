@@ -660,3 +660,19 @@ describe("plugins a project names but this machine lacks", () => {
     expect(await missing([APP], [])).toEqual([]);
   });
 });
+
+describe("skills synced from claude.ai", () => {
+  const at = `${H}/.claude/skills/synced/acct-1`;
+  const files = () => ({ ...homeFiles(), [`${at}/manifest.json`]: "{}", [`${at}/pdf/SKILL.md`]: "---\nname: pdf\ndescription: d\n---\nBody\n" });
+
+  it("are listed read-only under the name Claude Code gives them", async () => {
+    const { items } = await scan(files());
+    const skill = find(items, (i) => i.kind === "skill" && i.name === "anthropic-skills:pdf")!;
+    expect(skill).toMatchObject({ layer: "global", file: `${at}/pdf/SKILL.md`, readonly: true, detail: "claude.ai" });
+  });
+
+  it("are not tracked in history, since a sync rewrites them", async () => {
+    const tracked = await listTracked(createMemoryHost(files()), [], false);
+    expect(tracked.filter((t) => t.path.includes("/skills/synced/"))).toEqual([]);
+  });
+});

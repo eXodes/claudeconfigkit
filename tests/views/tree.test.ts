@@ -325,3 +325,8 @@ it("lists rows that are on before rows that are off, whatever their source", () 
   expect(g.Commands).toEqual([["z", "", false], ["a", "managed · overridden", true]]);
   expect(g["MCP servers"]).toEqual([["db", "local", false], ["web", "project", false], ["old", "managed · disabled", true], ["db", "overridden", true]]);
 });
+
+it("tags an inherited claude.ai skill with its source", () => {
+  const g = project([mk("global", "skill", "anthropic-skills:pdf", { readonly: true, detail: "claude.ai" }), mk("global", "skill", "lean")]);
+  expect(g.Skills).toEqual([["lean", "global", false], ["anthropic-skills:pdf", "claude.ai", false]]);
+});
