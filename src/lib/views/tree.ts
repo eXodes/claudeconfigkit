@@ -1,5 +1,6 @@
+import type { McpState, Origin } from "../scan/mcp-state";
 import type { Item, Kind } from "../scan/model";
-import { decidedBy, type Plugin } from "../scan/plugins";
+import { decidedBy, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
 export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean };
@@ -10,7 +11,6 @@ const KINDS: [Kind, string][] = [
   ["setting", "Settings"],
   ["hook", "Hooks"],
   ["mcp", "MCP servers"],
-  ["mcp-state", "MCP access"],
   ["plugin", "Plugins"],
   ["agent", "Agents"],
   ["skill", "Skills"],
@@ -19,8 +19,19 @@ const KINDS: [Kind, string][] = [
   ["extension", "Extensions"],
 ];
 const LAYERS = [["desktop", "Desktop"], ["global", "Global"], ["managed", "Managed"]] as const;
+const INHERITED = new Set<Kind>(["hook", "agent", "skill", "command", "memory"]);
+// on a name clash the later scope wins; plugin components are namespaced, so they never clash
+const PRECEDENCE: Partial<Record<Kind, string[]>> = {
+  skill: ["project", "global", "managed"],
+  command: ["project", "global", "managed"],
+  agent: ["global", "project", "managed"],
+};
 
 const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
+
+const shortId = (id: string) => id.slice(0, id.lastIndexOf("@"));
+const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
 const dupes = (list: Item[]) => new Set(list.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
 
@@ -28,9 +39,7 @@ const row = (i: Item, dup: Set<string>): Row => ({
   key: i.id,
   name: i.name,
   item: i,
-  detail: [i.detail ?? (dup.has(i.name) ? baseName(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
-    .filter(Boolean)
-    .join(" · "),
+  detail: join(i.detail ?? (dup.has(i.name) ? baseName(i.file) : ""), i.layer === "project-local" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""),
   off: !!i.disabled,
 });
 
@@ -40,6 +49,91 @@ const byKind = (list: Item[]): Group[] =>
     const dup = dupes(of);
     return { label, items: of.map((i) => row(i, dup)) };
   }).filter((g) => g.items.length);
+
+export function definitionOf(items: Item[], state: Item): Item | undefined {
+  const named = (i: Item) => i.name === state.name;
+  const own = (i: Item) => named(i) && i.file === state.file && i.project === state.project;
+  const connector = (i: Item) => i.keyPath?.[0] === "claudeAiMcpEverConnected";
+  const is: Record<Origin, (i: Item) => boolean> = {
+    local: own,
+    project: own,
+    user: (i) => named(i) && i.file === state.file && i.layer === "global" && !connector(i),
+    connector: (i) => named(i) && i.layer === "global" && connector(i),
+    plugin: (i) => !!i.fromPlugin && `plugin:${i.fromPlugin.split("@")[0]}:${i.name}` === state.name,
+    managed: (i) => named(i) && i.layer === "managed",
+  };
+  return items.find((i) => i.kind === "mcp" && is[(state.value as McpState).origin](i));
+}
+
+// the project's own files, then what Claude Code also loads there; `on` holds the plugins enabled there
+function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Plugin>): Row[] {
+  const own = items.filter((i) => i.project === project && i.kind === kind);
+  const inherited = !INHERITED.has(kind)
+    ? []
+    : items
+        .filter((i) => i.kind === kind && (i.layer === "managed" || i.layer === "global" || on.has(i.fromPlugin ?? "")))
+        // hooks in the home folder's local settings apply to the home folder only
+        .filter((i) => !(kind === "hook" && i.layer === "global" && baseName(i.file) === "settings.local.json"))
+        .sort(byName);
+  const order = PRECEDENCE[kind];
+  const rank = (i: Item) => order!.indexOf(i.project ? "project" : i.layer);
+  const beaten = (i: Item) => !!order && !i.fromPlugin && [...own, ...inherited].some((j) => !j.fromPlugin && j.name === i.name && rank(j) > rank(i));
+  const source = (i: Item) => {
+    if (i.fromPlugin) return join(`plugin ${shortId(i.fromPlugin)}`, on.get(i.fromPlugin)!.source === "synced" ? "claude.ai" : "");
+    return i.layer === "managed" || baseName(i.file) === "remote-settings.json" ? "managed" : "global";
+  };
+  const mark = (r: Row, lost: boolean): Row => (lost ? { ...r, detail: join(r.detail, "overridden"), off: true } : r);
+  const dup = dupes(own);
+  return [
+    ...own.map((i) => mark(row(i, beaten(i) ? new Set() : dup), beaten(i))),
+    ...inherited.map((i) => mark({ key: i.id, name: i.name, item: i, detail: source(i), off: false }, beaten(i))),
+  ];
+}
+
+function mcpRows(items: Item[], project: string): Row[] {
+  return items
+    .filter((i) => i.project === project && i.kind === "mcp-state")
+    .flatMap((s) => {
+      const { origin } = s.value as McpState;
+      const detail = join(origin === "connector" ? "claude.ai" : origin, s.disabled ? "disabled" : "");
+      const won: Row = { key: s.id, name: s.name, item: s, def: definitionOf(items, s), detail, off: !!s.disabled };
+      const lost = origin === "local" && items.find((i) => i.kind === "mcp" && i.name === s.name && i.file === `${project}/.mcp.json`);
+      return lost ? [won, { key: lost.id, name: lost.name, item: lost, detail: "overridden", off: true }] : [won];
+    });
+}
+
+function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
+  const entries = items.filter((i) => i.kind === "plugin");
+  const ids = new Set([...plugins.map((p) => p.id), ...entries.filter((i) => i.project === project).map((i) => i.name)]);
+  return [...ids]
+    .flatMap((id): Row[] => {
+      const plugin = plugins.find((p) => p.id === id);
+      if (plugin?.projects && !plugin.projects.includes(project)) return [];
+      const of = entries.filter((i) => i.name === id);
+      const managed = of.filter((i) => i.layer === "managed").at(-1);
+      const mine = of.find((i) => i.project === project && i.layer === "project-local") ?? of.find((i) => i.project === project);
+      const item = managed ?? mine ?? of.find((i) => i.layer === "global" && baseName(i.file) === "settings.json");
+      const key = `plugin:${id}`;
+      if (!plugin) return [{ key, name: id, item, detail: "not installed", off: true }];
+      const on = pluginOn(plugin, items, project);
+      if (!on && mine?.value !== false) return [];
+      const by = managed ? "managed" : mine || plugin.projects ? "this project" : decidedBy(plugin, items, String);
+      const synced = plugin.source === "synced";
+      const who = join(synced && by === "default" ? "" : by === "builtin" ? "built-in" : by, synced ? "claude.ai" : "");
+      const name = plugin.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id);
+      return [{ key, name, item, detail: on ? who : join("off", who), off: !on }];
+    })
+    .sort(byName);
+}
+
+function projectGroups(items: Item[], project: string, plugins: Plugin[]): Group[] {
+  const on = new Map(plugins.filter((p) => pluginOn(p, items, project)).map((p) => [p.id, p]));
+  const servers = mcpRows(items, project);
+  return KINDS.map(([kind, label]) => ({
+    label,
+    items: kind === "plugin" ? pluginRows(items, project, plugins) : kind === "mcp" && servers.length ? servers : fileRows(items, project, kind, on),
+  })).filter((g) => g.items.length);
+}
 
 function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, ProjectMeta>): Section[] {
   const rows = plugins.map((p) => {
@@ -88,7 +182,7 @@ export function treeSections(items: Item[], projects: string[], missing: string[
       label: clash ? `${names[x]} (${parent(p)})` : names[x],
       ...(group && { group }),
       ...(missing.includes(p) ? { note: "Missing" } : {}),
-      groups: byKind(items.filter((i) => i.project === p)),
+      groups: missing.includes(p) ? byKind(items.filter((i) => i.project === p)) : projectGroups(items, p, plugins),
     });
   });
   return out;

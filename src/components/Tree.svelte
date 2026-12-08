@@ -31,12 +31,13 @@
 
   const sections = $derived(treeSections(items, projects, missing, meta, plugins));
 
+  const rank = { error: 3, warning: 2, info: 1 };
   const severity = $derived.by(() => {
     const m = new Map<string, Finding["severity"]>();
-    const rank = { error: 3, warning: 2, info: 1 };
     for (const f of findings) if (rank[f.severity] > rank[m.get(f.itemId) ?? "info"] || !m.has(f.itemId)) m.set(f.itemId, f.severity);
     return m;
   });
+  const worst = (r: Row) => [r.item, r.def].flatMap((i) => (i && severity.get(i.id)) || []).sort((a, b) => rank[b] - rank[a])[0];
 
   let root: HTMLElement;
   let head: HTMLElement;
@@ -84,8 +85,10 @@
             {#each g.items as r (r.key)}
               <li>
                 {#if r.item}
-                  {@const found = severity.get(r.item.id)}
-                  <a href={href("home", r.item.id)} class:sel={r.item.id === selected} class:off={r.off} title={r.item.file}>
+                  {@const found = worst(r)}
+                  <!-- a server's state row also stands for the project's own definition of it -->
+                  {@const sel = r.item.id === selected || (!!r.def?.project && r.def.id === selected)}
+                  <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
                     {@render label(r)}
                     {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
                   </a>

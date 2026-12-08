@@ -109,3 +109,30 @@ it("does not reveal when a refresh renames the selected item", async () => {
   await new Promise((r) => setTimeout(r));
   expect(document.querySelector<HTMLDetailsElement>("details.group")!.open).toBe(false);
 });
+
+it("selects and flags a server's state row for its own definition", () => {
+  const base = { name: "db", project: "/a/app", layer: "project-local" as const, file: "/h/.claude.json", readonly: false };
+  const items: Item[] = [
+    { ...base, id: "def", kind: "mcp", value: {} },
+    { ...base, id: "state", kind: "mcp-state", detail: "local", value: { origin: "local", enabled: true } },
+  ];
+  const findings = [
+    { check: "x", itemId: "state", severity: "info" as const, message: "m" },
+    { check: "x", itemId: "def", severity: "error" as const, message: "m" },
+  ];
+  cmp = mount(Tree, { target: document.body, props: { items, findings, projects: ["/a/app"], missing: [], selected: "def" } });
+  flushSync();
+  const links = [...document.querySelectorAll("a")];
+  expect(links).toHaveLength(1);
+  expect(links[0].classList.contains("sel")).toBe(true);
+  expect(links[0].querySelector(".dot")!.classList.contains("error")).toBe(true);
+});
+
+it("shows a plugin with no enabledPlugins entry as text, not a link", () => {
+  const plugins = [{ id: "a@m", source: "marketplace" as const, enabled: true }];
+  cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: ["/a/app"], missing: [], plugins } });
+  flushSync();
+  const row = document.querySelector(".group .row")!;
+  expect(row.querySelector(".name")!.textContent).toBe("a");
+  expect(document.querySelector(".group a")).toBeNull();
+});

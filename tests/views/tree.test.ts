@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { treeSections } from "../../src/lib/views/tree";
+import { definitionOf, treeSections } from "../../src/lib/views/tree";
 import type { Item } from "../../src/lib/scan/model";
 import type { Plugin } from "../../src/lib/scan/plugins";
 
@@ -129,4 +129,119 @@ it("describes each row with its file on a name clash, its scope and its state", 
     ["1", "model", "settings.local.json · local", false],
     ["2", "model", "settings.json · disabled · error", true],
   ]);
+});
+
+const mk = (layer: Item["layer"], kind: Item["kind"], name: string, more: Partial<Item> = {}): Item => {
+  const project = layer.startsWith("project") ? "/a/app" : undefined;
+  const file = more.file ?? `${project ?? `/h/${layer}`}/x`;
+  return { id: `${layer}:${file}:${kind}:${name}:${more.fromPlugin ?? ""}`, kind, name, layer, ...(project && { project }), file, value: 1, readonly: false, ...more };
+};
+const groups = (items: Item[], plugins: Plugin[] = []) => treeSections(items, ["/a/app"], [], {}, plugins).find((x) => x.key === "project:/a/app")!.groups;
+const project = (items: Item[], plugins?: Plugin[]) => Object.fromEntries(groups(items, plugins).map((g) => [g.label, g.items.map((r) => [r.name, r.detail, r.off])]));
+
+it("adds global items to a project and marks the clash loser", () => {
+  const g = project([
+    mk("project-shared", "skill", "deploy"), mk("global", "skill", "deploy"), mk("global", "skill", "lean"),
+    mk("project-shared", "agent", "review"), mk("global", "agent", "review"), mk("global", "memory", "CLAUDE.md"),
+  ]);
+  expect(g.Skills).toEqual([["deploy", "overridden", true], ["deploy", "global", false], ["lean", "global", false]]);
+  expect(g.Agents).toEqual([["review", "", false], ["review", "global · overridden", true]]);
+  expect(g["CLAUDE.md"]).toEqual([["CLAUDE.md", "global", false]]);
+});
+
+it("hints the file of same-named own rows only, never on an overridden one", () => {
+  const g = project([
+    mk("project-shared", "command", "a", { file: "/a/app/one.md" }), mk("project-shared", "command", "a", { file: "/a/app/two.md" }),
+    mk("project-shared", "agent", "b"), mk("global", "agent", "b"),
+    mk("project-shared", "skill", "c", { file: "/a/app/one.md" }), mk("project-shared", "skill", "c", { file: "/a/app/two.md" }), mk("global", "skill", "c"),
+  ]);
+  expect(g.Commands).toEqual([["a", "one.md", false], ["a", "two.md", false]]);
+  expect(g.Agents).toEqual([["b", "", false], ["b", "global · overridden", true]]);
+  expect(g.Skills).toEqual([["c", "overridden", true], ["c", "overridden", true], ["c", "global", false]]);
+});
+
+it("lists components of the plugins on in the project only", () => {
+  const items = [
+    mk("plugin", "skill", "a", { fromPlugin: "on@synced", disabled: true }),
+    mk("plugin", "skill", "b", { fromPlugin: "off@m" }),
+    mk("project-shared", "plugin", "on@synced", { value: true }),
+    mk("project-shared", "plugin", "off@m", { value: false }),
+    mk("project-shared", "plugin", "ghost@m", { value: true }),
+  ];
+  const g = project(items, [plugin("on@synced", false, { source: "synced" }), plugin("off@m"), plugin("d@m"), plugin("idle@m", false)]);
+  expect(g.Skills).toEqual([["a", "plugin on · claude.ai", false]]);
+  expect(g.Plugins).toEqual([
+    ["d", "default", false], ["ghost@m", "not installed", true],
+    ["off", "off · this project", true], ["on", "this project · claude.ai", false],
+  ]);
+});
+
+it("names who decided each plugin and links the deciding entry", () => {
+  const items = [
+    mk("global", "plugin", "g@m", { file: "/h/.claude/settings.json" }),
+    mk("managed", "plugin", "m@m", { value: false }),
+    mk("project-shared", "plugin", "m@m", { value: false }),
+    mk("project-shared", "plugin", "l@m", { value: true }),
+    mk("project-local", "plugin", "l@m", { value: false }),
+  ];
+  const list = [
+    plugin("g@m"), plugin("m@m"), plugin("l@m"), plugin("s@synced", true, { source: "synced" }),
+    plugin("cc-plugin-b@builtin", true, { source: "builtin" }),
+    plugin("here@m", false, { projects: ["/a/app"], enabledIn: ["/a/app"] }),
+    plugin("there@m", true, { projects: ["/b/other"], enabledIn: ["/b/other"] }),
+  ];
+  const rows = groups(items, list)[0].items;
+  expect(rows.map((r) => [r.key, r.name, r.detail, r.item?.layer])).toEqual([
+    ["plugin:cc-plugin-b@builtin", "b", "built-in", undefined],
+    ["plugin:g@m", "g", "global", "global"],
+    ["plugin:here@m", "here", "this project", undefined],
+    ["plugin:l@m", "l", "off · this project", "project-local"],
+    ["plugin:m@m", "m", "off · managed", "managed"],
+    ["plugin:s@synced", "s", "claude.ai", undefined],
+  ]);
+});
+
+it("inherits hooks from global settings but not from the home folder's local file", () => {
+  const g = project([
+    mk("global", "hook", "Stop", { file: "/h/.claude/settings.json" }),
+    mk("global", "hook", "PreToolUse", { file: "/h/.claude/settings.local.json" }),
+    mk("global", "hook", "SessionStart", { file: "/h/.claude/remote-settings.json" }),
+  ]);
+  expect(g.Hooks).toEqual([["SessionStart", "managed", false], ["Stop", "global", false]]);
+});
+
+const state = (name: string, origin: string, more: Partial<Item> = {}) => mk("project-local", "mcp-state", name, { detail: origin, value: { origin, enabled: true }, ...more });
+
+it("shows one MCP list from the project's server states", () => {
+  const g = project([
+    mk("project-local", "mcp", "db", { file: "/h/.claude.json" }),
+    mk("project-shared", "mcp", "db", { file: "/a/app/.mcp.json" }),
+    state("db", "local", { file: "/h/.claude.json" }),
+    state("ctx", "connector", { disabled: true }),
+  ]);
+  expect(Object.keys(g)).toEqual(["MCP servers"]);
+  expect(g["MCP servers"]).toEqual([["db", "local", false], ["db", "overridden", true], ["ctx", "claude.ai · disabled", true]]);
+});
+
+it("finds the definition behind each server state", () => {
+  const cj = "/h/.claude.json";
+  const defs = [
+    mk("project-local", "mcp", "l", { file: cj }),
+    mk("project-shared", "mcp", "p", { file: "/a/app/.mcp.json" }),
+    mk("global", "mcp", "u", { file: cj }),
+    mk("global", "mcp", "c", { file: cj, keyPath: ["claudeAiMcpEverConnected"] }),
+    mk("plugin", "mcp", "s", { fromPlugin: "x@m" }),
+    mk("managed", "mcp", "m"),
+  ];
+  const states = [
+    state("l", "local", { file: cj }), state("p", "project", { file: "/a/app/.mcp.json" }), state("u", "user", { file: cj }),
+    state("c", "connector", { file: cj }), state("plugin:x:s", "plugin", { file: cj }), state("m", "managed", { file: cj }),
+  ];
+  expect(states.map((s) => definitionOf(defs, s))).toEqual(defs);
+  expect(groups([...defs.slice(0, 2), ...states.slice(0, 2)])[0].items.map((r) => r.def)).toEqual(defs.slice(0, 2));
+});
+
+it("gives a missing project no inherited rows", () => {
+  const s = treeSections([mk("global", "skill", "lean")], [], ["/d/gone"]);
+  expect(s.find((x) => x.key === "project:/d/gone")!.groups).toEqual([]);
 });
