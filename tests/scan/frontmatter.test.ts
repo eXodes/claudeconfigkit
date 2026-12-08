@@ -6,6 +6,10 @@ describe("parseFrontmatter", () => {
     const r = parseFrontmatter("---\na: 1\nb: 'x y'\nc: [p, \"q\"]\nd: true\ne:\n  - one\n  - two\nf: >\n  folded\n  text\n---\nbody");
     expect(r).toEqual({ ok: true, data: { a: 1, b: "x y", c: ["p", "q"], d: true, e: ["one", "two"], f: "folded text" }, body: "body" });
   });
+  it("takes dashes, hashes and blank lines inside a block scalar as text", () => {
+    const r = parseFrontmatter("---\na: |\n  Use for:\n  - one\n\n  # two\nb: 1\n---\n");
+    expect(r).toEqual({ ok: true, data: { a: "Use for: - one # two", b: 1 }, body: "" });
+  });
   it("treats no frontmatter as empty", () => {
     expect(parseFrontmatter("hello")).toEqual({ ok: true, data: {}, body: "hello" });
   });

@@ -4,7 +4,7 @@
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
-  import { baseName as name, treeSections, type Group, type Section } from "../lib/views/tree";
+  import { treeSections, type Row, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
   import { dur } from "../lib/motion";
@@ -29,15 +29,15 @@
     d.open = expanded;
   };
 
-  const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
   const sections = $derived(treeSections(items, projects, missing, meta, plugins));
 
+  const rank = { error: 3, warning: 2, info: 1 };
   const severity = $derived.by(() => {
     const m = new Map<string, Finding["severity"]>();
-    const rank = { error: 3, warning: 2, info: 1 };
     for (const f of findings) if (rank[f.severity] > rank[m.get(f.itemId) ?? "info"] || !m.has(f.itemId)) m.set(f.itemId, f.severity);
     return m;
   });
+  const worst = (r: Row) => [r.item, r.def].flatMap((i) => (i && severity.get(i.id)) || []).sort((a, b) => rank[b] - rank[a])[0];
 
   let root: HTMLElement;
   let head: HTMLElement;
@@ -53,23 +53,28 @@
     if (id && !renamed) void reveal(id);
   });
 
+  const outside = (row: Element) => {
+    const at = row.getBoundingClientRect();
+    return at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
+  };
+
   async function reveal(id: string) {
-    const row = root.querySelector<HTMLAnchorElement>("a.sel");
-    if (!row) return;
+    // an item can be listed in several sections; if any copy is in view, leave the tree as it is
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>("a.sel")];
+    const row = rows[0];
+    if (!row || rows.some((r) => !r.closest("details:not([open])") && !outside(r))) return;
     for (let d = row.closest("details"); d; d = d.parentElement!.closest("details")) d.open = true;
     // the row has no final position until the sections finish opening
     await Promise.allSettled((root.getAnimations?.({ subtree: true }) ?? []).map((a) => a.finished));
     if (id !== selected) return;
-    const at = row.getBoundingClientRect();
-    const hidden = at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
-    if (hidden) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
+    if (outside(row)) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
   }
-
-  const detail = (i: Item, dup: Set<string>) =>
-    [i.detail ?? (dup.has(i.name) ? name(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
-      .filter(Boolean)
-      .join(" · ");
 </script>
+
+{#snippet label(r: Row)}
+  <span class="name">{r.name}</span>
+  {#if r.detail}<span class="detail">{r.detail}</span>{/if}
+{/snippet}
 
 {#snippet section(s: Section)}
   <details {@attach follow} class:plugin={s.key.startsWith("plugin:")} class:off={s.off}>
@@ -79,17 +84,22 @@
     {:else}
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
       {#each s.groups as g (g.label)}
-        {@const dup = dupes(g)}
         <details {@attach follow} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>
           <ul>
-            {#each g.items as i (i.id)}
+            {#each g.items as r (r.key)}
               <li>
-                <a href={href("home", i.id)} class:sel={i.id === selected} class:off={i.disabled} title={i.file}>
-                  <span class="name">{i.name}</span>
-                  {#if detail(i, dup)}<span class="detail">{detail(i, dup)}</span>{/if}
-                  {#if severity.get(i.id)}<span class="dot {severity.get(i.id)}" role="img" aria-label={severity.get(i.id)}></span>{/if}
-                </a>
+                {#if r.item}
+                  {@const found = worst(r)}
+                  <!-- a state row also stands for the project's own definition or entry behind it -->
+                  {@const sel = r.item.id === selected || (!!r.def?.project && r.def.id === selected)}
+                  <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
+                    {@render label(r)}
+                    {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
+                  </a>
+                {:else}
+                  <span class="row" class:off={r.off}>{@render label(r)}</span>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -213,17 +223,20 @@
     margin: 0;
     padding: 0 0 var(--s1);
   }
-  a {
+  a,
+  .row {
     display: flex;
     align-items: center;
     gap: var(--s2);
     min-height: 28px;
     box-sizing: border-box;
     padding: 0 var(--s2) 0 var(--s6);
+    white-space: nowrap;
+  }
+  a {
     border-radius: var(--r-sm);
     color: var(--text);
     text-decoration: none;
-    white-space: nowrap;
     transition: background var(--dur-fast) var(--ease-out);
   }
   a:hover {
@@ -240,7 +253,8 @@
   a.sel .detail {
     color: inherit;
   }
-  a.off .name {
+  a.off .name,
+  .row.off .name {
     color: var(--text-2);
     text-decoration: line-through;
   }

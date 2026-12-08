@@ -3,15 +3,17 @@ import { expandHome } from "../platform/host";
 import { getAt, parseJson } from "../json/keypath";
 import { parseFrontmatter } from "./frontmatter";
 import { mcpStateItems } from "./mcp-state";
+import { pluginStateItems } from "./plugin-state";
+import { skillStateItems } from "./skill-state";
 import { pluginsFromFiles, type Plugin } from "./plugins";
 import { paths } from "../platform/paths";
 import { extensionFiles, MAX_BYTES, readText, type Layer, type Tracked } from "./tracked";
 
-export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "skill" | "agent" | "command" | "memory" | "extension";
+export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "plugin-state" | "skill" | "skill-state" | "agent" | "command" | "memory" | "extension";
 export type Item = {
   id: string; kind: Kind; name: string; layer: Layer; project?: string; file: string;
   keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; pluginRoot?: string; error?: string; disabled?: boolean;
-  detail?: string; sources?: { file: string; value: unknown }[];
+  detail?: string; sources?: { file: string; value: unknown }[]; missing?: boolean;
 };
 
 type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string; pluginRoot?: string };
@@ -222,6 +224,25 @@ async function brokenSyncedItems(host: Host): Promise<Item[]> {
   return out;
 }
 
+export const SYNCED_SKILL = "anthropic-skills:";
+
+// claude.ai skills sit one folder deeper than the user's own, per account. A sync rewrites them, so they are read-only and untracked.
+async function syncedSkillItems(host: Host): Promise<Item[]> {
+  const top = `${paths(host.home).claudeDir}/skills/synced`;
+  const out: Item[] = [];
+  for (const a of await host.list(top)) {
+    if (!a.isDir) continue;
+    for (const e of await host.list(`${top}/${a.name}`)) {
+      const file = `${top}/${a.name}/${e.name}/SKILL.md`;
+      const text = e.isDir ? await readText(host, file) : null;
+      if (text === null) continue;
+      const item = textItem({ layer: "global", file, readonly: true }, text, undefined, "skill");
+      out.push({ ...item, name: `${SYNCED_SKILL}${item.name}`, detail: "claude.ai" });
+    }
+  }
+  return out;
+}
+
 function extensionItems(c: Ctx, text: string): Item[] {
   const r = parseJson(text);
   if (!r.ok || !isObj(r.value)) return [badJson(c, r.ok ? "top-level value is not an object" : r.error)];
@@ -286,6 +307,11 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
       items.push(failed({ layer: t.layer, project: t.project, file: t.path, readonly: true }, e));
     }
   }
+  try {
+    items.push(...(await syncedSkillItems(host)));
+  } catch (e) {
+    items.push(failed({ layer: "global", file: `${paths(host.home).claudeDir}/skills/synced`, readonly: true }, e));
+  }
   let list: Plugin[] = [];
   try {
     list = plugins ?? (await pluginsFromFiles(host));
@@ -301,6 +327,11 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
     } catch (e) {
       items.push(failed({ layer: "plugin", file: root, readonly: true, fromPlugin: id }, e));
     }
+  }
+  // An empty list means the listing failed, so nothing is called missing. The home folder's settings are not per-project.
+  if (list.length) {
+    const here = (id: string, project: string) => list.some((p) => p.id === id && (!p.projects || p.projects.includes(project)));
+    for (const i of items) if (i.kind === "plugin" && i.project && i.project !== host.home && !here(i.name, i.project)) i.missing = true;
   }
   // after the listed plugins: where both report one file, the entry that names the plugin is kept
   try {
@@ -321,6 +352,6 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
   for (const p of projects) if (!missingProjects.includes(p) && (await host.stat(p))) live.push(p);
   // The views key lists by id, and one repeated id stops the whole page from rendering.
   const seen = new Set<string>();
-  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list)].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list), ...pluginStateItems(items, live, list, host.home), ...skillStateItems(items, live, host.home)].filter((i) => !seen.has(i.id) && seen.add(i.id));
   return { items: unique, missingProjects, plugins: list };
 }

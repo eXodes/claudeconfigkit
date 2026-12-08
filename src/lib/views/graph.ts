@@ -28,7 +28,7 @@ export function graph(
   const offState = (reason: string) => ({ state: "off" as const, reason, expected: true });
 
   for (const it of items) {
-    if (it.layer === "managed") continue;
+    if (it.layer === "managed" || it.kind === "skill-state") continue;
     const isProj = it.layer === "project-shared" || it.layer === "project-local";
     if (isProj && filter.project && it.project !== filter.project) continue;
     let owner: string;

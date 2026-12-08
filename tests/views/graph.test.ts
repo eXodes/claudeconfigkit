@@ -22,6 +22,10 @@ describe("graph", () => {
     expect(g.nodes.map((x) => x.id)).toContain("project:/p");
     expect(graph(items, {}).nodes.map((x) => x.id)).toContain("project:/q");
   });
+  it("adds no project for skill states alone", () => {
+    const state = item({ kind: "skill-state", name: "pdf", layer: "project-local", project: "/s" });
+    expect(graph([...items, state], {}).nodes.map((x) => x.id)).not.toContain("project:/s");
+  });
   it("builds nodes and edges", () => {
     const g = graph(items, { project: "/p" });
     expect(g.nodes.map((x) => x.id).sort()).toEqual(["layer:desktop", "layer:global", "mcp:fs", "mcp:only", "plugin:pl@m", "project:/p"]);

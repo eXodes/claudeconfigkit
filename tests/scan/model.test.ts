@@ -76,12 +76,20 @@ describe("buildModel", () => {
     expect(st.find((i) => i.name === "shared")?.file).toBe(`${APP}/.mcp.json`);
     expect(st.find((i) => i.name === "user-http")).toMatchObject({ file: `${H}/.claude.json`, layer: "project-local", disabled: true, readonly: false });
     expect(st.filter((i) => i.project === `${H}/work/empty`).map((i) => [i.name, i.value])).toEqual([
-      ["user-http", { origin: "user", enabled: true, locked: "Open this project in Claude Code once first" }],
-      ["plugin:fmt:fmt-server", { origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" }],
+      ["user-http", { origin: "user", enabled: true, localLocked: "Open this project in Claude Code once first" }],
+      ["plugin:fmt:fmt-server", { origin: "plugin", enabled: true, localLocked: "Open this project in Claude Code once first" }],
       ["corp", { origin: "managed", enabled: true, locked: "Set by your organization" }],
     ]);
     expect(st.some((i) => i.project === GONE)).toBe(false);
     expect(items.find((i) => i.name === "disabledMcpServers")?.readonly).toBe(true);
+  });
+
+  it("marks the home folder's server states, whose project settings are the user settings", async () => {
+    const { items } = await scan(homeFiles(), [H, APP]);
+    const marked = (p: string) => items.filter((i) => i.kind === "mcp-state" && i.project === p).map((i) => (i.value as { homeFolder?: boolean }).homeFolder);
+    expect(marked(H).length).toBeGreaterThan(0);
+    expect(marked(H).every((m) => m === true)).toBe(true);
+    expect(marked(APP).every((m) => m === undefined)).toBe(true);
   });
 
   it("locks .mcp.json servers disabled in shared settings", async () => {
@@ -91,9 +99,59 @@ describe("buildModel", () => {
     files[`${APP}/.claude/settings.local.json`] = JSON.stringify({ disabledMcpjsonServers: ["other"] });
     const st = (await scan(files)).items.filter((i) => i.kind === "mcp-state" && i.file === `${APP}/.mcp.json`);
     expect(st.map((i) => [i.name, i.value])).toEqual([
-      ["shared", { origin: "project", enabled: false, locked: "Disabled in shared settings" }],
+      ["shared", { origin: "project", enabled: false, localLocked: "Disabled in shared settings" }],
       ["other", { origin: "project", enabled: false }],
     ]);
+  });
+
+  describe("deniedMcpServers", () => {
+    const MANAGED_FILE = "/Library/Application Support/ClaudeCode/managed-settings.json";
+    const USER = `${H}/.claude/settings.json`;
+    const LOCAL = `${APP}/.claude/settings.local.json`;
+    const SHARED = `${APP}/.claude/settings.json`;
+    const EMPTY = `${H}/work/empty`;
+    const deny = (...names: string[]) => JSON.stringify({ deniedMcpServers: names.map((serverName) => ({ serverName })) });
+    const rows = async (extra: Record<string, string>, project = APP) => {
+      const base = homeFiles();
+      const cj = JSON.parse(base[`${H}/.claude.json`]);
+      delete cj.projects[APP].disabledMcpServers; // the fixture already turns user-http off there
+      cj.claudeAiMcpEverConnected = ["claude.ai Gmail"];
+      const files = { ...base, [`${H}/.claude.json`]: JSON.stringify(cj), [`${EMPTY}/README`]: "x", ...extra };
+      const { items } = await scan(files, [APP, EMPTY]);
+      return Object.fromEntries(items.filter((i) => i.kind === "mcp-state" && i.project === project).map((i) => [i.name, i.value]));
+    };
+
+    it.each([MANAGED_FILE, `${H}/.claude/remote-settings.json`])("turns a server off and credits the organization for %s", async (file) => {
+      expect((await rows({ [file]: deny("user-http") }))["user-http"]).toEqual({ origin: "user", enabled: false, locked: "Set by your organization" });
+    });
+
+    it.each([USER, LOCAL])("locks a server denied in %s and names the file", async (file) => {
+      expect((await rows({ [file]: deny("user-http") }))["user-http"]).toEqual({ origin: "user", enabled: false, locked: `Blocked by deniedMcpServers in ${file}` });
+    });
+
+    it("leaves a server the shared project file denies to the project level", async () => {
+      const st = await rows({ [SHARED]: deny("user-http", "shared", "plugin:fmt:fmt-server", "claude.ai Gmail") });
+      const localLocked = "Blocked by this project's settings";
+      expect(st["user-http"]).toEqual({ origin: "user", enabled: false, localLocked });
+      expect(st.shared).toEqual({ origin: "project", enabled: false, localLocked });
+      expect(st["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: false, localLocked });
+      expect(st["claude.ai Gmail"]).toEqual({ origin: "connector", enabled: false, localLocked });
+    });
+
+    it("applies one project's denial to that project only", async () => {
+      expect((await rows({ [SHARED]: deny("user-http") }, EMPTY))["user-http"]).toMatchObject({ enabled: true });
+    });
+
+    it("prefers a hard lock over a project-level one", async () => {
+      const st = await rows({ [USER]: deny("user-http"), [SHARED]: deny("user-http") }, EMPTY);
+      expect(st["user-http"]).toEqual({ origin: "user", enabled: false, locked: `Blocked by deniedMcpServers in ${USER}` });
+    });
+
+    it("ignores ~/.claude/settings.local.json and entries without a server name", async () => {
+      const other = JSON.stringify({ deniedMcpServers: ["user-http", null, { serverUrl: "user-http" }, { serverName: 1 }] });
+      const st = await rows({ [`${H}/.claude/settings.local.json`]: deny("user-http"), [SHARED]: other });
+      expect(st["user-http"]).toEqual({ origin: "user", enabled: true });
+    });
   });
 
   it("marks managed items readonly", async () => {
@@ -379,7 +437,7 @@ describe("connectors and plugins", () => {
     expect(app.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
     expect(Object.keys(app).some((n) => n.includes("stripe"))).toBe(false);
     const empty = rows(`${H}/work/empty`);
-    expect(empty["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" });
+    expect(empty["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true, localLocked: "Open this project in Claude Code once first" });
     expect(empty.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
   });
 });
@@ -505,5 +563,162 @@ describe("invalid keyed files", () => {
     const mcp = r.items.find((i) => i.file === `${APP}/.mcp.json`);
     expect(mcp?.error).toMatch(/^invalid-json/);
     expect(mcp?.readonly).toBe(false);
+  });
+});
+
+describe("per-project plugin state", () => {
+  const EMPTY = `${H}/work/empty`;
+  const LOCAL = `${APP}/.claude/settings.local.json`;
+  const plugin = (id: string, enabled: boolean, more: Partial<Plugin> = {}): Plugin => ({ id, source: "marketplace", enabled, ...more });
+  const run = async () => {
+    const host = createMemoryHost({
+      ...homeFiles(),
+      [`${EMPTY}/README`]: "x",
+      [LOCAL]: JSON.stringify({ enabledPlugins: { "a@m": false } }),
+      "/Library/Application Support/ClaudeCode/managed-settings.json": JSON.stringify({ enabledPlugins: { "corp@m": true } }),
+    });
+    const plugins = [plugin("a@m", true), plugin("corp@m", false), plugin("there@m", true, { projects: [EMPTY], enabledIn: [EMPTY] })];
+    const { items } = await buildModel(host, await listTracked(host, [APP, EMPTY, GONE], true), plugins);
+    return items.filter((i) => i.kind === "plugin-state");
+  };
+  const of = (items: Item[], project: string) => items.filter((i) => i.project === project).map((i) => [i.name, i.value, !!i.disabled]);
+
+  it("says whether each applicable plugin is on in each project, locked when managed", async () => {
+    const st = await run();
+    const managed = { enabled: true, locked: "Set by your organization" };
+    expect(of(st, APP)).toEqual([["a@m", { enabled: false }, true], ["corp@m", managed, false]]);
+    expect(of(st, EMPTY)).toEqual([["a@m", { enabled: true }, false], ["corp@m", managed, false], ["there@m", { enabled: true }, false]]);
+    expect(of(st, GONE)).toEqual([]);
+  });
+
+  it("points at the project's local settings, where a toggle is written", async () => {
+    expect((await run()).find((i) => i.project === APP)).toEqual({
+      id: `project-local:${APP}:${LOCAL}#enabledPlugins.a@m:plugin-state:a@m`,
+      kind: "plugin-state", name: "a@m", layer: "project-local", project: APP, file: LOCAL, value: { enabled: false }, readonly: false, disabled: true,
+    });
+  });
+});
+
+describe("per-project plugin state that cannot be changed", () => {
+  const LOCAL = `${APP}/.claude/settings.local.json`;
+  const plugin = (id: string, enabled: boolean): Plugin => ({ id, source: "marketplace", enabled });
+  const enabledPlugins = (v: Record<string, boolean>) => JSON.stringify({ enabledPlugins: v });
+  const states = async (files: Record<string, string>, projects: string[], plugins: Plugin[]) => {
+    const host = createMemoryHost({ ...homeFiles(), ...files });
+    const { items } = await buildModel(host, await listTracked(host, projects, true), plugins);
+    return items.filter((i) => i.kind === "plugin-state").map((i) => [i.project, i.name, i.value]);
+  };
+
+  it("lets server-managed settings lock a plugin and decide it over local and managed-file entries", async () => {
+    const files = {
+      [`${H}/.claude/remote-settings.json`]: enabledPlugins({ "a@m": false, "b@m": true }),
+      "/Library/Application Support/ClaudeCode/managed-settings.json": enabledPlugins({ "b@m": false }),
+      [LOCAL]: enabledPlugins({ "a@m": true, "b@m": false }),
+    };
+    const locked = "Set by your organization";
+    expect(await states(files, [APP], [plugin("a@m", true), plugin("b@m", false)])).toEqual([
+      [APP, "a@m", { enabled: false, locked }],
+      [APP, "b@m", { enabled: true, locked }],
+    ]);
+  });
+
+  it("locks every plugin in the home folder, whose local settings every folder under it shares", async () => {
+    expect(await states({}, [H, APP], [plugin("a@m", true)])).toEqual([
+      [H, "a@m", { enabled: true, locked: "The home folder's local settings are not a per-project override" }],
+      [APP, "a@m", { enabled: true }],
+    ]);
+  });
+});
+
+describe("plugins a project names but this machine lacks", () => {
+  const enabledPlugins = JSON.stringify({ enabledPlugins: { "have@m": true, "lack@m": true } });
+  const files = (root: string) => ({ [`${root}/.claude/settings.json`]: enabledPlugins, [`${root}/.claude/settings.local.json`]: enabledPlugins });
+  const missing = async (projects: string[], plugins: Plugin[]) => {
+    const host = createMemoryHost({ ...homeFiles(), ...files(H), ...files(APP) });
+    const { items } = await buildModel(host, await listTracked(host, projects, true), plugins);
+    return items.filter((i) => i.missing).map((i) => [i.project, i.layer, i.name]);
+  };
+  const have: Plugin = { id: "have@m", source: "marketplace", enabled: true };
+
+  it("marks only project entries, never global ones or the home folder's", async () => {
+    expect(await missing([H, APP], [have])).toEqual([
+      [APP, "project-shared", "lack@m"],
+      [APP, "project-local", "lack@m"],
+    ]);
+  });
+
+  it("counts a plugin installed only for other projects as missing", async () => {
+    const only = (project: string): Plugin => ({ ...have, id: "lack@m", projects: [project], enabledIn: [project] });
+    expect(await missing([APP], [have, only(GONE)])).toEqual([
+      [APP, "project-shared", "lack@m"],
+      [APP, "project-local", "lack@m"],
+    ]);
+    expect(await missing([APP], [have, only(APP)])).toEqual([]);
+  });
+
+  it("marks nothing when the plugin list is empty", async () => {
+    expect(await missing([APP], [])).toEqual([]);
+  });
+});
+
+describe("skills synced from claude.ai", () => {
+  const at = `${H}/.claude/skills/synced/acct-1`;
+  const files = () => ({ ...homeFiles(), [`${at}/manifest.json`]: "{}", [`${at}/pdf/SKILL.md`]: "---\nname: pdf\ndescription: d\n---\nBody\n" });
+
+  it("are listed read-only under the name Claude Code gives them", async () => {
+    const { items } = await scan(files());
+    const skill = find(items, (i) => i.kind === "skill" && i.name === "anthropic-skills:pdf")!;
+    expect(skill).toMatchObject({ layer: "global", file: `${at}/pdf/SKILL.md`, readonly: true, detail: "claude.ai" });
+  });
+
+  it("are not tracked in history, since a sync rewrites them", async () => {
+    const tracked = await listTracked(createMemoryHost(files()), [], false);
+    expect(tracked.filter((t) => t.path.includes("/skills/synced/"))).toEqual([]);
+  });
+});
+
+describe("per-project skill state", () => {
+  const EMPTY = `${H}/work/empty`;
+  const LOCAL = `${APP}/.claude/settings.local.json`;
+  const md = (name: string) => `---\nname: ${name}\n---\nBody\n`;
+  const overrides = (v: Record<string, string>) => JSON.stringify({ skillOverrides: v });
+  const run = async (projects = [APP, EMPTY, GONE]) => {
+    const host = createMemoryHost({
+      ...homeFiles(),
+      [`${EMPTY}/README`]: "x",
+      [`${APP}/.claude/skills/mine/SKILL.md`]: md("mine"),
+      [`${APP}/.claude/skills/deploy/SKILL.md`]: md("deploy"),
+      [`${H}/.claude/skills/bad/SKILL.md`]: md("__proto__"),
+      [`${H}/.claude/skills/synced/acct/pdf/SKILL.md`]: md("pdf"),
+      [`${H}/.claude/plugins/synced/acc/one/.claude-plugin/plugin.json`]: JSON.stringify({ name: "ui" }),
+      [`${H}/.claude/plugins/synced/acc/one/skills/paint/SKILL.md`]: md("paint"),
+      "/Library/Application Support/ClaudeCode/managed-settings.json": overrides({ "anthropic-skills:pdf": "name-only" }),
+      [LOCAL]: overrides({ deploy: "off" }),
+    });
+    const { items } = await buildModel(host, await listTracked(host, projects, true));
+    return items;
+  };
+  const of = (items: Item[], project: string) =>
+    items.filter((i) => i.kind === "skill-state" && i.project === project).map((i) => [i.name, i.value, !!i.disabled]).sort();
+
+  it("lists each skill a live project loads once, never a plugin's, locked when managed", async () => {
+    const items = await run();
+    expect(items.some((i) => i.kind === "skill" && i.name === "paint" && i.fromPlugin)).toBe(true);
+    const pdf = ["anthropic-skills:pdf", { mode: "name-only", locked: "Set by your organization" }, false];
+    expect(of(items, APP)).toEqual([pdf, ["deploy", { mode: "off" }, true], ["mine", { mode: "on" }, false]]);
+    expect(of(items, EMPTY)).toEqual([pdf, ["deploy", { mode: "on" }, false]]);
+    expect(of(items, GONE)).toEqual([]);
+  });
+
+  it("points at the project's local settings, where a toggle is written", async () => {
+    expect((await run()).find((i) => i.kind === "skill-state" && i.project === APP && i.name === "deploy")).toEqual({
+      id: `project-local:${APP}:${LOCAL}#skillOverrides.deploy:skill-state:deploy`,
+      kind: "skill-state", name: "deploy", layer: "project-local", project: APP, file: LOCAL, value: { mode: "off" }, readonly: false, disabled: true,
+    });
+  });
+
+  it("locks every skill in the home folder, whose local settings every folder under it shares", async () => {
+    const locks = of(await run([H]), H).map((s) => (s[1] as { locked?: string }).locked);
+    expect(locks).toEqual(["Set by your organization", "The home folder's local settings are not a per-project override"]);
   });
 });

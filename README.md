@@ -18,13 +18,19 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 - **Ask Claude**: ask for reviews or edits in plain language; secrets are redacted before anything reaches Claude and every proposal is applied as a diff you approve.
 - **Preferences**: forms for Claude Code settings (driven by the official settings schema), agent models, tracked projects and app options.
 - **Local checks**: invalid JSON, missing hook scripts, duplicate MCP servers, shadowed, unknown and deprecated settings, unused plugins.
-- **Actions**: enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project.
+- **Actions**: enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn skills, plugins, MCP servers and claude.ai connectors on or off per project.
 
 ## Install
 
 ClaudeConfigKit ships as one file that you publish as a Claude artifact in your own account.
 
 You need macOS (Windows is planned), the Claude desktop app and Claude Code. Building (a fork without releases, preview, development) also needs Node 22.
+
+The installed app also runs the `claude` command. It asks your login shell (`command -v claude`), then tries `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and `~/.claude/local`. Without it:
+
+- You cannot add or remove MCP servers, or install and uninstall plugins.
+- You cannot enable or disable a plugin, except with "Apply to the whole project".
+- The plugin list is read from files, so built-in plugins are missing.
 
 1. Clone or fork this repo. To build, also run `npm ci`.
 2. In Claude Code, from the repo, run:
@@ -55,7 +61,7 @@ To automate it, create a Claude Code scheduled task that runs `/publish-artifact
 
 | Path | Read | Write |
 | --- | --- | --- |
-| `~/.claude/` (settings, `CLAUDE.md`, agents, commands, skills, installed plugins) | yes | yes, except `settings.local.json` and `remote-settings.json` |
+| `~/.claude/` (settings, `CLAUDE.md`, agents, commands, skills, installed plugins) | yes | yes, except `settings.local.json`, `remote-settings.json` and `skills/synced/` (claude.ai skills) |
 | `~/.claude.json` | listed key paths only: `mcpServers`, global config keys, and per tracked project `mcpServers`, `enabledMcpServers`, `disabledMcpServers`, `hasTrustDialogAccepted` | `mcpServers` through the `claude mcp` CLI; `projects[path].enabledMcpServers` / `disabledMcpServers` through the MCP toggle only |
 | `<project>/.claude/` (settings, agents, commands, skills), `CLAUDE.md`, `CLAUDE.local.md` | yes | yes |
 | `<project>/.mcp.json` | yes | through the `claude mcp` CLI |
@@ -74,9 +80,12 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 
 ## Known limitations
 
-- Claude Code MCP servers can be toggled per project only through the `~/.claude.json` enabled and disabled arrays, and only for projects that already have an entry there (open the project in Claude Code once first).
-- claude.ai connectors appear in a project only after they have been toggled once in `/mcp`.
-- MCP servers provided by plugins are not listed in a project's MCP access.
+- Claude Code MCP servers are toggled per project through the `~/.claude.json` enabled and disabled arrays, only for projects that already have an entry there (open the project in Claude Code once first). `.mcp.json` servers are toggled in the project's `.claude/settings.local.json` instead.
+- Ticking "Apply to the whole project" writes the project's committed `.claude/settings.json` instead: `enabledPlugins` for plugins, `enabledMcpjsonServers` / `disabledMcpjsonServers` for `.mcp.json` servers, `deniedMcpServers` for other servers, `skillOverrides` for skills. Your own settings are left alone, and the app says when one still overrides. The home folder and managed states have no checkbox.
+- Skills are turned on or off through `skillOverrides` in the project's `.claude/settings.local.json`. Plugin skills cannot be toggled. A claude.ai skill opened from Global is toggled in `~/.claude/settings.json`.
+- A server named in `deniedMcpServers` shows as off. Only `serverName` entries are read; `serverCommand` and `serverUrl` entries are ignored.
+- Turning a plugin on or off for one project runs `claude plugin enable` or `disable --scope local`, so it needs the `claude` binary. The home folder has no per-project toggle. A plugin required on claude.ai still shows the button; the command's refusal is shown instead.
+- A claude.ai connector that `~/.claude.json` does not record as ever connected appears only in projects where it has been toggled in `/mcp`.
 - A running Claude Code session can overwrite changes ClaudeConfigKit makes to `~/.claude.json`.
 - A crash during a write may lose one history entry.
 - The probe for the `claude` binary relies on a timeout backstop.

@@ -47,7 +47,7 @@ export function lensGraph(items: Item[], project: string, name: (p: string) => s
   const server = (nodeId: string, label: string, owner: string, inherit: Edge["kind"], detail: string, stateKey = label) => {
     const s = states.get(stateKey);
     const on = s?.enabled !== false;
-    node({ id: nodeId, label, group: "mcp", state: on ? "on" : "off", ...(on ? { detail } : { reason: s?.locked ?? OFF }) });
+    node({ id: nodeId, label, group: "mcp", state: on ? "on" : "off", ...(on ? { detail } : { reason: s?.locked ?? s?.localLocked ?? OFF }) });
     edge(owner, nodeId, on ? inherit : "disabled");
     (owners.get(nodeId) ?? owners.set(nodeId, new Set()).get(nodeId)!).add(owner);
   };

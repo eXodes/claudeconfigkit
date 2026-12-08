@@ -39,6 +39,8 @@ describe("lensGraph", () => {
     expect(edges(g)).not.toContain("layer:global>mcp:fs:inherits");
     const locked = lensGraph([...base, mcpState("/p", "fs", false, "Disabled in shared settings")], "/p");
     expect(node(locked, "mcp:fs")?.reason).toBe("Disabled in shared settings");
+    const projectOnly = item({ kind: "mcp-state", name: "fs", layer: "project-local", project: "/p", value: { origin: "user", enabled: false, localLocked: "Blocked by this project's settings" } });
+    expect(node(lensGraph([...base, projectOnly], "/p"), "mcp:fs")?.reason).toBe("Blocked by this project's settings");
   });
 
   it("plugin disabled by project settings", () => {

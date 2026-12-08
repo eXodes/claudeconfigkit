@@ -3,6 +3,9 @@ import { availableActions, CLI_TIMEOUT_MS, disabledDesktopServers, runAction, sh
 import { HistoryStore } from "../src/lib/history/store";
 import type { Ctx } from "../src/lib/write";
 import type { Item } from "../src/lib/scan/model";
+import { canEdit } from "../src/lib/editable";
+import { pluginStateItems } from "../src/lib/scan/plugin-state";
+import { skillStateItems } from "../src/lib/scan/skill-state";
 import type { Tracked } from "../src/lib/scan/tracked";
 import { createMemoryHost } from "./support/memory-host";
 import { CLAUDE_PROBE, claudeBin } from "../src/lib/platform/claude-bin";
@@ -103,6 +106,97 @@ describe("plugins", () => {
     const { host, ctx } = await setup({});
     const r = await runAction(ctx, plugin("global", true), "add", { name: "x y'; rm -rf ~ #" }, []);
     expect(r).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
+  });
+});
+
+describe("a plugin a project names but this machine lacks", () => {
+  const missing = (layer: Item["layer"], name = "p@m"): Item => ({ ...plugin(layer, true, PRJ), name, missing: true });
+
+  it("offers install and nothing else", () => {
+    expect(availableActions(missing("project-shared"))).toEqual(["install"]);
+  });
+
+  it("installs in the project at the scope of the file that names it", async () => {
+    const { host, ctx } = await setup({});
+    const cwds: (string | undefined)[] = [];
+    host.exec = async (c, cwd) => (host.execs.push(c), cwds.push(cwd), { stdout: "", stderr: "", code: 0 });
+    await runAction(ctx, missing("project-shared"), "install", undefined, []);
+    await runAction(ctx, missing("project-local"), "install", undefined, []);
+    expect(host.execs).toEqual(["claude plugin install --scope project -- 'p@m'", "claude plugin install --scope local -- 'p@m'"].map(run));
+    expect(cwds).toEqual([PRJ, PRJ]);
+  });
+
+  it("offers nothing for synced, built-in or malformed ids, and runs nothing", async () => {
+    const { host, ctx } = await setup({});
+    for (const name of ["x@synced", "x@builtin", "-x@m", "x@m; rm -rf ~", "plain"]) {
+      expect(availableActions(missing("project-shared", name))).toEqual([]);
+      expect(await runAction(ctx, missing("project-shared", name), "install", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    }
+    expect(host.execs).toEqual([]);
+  });
+
+  it("offers nothing for an entry that turns the plugin off, and runs nothing", async () => {
+    const { host, ctx } = await setup({});
+    const off = { ...missing("project-shared"), value: false };
+    expect(availableActions(off)).toEqual([]);
+    expect(await runAction(ctx, off, "install", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
+  });
+
+  it("returns the CLI's message when the install fails", async () => {
+    const cmd = "claude plugin install --scope project -- 'p@m'";
+    const { ctx } = await setup({}, { [run(cmd)]: { stdout: "", stderr: 'Marketplace "m" not found', code: 1 } });
+    expect(await runAction(ctx, missing("project-shared"), "install", undefined, [])).toEqual({ ok: false, reason: "io", message: 'Marketplace "m" not found' });
+  });
+});
+
+describe("per-project plugin state", () => {
+  const LOCAL = `${PRJ}/.claude/settings.local.json`;
+  const state = (enabled: boolean, more: Partial<Item> = {}) =>
+    item({ kind: "plugin-state", name: "a@synced", layer: "project-local", project: PRJ, file: LOCAL, value: { enabled }, ...more });
+
+  it("offers the opposite of the current state only, nothing when locked, and is never editable", () => {
+    expect(availableActions(state(true))).toEqual(["disable"]);
+    expect(availableActions(state(false, { disabled: true }))).toEqual(["enable"]);
+    expect(availableActions(state(true, { value: { enabled: true, locked: "Set by your organization" } }))).toEqual([]);
+    expect(canEdit(state(true))).toBe(false);
+  });
+
+  it("runs nothing for the home folder", async () => {
+    const [home] = pluginStateItems([], [H], [{ id: "a@synced", source: "synced", enabled: true }], H);
+    expect(availableActions(home)).toEqual([]);
+    const { host, ctx } = await setup({});
+    expect(await runAction(ctx, home, "disable", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
+  });
+
+  it("disable runs the local-scope CLI in the project and records the file it wrote", async () => {
+    const cmd = "claude plugin disable --scope local -- 'a@synced'";
+    const { host, ctx } = await setup({});
+    const cwds: (string | undefined)[] = [];
+    host.exec = async (c, cwd) => {
+      host.execs.push(c);
+      cwds.push(cwd);
+      host.files.set(LOCAL, '{"enabledPlugins":{"a@synced":false}}\n');
+      return { stdout: "", stderr: "", code: 0 };
+    };
+    const r = await runAction(ctx, state(true), "disable", undefined, []);
+    expect(host.execs).toEqual([run(cmd)]);
+    expect(cwds).toEqual([PRJ]);
+    expect(r).toMatchObject({ ok: true, entry: { source: "editor", note: cmd, files: [{ path: LOCAL }] } });
+  });
+
+  it("enable shows the CLI's message when it refuses", async () => {
+    const cmd = "claude plugin enable --scope local -- 'a@synced'";
+    const { ctx } = await setup({}, { [run(cmd)]: { stdout: "", stderr: "required by your organization", code: 1 } });
+    expect(await runAction(ctx, state(false), "enable", undefined, [])).toEqual({ ok: false, reason: "io", message: "required by your organization" });
+  });
+
+  it("refuses an id that is not name@marketplace without running anything", async () => {
+    const { host, ctx } = await setup({});
+    for (const name of ["-a@m", "a@m; rm -rf ~", "plain"])
+      expect(await runAction(ctx, state(true, { name }), "disable", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
     expect(host.execs).toEqual([]);
   });
 });
@@ -393,6 +487,7 @@ describe("project MCP and connector toggles", () => {
     expect(availableActions(state("u", "user", true))).toEqual(["disable"]);
     expect(availableActions(state("claude.ai Gmail", "connector", false))).toEqual(["enable"]);
     expect(availableActions({ ...state("u", "user", true), value: { origin: "user", enabled: true, locked: "x" } })).toEqual([]);
+    expect(availableActions({ ...state("u", "user", true), value: { origin: "user", enabled: false, localLocked: "x" } })).toEqual([]);
   });
 
   it("managed MCP access rows offer no actions", () => {
@@ -503,5 +598,220 @@ describe("review fixes", () => {
     expect(await applyRestore(ctx, await planUndo(ctx, r.entry.id))).toMatchObject({ ok: true });
     expect(host.files.get(`${d}/SKILL.md`)).toBe("# hi");
     expect(host.files.get(`${d}/scripts/run.sh`)).toBe("echo hi");
+  });
+});
+
+describe("applying a toggle to the whole project", () => {
+  const SHARED = `${PRJ}/.claude/settings.json`;
+  const LOCAL = `${PRJ}/.claude/settings.local.json`;
+  const plug = (more: Record<string, unknown> = {}) =>
+    item({ kind: "plugin-state", name: "a@m", layer: "project-local", project: PRJ, file: LOCAL, value: { enabled: true, ...more } });
+  const mcp = (name: string, origin: string, more: Record<string, unknown> = {}) =>
+    item({ kind: "mcp-state", name, layer: "project-local", project: PRJ, file: origin === "project" ? `${PRJ}/.mcp.json` : CJ, value: { origin, enabled: true, ...more } });
+  const text = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
+  const apply = (ctx: Ctx, i: Item, a: "enable" | "disable") => runAction(ctx, i, a, undefined, undefined, true);
+  const other = { permissions: { allow: ["Read"] }, enabledPlugins: { "z@m": true }, deniedMcpServers: [{ serverUrl: "https://x/*" }], enabledMcpjsonServers: ["z"] };
+
+  it("offers both verbs when ticked, even without a personal toggle, and nothing when no level can change it", () => {
+    expect(availableActions(plug(), true)).toEqual(["enable", "disable"]);
+    expect(availableActions(mcp("u", "user", { localLocked: "x" }), true)).toEqual(["enable", "disable"]);
+    expect(availableActions(plug({ locked: "x" }), true)).toEqual([]);
+    expect(availableActions(mcp("u", "user", { locked: "x" }), true)).toEqual([]);
+    expect(availableActions(mcp("u", "user", { homeFolder: true }), true)).toEqual([]);
+    expect(availableActions(mcp("u", "user", { homeFolder: true }))).toEqual(["disable"]);
+    expect(availableActions(plug())).toEqual(["disable"]);
+  });
+
+  it.each([
+    ["disable", plug(), { enabledPlugins: { "z@m": true, "a@m": false } }],
+    ["enable", plug(), { enabledPlugins: { "z@m": true, "a@m": true } }],
+    ["disable", mcp("s", "project"), { disabledMcpjsonServers: ["s"] }],
+    ["enable", mcp("s", "project"), { enabledMcpjsonServers: ["z", "s"] }],
+    ["disable", mcp("claude.ai Gmail", "connector"), { deniedMcpServers: [{ serverUrl: "https://x/*" }, { serverName: "claude.ai Gmail" }] }],
+  ] as const)("%s writes the committed settings, keeps other keys and records one entry (%#)", async (action, i, change) => {
+    const { host, ctx } = await setup({ [SHARED]: text(other) });
+    expect(await apply(ctx, i, action)).toMatchObject({ ok: true, entry: { source: "editor", files: [{ path: SHARED }] } });
+    expect(host.files.get(SHARED)).toBe(text({ ...other, ...change }));
+    expect(await ctx.store.entries()).toHaveLength(1);
+    expect([...host.files.keys()].filter((k) => k.startsWith(PRJ) || k === CJ || k === GS)).toEqual([SHARED]);
+    expect(host.execs).toEqual([]);
+  });
+
+  it("enabling a .mcp.json server clears the project's rejection and denial of that name only", async () => {
+    const { host, ctx } = await setup({
+      [SHARED]: text({ disabledMcpjsonServers: ["s", "t"], deniedMcpServers: [{ serverName: "s" }, { serverName: "t" }] }),
+    });
+    expect(await apply(ctx, mcp("s", "project"), "enable")).toMatchObject({ ok: true });
+    expect(json(host, SHARED)).toEqual({ disabledMcpjsonServers: ["t"], deniedMcpServers: [{ serverName: "t" }], enabledMcpjsonServers: ["s"] });
+    expect(await ctx.store.entries()).toHaveLength(1);
+  });
+
+  it("enabling any other server removes its denial", async () => {
+    const { host, ctx } = await setup({ [SHARED]: text({ deniedMcpServers: [{ serverName: "u" }, { serverName: "t" }] }) });
+    await apply(ctx, mcp("u", "user"), "enable");
+    expect(json(host, SHARED)).toEqual({ deniedMcpServers: [{ serverName: "t" }] });
+  });
+
+  it("creates the file and keeps an existing file's indentation", async () => {
+    const { host, ctx } = await setup({});
+    await apply(ctx, plug(), "disable");
+    expect(host.files.get(SHARED)).toBe(text({ enabledPlugins: { "a@m": false } }));
+    host.files.set(SHARED, '{\n\t"model": "x"\n}');
+    await apply(ctx, plug(), "disable");
+    expect(host.files.get(SHARED)).toBe('{\n\t"model": "x",\n\t"enabledPlugins": {\n\t\t"a@m": false\n\t}\n}');
+  });
+
+  it.each([
+    ["{oops", plug(), "disable"],
+    ["", plug(), "disable"],
+    ["[1]", plug(), "disable"],
+    ["null", mcp("u", "user"), "disable"],
+    ['{"enabledPlugins":["a@m"]}', plug(), "disable"],
+    ['{"enabledPlugins":null}', plug(), "enable"],
+    ['{"deniedMcpServers":{"serverName":"u"}}', mcp("u", "user"), "disable"],
+    ['{"deniedMcpServers":"u"}', mcp("u", "user"), "enable"],
+    ['{"deniedMcpServers":"s"}', mcp("s", "project"), "enable"],
+    ['{"disabledMcpjsonServers":"s"}', mcp("s", "project"), "disable"],
+    ['{"enabledMcpjsonServers":"s"}', mcp("s", "project"), "enable"],
+    ["{}", { ...plug(), name: "plain" }, "disable"],
+    ["{}", mcp(" u", "user"), "disable"],
+  ] as const)("writes nothing for %s (%#)", async (before, i, action) => {
+    const { host, ctx } = await setup({ [SHARED]: before });
+    expect(await apply(ctx, i, action)).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(SHARED)).toBe(before);
+    expect(await ctx.store.entries()).toHaveLength(0);
+  });
+
+  it("never writes the user settings through the home folder", async () => {
+    const { host, ctx } = await setup({ [GS]: "{}" });
+    expect(await apply(ctx, { ...mcp("u", "user"), project: H }, "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(GS)).toBe("{}");
+  });
+
+  it("offers nothing and writes nothing when locked", async () => {
+    const { host, ctx } = await setup({});
+    expect(await apply(ctx, plug({ locked: "x" }), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.has(SHARED)).toBe(false);
+  });
+
+  it("says so when nothing changes, keeping a version constraint", async () => {
+    const before = text({ enabledPlugins: { "a@m": ["^1.0.0"] } });
+    const { host, ctx } = await setup({ [SHARED]: before });
+    expect(await apply(ctx, plug(), "enable")).toEqual({ ok: true, entry: null, message: "The project's settings already say this." });
+    expect(host.files.get(SHARED)).toBe(before);
+    expect(await ctx.store.entries()).toHaveLength(0);
+  });
+
+  const OVERRIDE = "Your own setting still overrides this.";
+  it.each([
+    [LOCAL, { enabledPlugins: { "a@m": false } }, plug(), "enable"],
+    [LOCAL, { enabledPlugins: { "a@m": true } }, plug(), "disable"],
+    [LOCAL, { disabledMcpjsonServers: ["s"] }, mcp("s", "project"), "enable"],
+    [CJ, { projects: { [PRJ]: { disabledMcpServers: ["u"] } } }, mcp("u", "user"), "enable"],
+  ] as const)("keeps a personal setting and says it overrides (%#)", async (file, mine, i, action) => {
+    const { host, ctx } = await setup({ [file]: text(mine), [SHARED]: text({ deniedMcpServers: [{ serverName: "u" }] }) });
+    expect(await apply(ctx, i, action)).toMatchObject({ ok: true, entry: { files: [{ path: SHARED }] }, message: OVERRIDE });
+    expect(host.files.get(file)).toBe(text(mine));
+    expect(await apply(ctx, i, action)).toEqual({ ok: true, entry: null, message: `The project's settings already say this. ${OVERRIDE}` });
+  });
+
+  it("says nothing about a personal setting that agrees, or a local approval a project rejection outranks", async () => {
+    const { ctx } = await setup({ [LOCAL]: text({ enabledPlugins: { "a@m": false }, enabledMcpjsonServers: ["s"] }) });
+    for (const i of [plug(), mcp("s", "project")]) expect(await apply(ctx, i, "disable")).not.toHaveProperty("message");
+  });
+});
+
+describe("per-project skill state", () => {
+  const SHARED = `${PRJ}/.claude/settings.json`;
+  const LOCAL = `${PRJ}/.claude/settings.local.json`;
+  const skill = (mode = "on", more: Partial<Item> = {}, locked?: string) =>
+    item({ kind: "skill-state", name: "sk", layer: "project-local", project: PRJ, file: LOCAL, value: { mode, ...(locked ? { locked } : {}) }, ...more });
+  const text = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
+  const other = { permissions: { allow: ["Read"] }, skillOverrides: { z: "off" } };
+  const written = (host: { files: Map<string, string> }) => [...host.files.keys()].filter((k) => k.startsWith(PRJ) || k === CJ || k === GS);
+
+  it("offers the opposite of on and off, both otherwise or for the whole project, and nothing when locked", () => {
+    expect(availableActions(skill("on"))).toEqual(["disable"]);
+    expect(availableActions(skill("off"))).toEqual(["enable"]);
+    expect(availableActions(skill("name-only"))).toEqual(["enable", "disable"]);
+    expect(availableActions(skill("user-invocable-only"))).toEqual(["enable", "disable"]);
+    expect(availableActions(skill("on"), true)).toEqual(["enable", "disable"]);
+    expect(availableActions(skill("on", {}, "x"))).toEqual([]);
+    expect(availableActions(skill("on", {}, "x"), true)).toEqual([]);
+    expect(canEdit(skill())).toBe(false);
+  });
+
+  it.each([
+    [false, "disable", "off", LOCAL],
+    [false, "enable", "on", LOCAL],
+    [true, "disable", "off", SHARED],
+    [true, "enable", "on", SHARED],
+  ] as const)("whole project %s: %s writes %s to one file, keeping other keys, with one history entry", async (whole, action, value, file) => {
+    const { host, ctx } = await setup({ [file]: text(other) });
+    const mode = action === "enable" ? "off" : "on";
+    expect(await runAction(ctx, skill(mode), action, undefined, undefined, whole)).toMatchObject({ ok: true, entry: { source: "editor", files: [{ path: file }] } });
+    expect(host.files.get(file)).toBe(text({ ...other, skillOverrides: { z: "off", sk: value } }));
+    expect(written(host)).toEqual([file]);
+    expect(await ctx.store.entries()).toHaveLength(1);
+    expect(host.execs).toEqual([]);
+  });
+
+  it("creates the file, keeps its indentation and records nothing when nothing changes", async () => {
+    const { host, ctx } = await setup({});
+    await runAction(ctx, skill(), "disable");
+    expect(host.files.get(LOCAL)).toBe(text({ skillOverrides: { sk: "off" } }));
+    expect(await runAction(ctx, skill(), "disable")).toEqual({ ok: true, entry: null });
+    host.files.set(LOCAL, '{\n\t"model": "x"\n}');
+    await runAction(ctx, skill(), "disable");
+    expect(host.files.get(LOCAL)).toBe('{\n\t"model": "x",\n\t"skillOverrides": {\n\t\t"sk": "off"\n\t}\n}');
+  });
+
+  it.each(["{oops", "", "[1]", "null", '{"skillOverrides":"off"}', '{"skillOverrides":["sk"]}', '{"skillOverrides":null}'])("writes nothing for %s", async (before) => {
+    for (const [whole, file] of [[false, LOCAL], [true, SHARED]] as const) {
+      const { host, ctx } = await setup({ [file]: before });
+      expect(await runAction(ctx, skill(), "disable", undefined, undefined, whole)).toMatchObject({ ok: false, reason: "invalid" });
+      expect(host.files.get(file)).toBe(before);
+      expect(await ctx.store.entries()).toHaveLength(0);
+    }
+  });
+
+  it("refuses __proto__ and locked states, and writes nothing for the home folder", async () => {
+    const { host, ctx } = await setup({ [GS]: "{}" });
+    expect(await runAction(ctx, skill("on", { name: "__proto__" }), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await runAction(ctx, item({ kind: "skill", name: "__proto__", file: `${H}/.claude/skills/p/SKILL.md` }), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await runAction(ctx, skill("on", {}, "x"), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    const [home] = skillStateItems([item({ kind: "skill", name: "sk" })], [H], H);
+    for (const whole of [false, true]) expect(await runAction(ctx, home, "disable", undefined, undefined, whole)).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(GS)).toBe("{}");
+    expect(written(host)).toEqual([GS]);
+    expect(await ctx.store.entries()).toHaveLength(0);
+  });
+
+  it("says the local setting still overrides a project-wide write that contradicts it", async () => {
+    const mine = text({ skillOverrides: { sk: "name-only" } });
+    const { host, ctx } = await setup({ [LOCAL]: mine });
+    expect(await runAction(ctx, skill("name-only"), "disable", undefined, undefined, true)).toMatchObject({ ok: true, message: "Your own setting still overrides this." });
+    expect(host.files.get(LOCAL)).toBe(mine);
+    host.files.set(LOCAL, text({ skillOverrides: { sk: "on" } }));
+    expect(await runAction(ctx, skill("on"), "enable", undefined, undefined, true)).not.toHaveProperty("message");
+  });
+
+  it("turns a claude.ai skill opened from Global on or off in user settings, and never removes it", async () => {
+    const f = `${H}/.claude/skills/synced/acct/pdf/SKILL.md`;
+    const synced = item({ kind: "skill", name: "anthropic-skills:pdf", file: f, readonly: true });
+    expect(availableActions(synced)).toEqual(["enable", "disable"]);
+    expect(availableActions({ ...synced, name: "pdf" })).toEqual([]);
+    const { host, ctx } = await setup({ [GS]: '{"theme":"x"}\n', [f]: "x" });
+    expect(await runAction(ctx, synced, "remove")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await runAction(ctx, synced, "disable")).toMatchObject({ ok: true });
+    expect(json(host, GS)).toEqual({ theme: "x", skillOverrides: { "anthropic-skills:pdf": "off" } });
+    expect(host.trashed).toEqual([]);
+  });
+
+  it.each(['{"skillOverrides":"off"}', '{"skillOverrides":[]}', "[]"])("writes nothing to user settings holding %s", async (before) => {
+    const { host, ctx } = await setup({ [GS]: before });
+    const own = item({ kind: "skill", name: "sk", file: `${H}/.claude/skills/sk/SKILL.md` });
+    expect(await runAction(ctx, own, "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(GS)).toBe(before);
   });
 });

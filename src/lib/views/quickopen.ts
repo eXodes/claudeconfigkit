@@ -25,7 +25,8 @@ export const PAGE_ICON: Record<Page, IconName> = {
 };
 
 export function quickResults(allItems: Item[], query: string, limit = 30, hidden: string[] = []): QuickResult[] {
-  const items = allItems.filter((i) => !i.project || !hidden.includes(i.project));
+  // skill states are left out: there is one per skill per project
+  const items = allItems.filter((i) => i.kind !== "skill-state" && (!i.project || !hidden.includes(i.project)));
   const q = query.trim().toLowerCase();
   const pages = PAGES.filter((p) => PAGE_LABEL[p].toLowerCase().includes(q)).map(
     (page): QuickResult => ({ kind: "page", page, label: PAGE_LABEL[page] }),
