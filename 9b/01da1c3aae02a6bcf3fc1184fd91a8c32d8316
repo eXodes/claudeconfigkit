@@ -1,0 +1,53 @@
+tests/views/graph.test.ts
+  s_7f8048e5bc09c7::t_865164c4e7b17a 25-28
+src/lib/scan/skill-state.ts
+  s_7f8048e5bc09c7::t_3a7fde2b5d7da8 1-49
+tests/claude/tools.test.ts
+  s_7f8048e5bc09c7::t_069a268379f958 414-421
+src/lib/actions.ts
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 8,11,39-40,43-45,49,68,86-92,105-110,113-114,312-316,330-332,336,358-362,380-382,483,506-511
+src/lib/scan/model.ts
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 7,12,355
+src/lib/views/tree.ts
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 5,54,57-58,61-63,66,68,82,84-87,130-137
+  s_7f8048e5bc09c7::t_5d5cfa31e0c002 138
+tests/actions.test.ts
+  s_7f8048e5bc09c7::t_069a268379f958 8,723-816
+  s_7f8048e5bc09c7::t_84836009f16775 817
+README.md
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 21,78-79
+src/lib/views/quickopen.ts
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 28-29
+tests/views/tree.test.ts
+  s_7f8048e5bc09c7::t_069a268379f958 370-395
+tests/views/quickopen.test.ts
+  s_7f8048e5bc09c7::t_069a268379f958 17-20
+tests/scan/model.test.ts
+  s_7f8048e5bc09c7::t_069a268379f958 679-724
+tests/ui/inspector.svelte.test.ts
+  s_7f8048e5bc09c7::t_069a268379f958 115-136
+src/components/Inspector.svelte
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 9,40,51-52,54-55,58,97,174
+src/lib/claude/tools.ts
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 214,216
+src/lib/views/graph.ts
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 31
+DESIGN.md
+  s_7f8048e5bc09c7::t_9fd39ca34f29c8 237-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b01da1c3aae02a6bcf3fc1184fd91a8c32d8316",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
