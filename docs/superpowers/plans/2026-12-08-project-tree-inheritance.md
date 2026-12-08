@@ -214,3 +214,46 @@ Ranks: managed items and the `managed` origin are `managed`; global items and `u
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** All gates pass.
 - [ ] **Step 5:** Commit `feat: install a project's missing plugin`.
+
+---
+
+### Task 7: Sort on rows before off rows
+
+**Files:** Modify `src/lib/views/tree.ts`, `DESIGN.md`. Test `tests/views/tree.test.ts`.
+
+**Interfaces:** The project comparator becomes `off`, then source rank, then source label, then name. `Sourced.after` goes away: a shadowed row is an ordinary off row.
+
+- [ ] **Step 1:** Failing test: an off managed skill sorts below an on project skill; a shadowed `.mcp.json` row sits with the off rows. Update expected orders.
+- [ ] **Step 2:** `npx vitest run tests/views/tree.test.ts` fails.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `npx vitest run && npm run check` pass.
+- [ ] **Step 5:** Commit `feat(tree): list enabled rows first`.
+
+### Task 8: Read denied and project-disabled servers
+
+**Files:** Modify `src/lib/scan/mcp-state.ts`, `README.md`. Test `tests/scan/model.test.ts`.
+
+**Interfaces:** Produces `McpState = { origin; enabled; locked?: string; localLocked?: string }`. `locked`: no toggle at any level (managed; denied by user or local settings: `Blocked by deniedMcpServers in <file>`). `localLocked`: only the project level can change it (`Disabled in shared settings`, `Blocked by this project's settings`, `NOT_OPENED`). `NOT_OPENED` and `SHARED_OFF` move from `locked` to `localLocked`. A denied server has `enabled: false`. Only `serverName` entries count.
+
+- [ ] **Step 1:** Check the name format against the real CLI in a fresh scratch folder: write `.claude/settings.json` there denying one plugin server as `plugin:<plugin>:<server>` and one connector by display name, run `claude mcp list` there, and confirm both are reported blocked. If either is not, stop and report.
+- [ ] **Step 2:** Failing tests for each lock case and for `enabled: false` on denial. Run, expect failure.
+- [ ] **Step 3:** Implement. Pluginstate is unchanged.
+- [ ] **Step 4:** `npx vitest run && npm run check` pass.
+- [ ] **Step 5:** Commit `feat: show servers a settings file denies as off`.
+
+### Task 9: "Apply to the whole project" checkbox
+
+**Files:** Modify `src/lib/actions.ts`, `src/lib/state.svelte.ts` (`act`), `src/components/Inspector.svelte`, `DESIGN.md`, `README.md`. Test `tests/actions.test.ts`, `tests/ui/inspector.svelte.test.ts`.
+
+**Interfaces:**
+- `availableActions(item: Item, wholeProject = false): Action[]`. State items: `[]` if `locked`; whole project: `["enable", "disable"]`; else `[]` if `localLocked`, else the opposite verb.
+- `runAction(ctx, item, action, input?, tracked?, wholeProject?)`, passed through `app.act`.
+- Writes per the spec's table, to `<project>/.claude/settings.json`, only through `write.ts`, one history entry per toggle.
+- `message` when a personal setting contradicts the result: `Your own setting still overrides this.` (local `enabledPlugins` entry; `disabledMcpServers`; local `.mcp.json` lists). A write that changes nothing returns `entry: null` with a message saying so.
+- Inspector: a native `<input type="checkbox">` with label `Apply to the whole project`, shown for unlocked state items, reset when the item changes; `localLocked` text shows as the callout.
+
+- [ ] **Step 1:** Failing tests: each table row, both directions; invalid JSON in `settings.json` writes nothing; the override message; locked offers nothing even when ticked; the checkbox changes the offered buttons; unticked behaviour is unchanged.
+- [ ] **Step 2:** Run them, expect failure.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `npm run check`, `npx vitest run`, `npx vite build` pass.
+- [ ] **Step 5:** Commit `feat: apply a plugin or server toggle to the whole project`.

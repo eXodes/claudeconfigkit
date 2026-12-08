@@ -22,7 +22,8 @@ A project node in the Home tree lists only the files inside that project. In tha
 - Settings inheritance (the Effective page owns it).
 - Parent-directory and nested `.claude/` discovery, `--add-dir`.
 - Editing from inherited rows. They link to the original item, which keeps its own edit rules.
-- Writing the committed `.claude/settings.json` when toggling a plugin.
+- Writing the committed `.claude/settings.json` unless the project checkbox is ticked.
+- Matching `deniedMcpServers` entries by command or URL.
 - Adding marketplaces, or installing `@synced` or `@builtin` plugins.
 - Moving the raw `~/.claude.json` state keys out of Settings.
 
@@ -79,8 +80,25 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 - Hooks in `~/.claude/settings.local.json` belong to the home folder and are not inherited; hooks from `remote-settings.json` read `managed` (builder call).
 - A built-in plugin reads `built-in`. A project `enabledPlugins` entry for a plugin that is not installed stays listed as `not installed` (builder call).
 - A `.mcp.json` server also defined in local scope stays listed as `overridden` (builder call).
-- Rows sort by source, then source label, then name: managed, global (`user`, `default` and `built-in` count as global), claude.ai, plugin, then the project's own (`this project`, `local`, `project`, `not installed`).
+- Rows that are on come before rows that are off (`disabled`, `overridden`, `not installed`). Within each, they sort by source, then source label, then name: managed, global (`user`, `default` and `built-in` count as global), claude.ai, plugin, then the project's own (`this project`, `local`, `project`, `not installed`). A shadowed `.mcp.json` row sorts with the off rows.
 - An item can appear under several projects. Each copy highlights when selected; reveal does nothing if a copy is already in view, else opens the first (builder call).
+
+### Applying a toggle to the whole project
+
+Every plugin and MCP state has an "Apply to the whole project" checkbox, off by default. Unticked, a toggle is personal, as above. Ticked, Enable and Disable are both offered and write the committed `.claude/settings.json` through safe-write:
+
+| State | Disable writes | Enable writes |
+|---|---|---|
+| Plugin | `enabledPlugins[id] = false` | `enabledPlugins[id] = true` |
+| `.mcp.json` server | `disabledMcpjsonServers` | `enabledMcpjsonServers`, and drops it from the disabled list |
+| Any other MCP server | a `{ "serverName": name }` entry in `deniedMcpServers` | removes that entry |
+
+- Plugins are not written through the CLI here: `claude plugin … --scope project` refuses when a local entry exists.
+- A personal setting that contradicts the write is kept, and the result says it still overrides.
+- A server denied or disabled by the project file cannot be enabled personally: its personal button is replaced by that reason. `/mcp` calls a denied server blocked by policy.
+- A server denied by managed, user or local settings is locked and names the file.
+- Managed and home-folder states have no checkbox. A project Claude Code has never opened has the checkbox only.
+- The scan reads `deniedMcpServers`, so tree, Map and Inspector show denied servers as off.
 
 ## Success
 
