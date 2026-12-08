@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/eXodes/claudeconfigkit/actions/workflows/ci.yml/badge.svg)](https://github.com/eXodes/claudeconfigkit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/eXodes/claudeconfigkit)](https://github.com/eXodes/claudeconfigkit/releases/latest)
-![Bundle size](https://img.shields.io/badge/bundle-327%20kB%20(107%20kB%20gzip)-blue)
+![Bundle size](https://img.shields.io/badge/bundle-338%20kB%20(110%20kB%20gzip)-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 See, edit, check and version every Claude Code and Claude Desktop config on your Mac, in one desktop app.
@@ -24,9 +24,9 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 
 ClaudeConfigKit ships as one file that you publish as a Claude artifact in your own account.
 
-You need macOS (Windows is planned), the Claude desktop app, Claude Code, Node 22 and a signed-in [GitHub CLI](https://cli.github.com).
+You need macOS (Windows is planned), the Claude desktop app and Claude Code. Building (a fork without releases, preview, development) also needs Node 22.
 
-1. Clone or fork this repo, then run `npm ci`.
+1. Clone or fork this repo. To build, also run `npm ci`.
 2. In Claude Code, from the repo, run:
 
    ```text
@@ -35,21 +35,21 @@ You need macOS (Windows is planned), the Claude desktop app, Claude Code, Node 2
 
 3. Open the link it prints, choose **Install as app**, and allow full access. ClaudeConfigKit needs it to read and write your config files.
 
-Live always publishes the original project's latest release, not your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
+Live publishes the latest release of your `origin` repo, or builds its highest `v*` tag if it has none. It never publishes your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
 
 To target a specific artifact, pass the id or link of an artifact you own: `/publish-artifact https://claude.ai/artifact/<id>`.
 
-No skill available? Paste this instead. It builds your current checkout, not the latest release:
+No clone or fork? Paste this into Claude Code:
 
 ```text
-Build ClaudeConfigKit with `npx vite build` and publish dist/index.html as an artifact titled "ClaudeConfigKit" in my account, updating my existing one if there is one. Then declare its `desktop` and `sample` capabilities.
+Download https://github.com/eXodes/claudeconfigkit/releases/latest/download/index.html and publish it as an artifact titled "ClaudeConfigKit" in my account, updating my existing one if there is one. Then declare its `desktop` and `sample` capabilities.
 ```
 
 ### Keep it updated
 
-Run `/publish-artifact` again. It fetches the latest release itself and does nothing if your artifact is already newer.
+Run `/publish-artifact` again, or paste the prompt again. The skill does nothing if your artifact is already newer. A fork gets new versions once you push the upstream tags to it.
 
-To automate it, create a Claude Code scheduled task that runs `/publish-artifact` daily. Select both repositories in the task: your fork first, then the original. This ships new releases of a full-access app into your account without you reviewing them first.
+To automate it, create a Claude Code scheduled task that runs `/publish-artifact` daily. This ships new releases of a full-access app into your account without you reviewing them first.
 
 ## What it reads and writes
 
