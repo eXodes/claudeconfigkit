@@ -51,3 +51,32 @@ it("shows no document when the frontmatter did not parse, as the text still hold
   const d = details([], [], item({ kind: "agent", error: "invalid-frontmatter: unterminated frontmatter", value: { frontmatter: {}, body: text } }));
   expect(d).toEqual({ rows: [] });
 });
+
+it("shows an exec-form hook with its args, redacted", () => {
+  const d = details([], [], item({ kind: "hook", name: "Stop", value: { hooks: [{ type: "command", command: "node", args: ["send.js", "--api-key=abc12345"], timeout: 5 }] } }));
+  expect(rows(d).Command).toBe("node send.js --api-key=‹redacted› · timeout 5s");
+});
+
+it("names the server and tool of an MCP tool hook, never its input", () => {
+  const d = details([], [], item({ kind: "hook", name: "Stop", value: { hooks: [{ type: "mcp_tool", server: "mem", tool: "save", input: { note: "s3cret" }, timeout: 5 }] } }));
+  expect(rows(d)).toEqual({ Event: "Stop", "MCP tool": "mem · save · timeout 5s" });
+  expect(JSON.stringify(d)).not.toContain("s3cret");
+});
+
+it("redacts frontmatter rows", () => {
+  const d = details([], [], item({ kind: "skill", value: { frontmatter: { metadata: "token: abc12345" }, body: "" } }));
+  expect(rows(d)).toHaveProperty("metadata");
+  expect(JSON.stringify(d)).not.toContain("abc12345");
+});
+
+it("takes an extension's version from the manifest, else from the value", () => {
+  const version = (value: unknown) => rows(details([], [], item({ kind: "extension", value }))).Version;
+  expect(version({ version: "1.0.0", manifest: { version: "2.0.0" } })).toBe("2.0.0");
+  expect(version({ version: "1.0.0", manifest: {} })).toBe("1.0.0");
+});
+
+it("redacts a server URL's key", () => {
+  const d = details([], [], item({ kind: "mcp", value: { url: "https://x.test/mcp?api_key=abc12345" } }));
+  expect(rows(d).URL).toContain("‹redacted›");
+  expect(JSON.stringify(d)).not.toContain("abc12345");
+});

@@ -15,6 +15,9 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 // objects are dropped: a hand-edited one can make join throw
 const scalars = (v: unknown) => (Array.isArray(v) ? v : [v]).filter((x) => ["string", "number", "boolean"].includes(typeof x));
 const keys = (v: unknown) => (isObj(v) ? Object.keys(v).join(", ") : "");
+// joined before redaction, so a flag and its value in separate args are still seen together
+const commandLine = (v: Record<string, unknown>) =>
+  str(v.command) && redactText([v.command, ...(Array.isArray(v.args) ? scalars(v.args) : [])].join(" "));
 const rowsOf = (pairs: [string, string | undefined][]): Row[] => pairs.flatMap(([label, text]) => (text ? [{ label, text }] : []));
 const described = (rows: Row[], description: unknown, body?: unknown): Details => ({
   ...(str(description) && { description: str(description) }),
@@ -36,11 +39,9 @@ function serverRows(item: Item, v: Record<string, unknown>): Row[] {
     return rowsOf([["Type", "claude.ai connector"], ["Sign-in", v.needsAuth ? "Needed" : undefined]]);
   const command = str(v.command);
   const url = str(v.url);
-  // joined before redaction, so a flag and its value in separate args are still seen together
-  const line = command && [command, ...(Array.isArray(v.args) ? scalars(v.args) : [])].join(" ");
   return rowsOf([
     ["Type", str(v.type) ?? (command ? "stdio" : url ? "http" : undefined)],
-    ["Command", line && redactText(line)],
+    ["Command", commandLine(v)],
     ["URL", url && redactText(url)],
     ["Env", keys(v.env)],
     ["Headers", keys(v.headers)],
@@ -50,9 +51,10 @@ function serverRows(item: Item, v: Record<string, unknown>): Row[] {
 function hookRows(item: Item, v: Record<string, unknown>): Row[] {
   const entries = (Array.isArray(v.hooks) ? v.hooks : []).filter(isObj).flatMap((h) => {
     const timeout = typeof h.timeout === "number" ? ` · timeout ${h.timeout}s` : "";
-    return rowsOf(
-      ([["Command", h.command], ["Prompt", h.prompt], ["URL", h.url]] as const).map(([label, x]) => [label, str(x) && redactText(str(x)!) + timeout]),
-    );
+    const redacted = (x: unknown) => str(x) && redactText(str(x)!);
+    const tool = h.type === "mcp_tool" ? [str(h.server), str(h.tool)].filter(Boolean).join(" · ") : undefined;
+    const shown: [string, string | undefined][] = [["Command", commandLine(h)], ["Prompt", redacted(h.prompt)], ["URL", redacted(h.url)], ["MCP tool", redacted(tool)]];
+    return rowsOf(shown.map(([label, text]) => [label, text && text + timeout]));
   });
   return [...rowsOf([["Event", item.name.split(":")[0]], ["Matcher", str(v.matcher)]]), ...entries];
 }
@@ -71,12 +73,12 @@ export function details(items: Item[], plugins: Plugin[], item: Item): Details {
   if (item.kind === "extension") {
     const m = isObj(v.manifest) ? v.manifest : {};
     const author = str(isObj(m.author) ? m.author.name : m.author);
-    return described(rowsOf([["Version", str(m.version)], ["Author", author]]), m.description);
+    return described(rowsOf([["Version", str(m.version) ?? str(v.version)], ["Author", author]]), m.description);
   }
   if (item.kind === "setting") return { rows: [] };
   // unparsed frontmatter is still part of the body, env and header values included
   if (item.error) return { rows: [] };
   const fm = isObj(v.frontmatter) ? v.frontmatter : {};
   const fields = Object.entries(fm).filter(([k]) => !HIDDEN.has(k));
-  return described(rowsOf(fields.map(([k, x]) => [k, scalars(x).join(", ")])), fm.description, v.body);
+  return described(rowsOf(fields.map(([k, x]) => [k, redactText(scalars(x).join(", "))])), fm.description, v.body);
 }
