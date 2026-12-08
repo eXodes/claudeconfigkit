@@ -1,0 +1,38 @@
+tests/ui/inspector.svelte.test.ts
+  s_7f8048e5bc09c7::t_895fb505e51d92 59-65
+src/components/Inspector.svelte
+  s_7f8048e5bc09c7::t_895fb505e51d92 41-42
+src/lib/actions.ts
+  s_7f8048e5bc09c7::t_895fb505e51d92 77
+README.md
+  s_7f8048e5bc09c7::t_895fb505e51d92 78
+src/lib/views/lens.ts
+  s_7f8048e5bc09c7::t_895fb505e51d92 50
+src/lib/scan/mcp-state.ts
+  s_7f8048e5bc09c7::t_895fb505e51d92 2,5-6,12-15,22,24,38-42,58-65,70
+tests/views/lens.test.ts
+  s_7f8048e5bc09c7::t_2573a01cfdac26 42-43
+tests/scan/model.test.ts
+  s_7f8048e5bc09c7::t_c7cd1ce148bf6a 130
+  s_7f8048e5bc09c7::t_895fb505e51d92 107-109,111
+  s_7f8048e5bc09c7::t_2573a01cfdac26 79-80,94,99-106,112-129,131-148,432
+  s_7f8048e5bc09c7::t_8e865c7bd766b1 110
+tests/actions.test.ts
+  s_7f8048e5bc09c7::t_2573a01cfdac26 489
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cba4fd65ad9e80de3a2c1a957cddce96986bf5ed",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
