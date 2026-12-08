@@ -12,7 +12,7 @@ export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "plugin
 export type Item = {
   id: string; kind: Kind; name: string; layer: Layer; project?: string; file: string;
   keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; pluginRoot?: string; error?: string; disabled?: boolean;
-  detail?: string; sources?: { file: string; value: unknown }[];
+  detail?: string; sources?: { file: string; value: unknown }[]; missing?: boolean;
 };
 
 type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string; pluginRoot?: string };
@@ -302,6 +302,11 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
     } catch (e) {
       items.push(failed({ layer: "plugin", file: root, readonly: true, fromPlugin: id }, e));
     }
+  }
+  // An empty list means the listing failed, so nothing is called missing. The home folder's settings are not per-project.
+  if (list.length) {
+    const have = new Set(list.map((p) => p.id));
+    for (const i of items) if (i.kind === "plugin" && i.project && i.project !== host.home && !have.has(i.name)) i.missing = true;
   }
   // after the listed plugins: where both report one file, the entry that names the plugin is kept
   try {

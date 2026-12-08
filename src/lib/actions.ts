@@ -11,7 +11,7 @@ import type { PluginState } from "./scan/plugin-state";
 import { readText, type Tracked } from "./scan/tracked";
 import { withLock, writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
 
-export type Action = "enable" | "disable" | "add" | "remove";
+export type Action = "enable" | "disable" | "add" | "remove" | "install";
 type Fail = Extract<WriteResult, { ok: false }>;
 export type ActionResult = Fail | { ok: true; entry: Entry | null; message?: string };
 
@@ -55,6 +55,8 @@ export function availableActions(item: Item): Action[] {
   const r = route(item);
   switch (r) {
     case "plugin":
+      // synced and built-in plugins do not come from a marketplace
+      if (item.missing) return PLUGIN_ID.test(item.name) && !/@(synced|builtin)$/.test(item.name) ? ["install"] : [];
       return [item.value === true ? "disable" : "enable", "remove", "add"];
     case "file-skill":
       return ["enable", "disable", "remove"];

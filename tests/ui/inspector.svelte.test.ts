@@ -55,3 +55,12 @@ it("says who locked a plugin instead of offering a button", () => {
   expect(document.querySelector(".callout")?.textContent).toBe("Set by your organization");
   expect(buttons()).toEqual([]);
 });
+
+it("offers to install a plugin the project names but lacks", () => {
+  const item: Item = {
+    id: "entry", kind: "plugin", name: "a@m", layer: "project-shared", project: "/p", file: "/p/.claude/settings.json",
+    keyPath: ["enabledPlugins", "a@m"], value: true, readonly: false, missing: true,
+  };
+  definedIn([item], item);
+  expect(buttons().filter((b) => b !== "Edit")).toEqual(["Install"]);
+});

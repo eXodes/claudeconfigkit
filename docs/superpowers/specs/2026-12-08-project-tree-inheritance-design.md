@@ -12,7 +12,7 @@ A project node in the Home tree lists only the files inside that project. In tha
 
 - A project node matches what `/skills`, `/agents`, `/mcp`, `/hooks` and `/plugin` show when Claude Code runs in that folder.
 - Every inherited row names its source: `global`, `managed`, `plugin <name>`, `claude.ai`.
-- Plugins lists the plugins that are on in the project, plus the ones the project itself turned off, marked `off`.
+- Plugins lists every plugin that can apply in the project; the ones off there are marked `off`.
 - One "MCP servers" list per project.
 - Any plugin can be turned on or off for one project, like an MCP server.
 - A plugin a project names but this machine lacks can be installed from the tree.

@@ -109,6 +109,39 @@ describe("plugins", () => {
   });
 });
 
+describe("a plugin a project names but this machine lacks", () => {
+  const missing = (layer: Item["layer"], name = "p@m"): Item => ({ ...plugin(layer, true, PRJ), name, missing: true });
+
+  it("offers install and nothing else", () => {
+    expect(availableActions(missing("project-shared"))).toEqual(["install"]);
+  });
+
+  it("installs in the project at the scope of the file that names it", async () => {
+    const { host, ctx } = await setup({});
+    const cwds: (string | undefined)[] = [];
+    host.exec = async (c, cwd) => (host.execs.push(c), cwds.push(cwd), { stdout: "", stderr: "", code: 0 });
+    await runAction(ctx, missing("project-shared"), "install", undefined, []);
+    await runAction(ctx, missing("project-local"), "install", undefined, []);
+    expect(host.execs).toEqual(["claude plugin install --scope project -- 'p@m'", "claude plugin install --scope local -- 'p@m'"].map(run));
+    expect(cwds).toEqual([PRJ, PRJ]);
+  });
+
+  it("offers nothing for synced, built-in or malformed ids, and runs nothing", async () => {
+    const { host, ctx } = await setup({});
+    for (const name of ["x@synced", "x@builtin", "-x@m", "x@m; rm -rf ~", "plain"]) {
+      expect(availableActions(missing("project-shared", name))).toEqual([]);
+      expect(await runAction(ctx, missing("project-shared", name), "install", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    }
+    expect(host.execs).toEqual([]);
+  });
+
+  it("returns the CLI's message when the install fails", async () => {
+    const cmd = "claude plugin install --scope project -- 'p@m'";
+    const { ctx } = await setup({}, { [run(cmd)]: { stdout: "", stderr: 'Marketplace "m" not found', code: 1 } });
+    expect(await runAction(ctx, missing("project-shared"), "install", undefined, [])).toEqual({ ok: false, reason: "io", message: 'Marketplace "m" not found' });
+  });
+});
+
 describe("per-project plugin state", () => {
   const LOCAL = `${PRJ}/.claude/settings.local.json`;
   const state = (enabled: boolean, more: Partial<Item> = {}) =>

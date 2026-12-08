@@ -571,3 +571,25 @@ describe("per-project plugin state that cannot be changed", () => {
     ]);
   });
 });
+
+describe("plugins a project names but this machine lacks", () => {
+  const enabledPlugins = JSON.stringify({ enabledPlugins: { "have@m": true, "lack@m": true } });
+  const files = (root: string) => ({ [`${root}/.claude/settings.json`]: enabledPlugins, [`${root}/.claude/settings.local.json`]: enabledPlugins });
+  const missing = async (projects: string[], plugins: Plugin[]) => {
+    const host = createMemoryHost({ ...homeFiles(), ...files(H), ...files(APP) });
+    const { items } = await buildModel(host, await listTracked(host, projects, true), plugins);
+    return items.filter((i) => i.missing).map((i) => [i.project, i.layer, i.name]);
+  };
+  const have: Plugin = { id: "have@m", source: "marketplace", enabled: true };
+
+  it("marks only project entries, never global ones or the home folder's", async () => {
+    expect(await missing([H, APP], [have])).toEqual([
+      [APP, "project-shared", "lack@m"],
+      [APP, "project-local", "lack@m"],
+    ]);
+  });
+
+  it("marks nothing when the plugin list is empty", async () => {
+    expect(await missing([APP], [])).toEqual([]);
+  });
+});
