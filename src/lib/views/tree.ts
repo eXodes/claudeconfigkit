@@ -139,11 +139,13 @@ function mcpRows(items: Item[], project: string): Row[] {
 
 function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
   const entries = items.filter((i) => i.kind === "plugin");
-  const ids = new Set([...plugins.map((p) => p.id), ...entries.filter((i) => i.project === project).map((i) => i.name)]);
+  const named = new Set(entries.filter((i) => i.project === project).map((i) => i.name));
+  const ids = new Set([...plugins.map((p) => p.id), ...named]);
   return bySource(
     [...ids].flatMap((id): Sourced[] => {
-      const plugin = plugins.find((p) => p.id === id);
-      if (plugin?.projects && !plugin.projects.includes(project)) return [];
+      // installed only for other projects counts as not installed here, and shows only when this project names it
+      const plugin = plugins.find((p) => p.id === id && (!p.projects || p.projects.includes(project)));
+      if (!plugin && !named.has(id)) return [];
       const entry = pluginEntry(items, id, project);
       const key = `plugin:${id}`;
       if (!plugin) return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item: entry, detail: "not installed", off: true } }];

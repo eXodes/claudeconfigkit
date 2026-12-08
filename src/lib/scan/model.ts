@@ -305,8 +305,8 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
   }
   // An empty list means the listing failed, so nothing is called missing. The home folder's settings are not per-project.
   if (list.length) {
-    const have = new Set(list.map((p) => p.id));
-    for (const i of items) if (i.kind === "plugin" && i.project && i.project !== host.home && !have.has(i.name)) i.missing = true;
+    const here = (id: string, project: string) => list.some((p) => p.id === id && (!p.projects || p.projects.includes(project)));
+    for (const i of items) if (i.kind === "plugin" && i.project && i.project !== host.home && !here(i.name, i.project)) i.missing = true;
   }
   // after the listed plugins: where both report one file, the entry that names the plugin is kept
   try {

@@ -73,7 +73,7 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 - A missing project gets no inherited rows.
 - Each plugin row is a per-project `plugin-state` item, built in the scan like `mcp-state`. Its inspector offers Enable or Disable and links to the `enabledPlugins` entry that decides it, when there is one.
 - A managed entry locks the state: no button, "Set by your organization". A plugin required on claude.ai is refused by the CLI and its message is shown.
-- Plugins that are off everywhere are listed too, so they can be turned on for one project (builder call). A plugin installed only for other projects is not listed.
+- Plugins that are off everywhere are listed too, so they can be turned on for one project (builder call). A plugin installed only for other projects is not listed, unless this project's settings name it: then it is `not installed` here.
 - A `not installed` row offers Install: `claude plugin install --scope <project|local> -- <id>` in the project, at the scope of the file that names it. `@synced` and `@builtin` ids get no button. A missing marketplace shows the CLI's message.
 - MCP rows are the `mcp-state` items, so they keep the toggle and locked note. Their inspector links to the server definition, so an own server stays one click from editing.
 - Hooks in `~/.claude/settings.local.json` belong to the home folder and are not inherited; hooks from `remote-settings.json` read `managed` (builder call).

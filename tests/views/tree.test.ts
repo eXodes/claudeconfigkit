@@ -201,6 +201,12 @@ it("names who decided each plugin and links the deciding entry", () => {
   ]);
 });
 
+it("lists a plugin installed only elsewhere as not installed when the project names it", () => {
+  const entry = mk("project-shared", "plugin", "there@m", { value: true });
+  const [g] = groups([entry], [plugin("there@m", true, { projects: ["/b/other"], enabledIn: ["/b/other"] })]);
+  expect(g.items.map((r) => [r.key, r.name, r.detail, r.off, r.item])).toEqual([["plugin:there@m", "there@m", "not installed", true, entry]]);
+});
+
 it("opens a project's plugin state and keeps the deciding entry behind it", () => {
   const states = ["g@m", "free@m"].map((id) => mk("project-local", "plugin-state", id, { value: { enabled: true } }));
   const other = mk("project-local", "plugin-state", "g@m", { id: "other", project: "/b/other" });

@@ -589,6 +589,15 @@ describe("plugins a project names but this machine lacks", () => {
     ]);
   });
 
+  it("counts a plugin installed only for other projects as missing", async () => {
+    const only = (project: string): Plugin => ({ ...have, id: "lack@m", projects: [project], enabledIn: [project] });
+    expect(await missing([APP], [have, only(GONE)])).toEqual([
+      [APP, "project-shared", "lack@m"],
+      [APP, "project-local", "lack@m"],
+    ]);
+    expect(await missing([APP], [have, only(APP)])).toEqual([]);
+  });
+
   it("marks nothing when the plugin list is empty", async () => {
     expect(await missing([APP], [])).toEqual([]);
   });
