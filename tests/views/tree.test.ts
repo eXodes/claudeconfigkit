@@ -216,6 +216,15 @@ it("opens a project's plugin state and keeps the deciding entry behind it", () =
   expect(definitionOf([entry, ...states], states[1])).toBeUndefined();
 });
 
+it("treats a server-managed plugin entry as managed over the project's own", () => {
+  const remote = mk("global", "plugin", "a@m", { file: "/h/.claude/remote-settings.json", value: false });
+  const items = [mk("project-local", "plugin", "a@m", { value: true }), remote];
+  const s = treeSections(items, ["/a/app"], [], {}, [plugin("a@m")]);
+  const [row] = s.find((x) => x.key === "project:/a/app")!.groups[0].items;
+  expect([row.detail, row.def]).toEqual(["off · managed", remote]);
+  expect(rows(s)[0].note).toBe("m · managed");
+});
+
 it("inherits hooks from global settings but not from the home folder's local file", () => {
   const g = project([
     mk("global", "hook", "Stop", { file: "/h/.claude/settings.json" }),

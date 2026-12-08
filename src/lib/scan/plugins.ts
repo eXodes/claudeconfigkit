@@ -162,22 +162,30 @@ export async function loadPlugins(host: Host, projects: string[], force: boolean
   return plugins;
 }
 
+// remote-settings.json is the cached copy of server-managed settings
+export const isManaged = (i: Item) => i.layer === "managed" || (i.layer === "global" && i.file.endsWith("/remote-settings.json"));
+
+// server-managed settings outrank the managed files; among the files the last wins (managed-settings.d follows managed-settings.json)
+export function managedEntry(entries: Item[]): Item | undefined {
+  const managed = entries.filter(isManaged);
+  return managed.find((i) => i.layer === "global") ?? managed.at(-1);
+}
+
 const settingsFor = (plugin: Plugin, items: Item[]) => items.filter((i) => i.kind === "plugin" && i.name === plugin.id);
 
 export function pluginOn(plugin: Plugin, items: Item[], project: string): boolean {
   if (plugin.projects && !plugin.projects.includes(project)) return false;
   const own = settingsFor(plugin, items);
-  // the last file wins: managed-settings.d entries follow managed-settings.json
   const at = (layer: Item["layer"], p?: string) => own.filter((i) => i.layer === layer && i.project === p).at(-1)?.value;
-  const set = at("managed") ?? at("project-local", project) ?? at("project-shared", project);
+  const set = managedEntry(own)?.value ?? at("project-local", project) ?? at("project-shared", project);
   if (set !== undefined) return set !== false;
   return plugin.projects ? !!plugin.enabledIn?.includes(project) : plugin.enabled;
 }
 
 export function decidedBy(plugin: Plugin, items: Item[], name: (p: string) => string): string {
   if (plugin.projects) return `${plugin.projects.map(name).join(", ")} only`;
-  const layers = new Set(settingsFor(plugin, items).map((i) => i.layer));
-  if (layers.has("managed")) return "managed";
-  if (layers.has("global")) return "global";
+  const own = settingsFor(plugin, items);
+  if (own.some(isManaged)) return "managed";
+  if (own.some((i) => i.layer === "global")) return "global";
   return plugin.source === "builtin" ? "builtin" : "default";
 }

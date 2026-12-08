@@ -1,6 +1,6 @@
 import type { McpState, Origin } from "../scan/mcp-state";
 import type { Item, Kind } from "../scan/model";
-import { decidedBy, pluginOn, type Plugin } from "../scan/plugins";
+import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
 export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean };
@@ -63,7 +63,7 @@ function pluginEntry(items: Item[], id: string, project: string): Item | undefin
   const of = items.filter((i) => i.kind === "plugin" && i.name === id);
   const mine = of.filter((i) => i.project === project);
   return (
-    of.filter((i) => i.layer === "managed").at(-1) ??
+    managedEntry(of) ??
     mine.find((i) => i.layer === "project-local") ??
     mine[0] ??
     of.find((i) => i.layer === "global" && baseName(i.file) === "settings.json")
@@ -111,7 +111,7 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
       const synced = on.get(i.fromPlugin)!.source === "synced";
       return [synced ? SOURCE.claudeAi : SOURCE.plugin, join(`plugin ${shortId(i.fromPlugin)}`, synced ? "claude.ai" : "")];
     }
-    return i.layer === "managed" || baseName(i.file) === "remote-settings.json" ? [SOURCE.managed, "managed"] : [SOURCE.global, "global"];
+    return isManaged(i) ? [SOURCE.managed, "managed"] : [SOURCE.global, "global"];
   };
   const mark = (r: Row, lost: boolean): Row => (lost ? { ...r, detail: join(r.detail, "overridden"), off: true } : r);
   const dup = dupes(own);
@@ -148,7 +148,7 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
       const key = `plugin:${id}`;
       if (!plugin) return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item: entry, detail: "not installed", off: true } }];
       const on = pluginOn(plugin, items, project);
-      const by = entry?.layer === "managed" ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
+      const by = entry && isManaged(entry) ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
       const synced = plugin.source === "synced";
       const who = join(synced && by === "default" ? "" : by === "builtin" ? "built-in" : by, synced ? "claude.ai" : "");
       const name = plugin.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id);

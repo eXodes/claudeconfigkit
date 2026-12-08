@@ -540,3 +540,34 @@ describe("per-project plugin state", () => {
     });
   });
 });
+
+describe("per-project plugin state that cannot be changed", () => {
+  const LOCAL = `${APP}/.claude/settings.local.json`;
+  const plugin = (id: string, enabled: boolean): Plugin => ({ id, source: "marketplace", enabled });
+  const enabledPlugins = (v: Record<string, boolean>) => JSON.stringify({ enabledPlugins: v });
+  const states = async (files: Record<string, string>, projects: string[], plugins: Plugin[]) => {
+    const host = createMemoryHost({ ...homeFiles(), ...files });
+    const { items } = await buildModel(host, await listTracked(host, projects, true), plugins);
+    return items.filter((i) => i.kind === "plugin-state").map((i) => [i.project, i.name, i.value]);
+  };
+
+  it("lets server-managed settings lock a plugin and decide it over local and managed-file entries", async () => {
+    const files = {
+      [`${H}/.claude/remote-settings.json`]: enabledPlugins({ "a@m": false, "b@m": true }),
+      "/Library/Application Support/ClaudeCode/managed-settings.json": enabledPlugins({ "b@m": false }),
+      [LOCAL]: enabledPlugins({ "a@m": true, "b@m": false }),
+    };
+    const locked = "Set by your organization";
+    expect(await states(files, [APP], [plugin("a@m", true), plugin("b@m", false)])).toEqual([
+      [APP, "a@m", { enabled: false, locked }],
+      [APP, "b@m", { enabled: true, locked }],
+    ]);
+  });
+
+  it("locks every plugin in the home folder, whose local settings every folder under it shares", async () => {
+    expect(await states({}, [H, APP], [plugin("a@m", true)])).toEqual([
+      [H, "a@m", { enabled: true, locked: "The home folder's local settings are not a per-project override" }],
+      [APP, "a@m", { enabled: true }],
+    ]);
+  });
+});

@@ -322,6 +322,6 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
   for (const p of projects) if (!missingProjects.includes(p) && (await host.stat(p))) live.push(p);
   // The views key lists by id, and one repeated id stops the whole page from rendering.
   const seen = new Set<string>();
-  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list), ...pluginStateItems(items, live, list)].filter((i) => !seen.has(i.id) && seen.add(i.id));
+  const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list), ...pluginStateItems(items, live, list, host.home)].filter((i) => !seen.has(i.id) && seen.add(i.id));
   return { items: unique, missingProjects, plugins: list };
 }

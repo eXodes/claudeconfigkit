@@ -4,6 +4,7 @@ import { HistoryStore } from "../src/lib/history/store";
 import type { Ctx } from "../src/lib/write";
 import type { Item } from "../src/lib/scan/model";
 import { canEdit } from "../src/lib/editable";
+import { pluginStateItems } from "../src/lib/scan/plugin-state";
 import type { Tracked } from "../src/lib/scan/tracked";
 import { createMemoryHost } from "./support/memory-host";
 import { CLAUDE_PROBE, claudeBin } from "../src/lib/platform/claude-bin";
@@ -118,6 +119,14 @@ describe("per-project plugin state", () => {
     expect(availableActions(state(false, { disabled: true }))).toEqual(["enable"]);
     expect(availableActions(state(true, { value: { enabled: true, locked: "Set by your organization" } }))).toEqual([]);
     expect(canEdit(state(true))).toBe(false);
+  });
+
+  it("runs nothing for the home folder", async () => {
+    const [home] = pluginStateItems([], [H], [{ id: "a@synced", source: "synced", enabled: true }], H);
+    expect(availableActions(home)).toEqual([]);
+    const { host, ctx } = await setup({});
+    expect(await runAction(ctx, home, "disable", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
   });
 
   it("disable runs the local-scope CLI in the project and records the file it wrote", async () => {

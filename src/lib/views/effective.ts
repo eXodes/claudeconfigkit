@@ -1,4 +1,5 @@
 import type { Item, Kind } from "../scan/model";
+import { isManaged } from "../scan/plugins";
 
 export type Column = "desktop" | "global" | "project-shared" | "project-local";
 export type Row = {
@@ -68,8 +69,8 @@ export function effective(items: Item[], project: string): Row[] {
   for (const it of items) {
     if (it.error || !KINDS.has(it.kind)) continue;
     const key = `${it.kind}:${it.name}`;
-    // remote-settings.json is the cached copy of server-managed settings
-    if (it.layer === "managed" || (it.layer === "global" && it.file.endsWith("/remote-settings.json"))) { managed.add(key); continue; }
+    // the layer test is for the type checker: `isManaged` also covers it
+    if (it.layer === "managed" || isManaged(it)) { managed.add(key); continue; }
     if (it.layer === "plugin") continue;
     if ((it.layer === "project-shared" || it.layer === "project-local") && it.project !== project) continue;
     let r = rows.get(key);
