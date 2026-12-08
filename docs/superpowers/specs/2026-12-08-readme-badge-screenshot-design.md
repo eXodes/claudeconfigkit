@@ -28,10 +28,10 @@ The user picked the automatic option, then amending the release commit.
 ## Design
 
 - **Screenshot:** capture the landing page `.preview` element with alpha, padded so its shadow fades out.
-- **Badge:** it stays a static shields badge in the README. When release-please creates or updates its PR, `release.yml` builds that branch, writes raw and gzip size of `dist/index.html` into the badge, and amends the release commit. This change sets the v0.2.0 numbers: `338 kB (110 kB gzip)`.
+- **Badge:** it stays a static shields badge in the README. While a release PR is open, each push to `main` makes `release.yml` build `main`, write raw and gzip size of `dist/index.html` into the badge on the PR branch, and amend the release commit. This change sets the v0.2.0 numbers: `338 kB (110 kB gzip)`.
 - **Publish live:**
   - Repo is the one in the `origin` remote.
-  - It has a release: download that release's `index.html`.
+  - It has a release: download that release's `index.html`; if that fails, build its tag.
   - It has none (fork or clone): build its highest `v*` tag.
 - **README without a clone or fork:** the paste prompt downloads the latest release `index.html` of `eXodes/claudeconfigkit` and publishes it.
 - **README requirements:** no GitHub CLI. Node 22 only to build.

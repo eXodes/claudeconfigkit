@@ -54,7 +54,7 @@ test("fails when the README has no bundle badge", () => {
 - [ ] **Step 2:** `npx vitest run tests/bundle-badge.test.ts` fails, module missing.
 - [ ] **Step 3:** Write the script. Add a `.d.mts` only if `npm run check` asks for one.
 - [ ] **Step 4:** Test passes. Set README line 5 to `338%20kB%20(110%20kB%20gzip)`.
-- [ ] **Step 5:** In `release.yml`, give job `release-please` the output `pr: ${{ steps.release.outputs.pr }}` and add:
+- [ ] **Step 5:** (Superseded in review: see `release.yml`, which builds `main` and finds the open release PR by label.) In `release.yml`, give job `release-please` the output `pr: ${{ steps.release.outputs.pr }}` and add:
 
 ```yaml
   badge:

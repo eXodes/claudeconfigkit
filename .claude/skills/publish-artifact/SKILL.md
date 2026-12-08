@@ -35,13 +35,13 @@ Run all commands from the repo root.
      ```sh
      curl -fsSL -o dist/release/index.html https://github.com/<REPO>/releases/download/<TAG>/index.html
      ```
-     Without one, build the tag in the ignored `dist/release` folder, leaving the checkout alone. Output: `dist/release/dist/index.html`.
+     Without a release, or if that download fails (the asset is attached a few minutes after a release appears), run `git fetch --tags --quiet origin` and build the tag in the ignored `dist/release` folder, leaving the checkout alone. Output: `dist/release/dist/index.html`.
      ```sh
      git archive -o dist/release/src.tar <TAG>
      (cd dist/release && tar -xf src.tar && npm ci && npx vite build)
      ```
 
-   Any failure: stop and report it.
+   Any other failure: stop and report it.
 3. **Publish** with `publish_files`: `files` `[{ "as": "index.html", "path": "<absolute repo root>/<output>" }]`, `label` the tag (live) or `preview@<short sha>`. Existing artifact: call `get_artifact` and `list_files` first, then pass `slug`, `base_version` from `get_artifact`, and `shared_live` when `read` is not `owner` (for `public`, also `artifact_title`). New artifact: `title` from the table and `icon` `settings`. On a conflict, read again and retry once.
 4. **Declare capabilities.** `read_declaration`. If `desktop` or `sample` is missing, `declare_capabilities` with the existing declaration plus the missing ones as `{}`, `base_version` from `read_declaration` (same `shared_live` rule). If that fails, say the capabilities are not declared.
 5. **Report** the target, tag or commit, and artifact URL, or that it was already up to date. New artifact: it is private; open it, choose Install as app, allow full access.
