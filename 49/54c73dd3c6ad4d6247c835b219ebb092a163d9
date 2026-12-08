@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-08-readme-badge-screenshot-design.md
+  s_5c50a5e07df732::t_0e2ec2b06bf870 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4954c73dd3c6ad4d6247c835b219ebb092a163d9",
+  "prompts": {},
+  "sessions": {
+    "s_5c50a5e07df732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61b11f7e-f4ba-4108-81d5-86d86c81c65a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
