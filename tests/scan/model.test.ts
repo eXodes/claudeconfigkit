@@ -722,3 +722,24 @@ describe("per-project skill state", () => {
     expect(locks).toEqual(["Set by your organization", "The home folder's local settings are not a per-project override"]);
   });
 });
+
+describe("plugin manifest details", () => {
+  const root = "/p/plug";
+  const build = async (manifest: object) => {
+    const host = createMemoryHost({ [`${root}/.claude-plugin/plugin.json`]: JSON.stringify(manifest) });
+    const input: Plugin[] = [{ id: "plug@m", source: "marketplace", enabled: true, installPath: root }];
+    return { input, plugins: (await buildModel(host, [], input)).plugins };
+  };
+
+  it("keeps the manifest's version, description and author on the plugin", async () => {
+    const { input, plugins } = await build({ name: "plug", version: "1.2.0", description: "Lints.", author: { name: "Jane" } });
+    expect(plugins[0]).toMatchObject({ version: "1.2.0", description: "Lints.", author: "Jane" });
+    expect(input[0]).not.toHaveProperty("version");
+  });
+
+  it("accepts a string author and drops fields of the wrong type", async () => {
+    const { plugins } = await build({ version: 2, author: "Jane" });
+    expect(plugins[0].author).toBe("Jane");
+    expect(plugins[0].version).toBeUndefined();
+  });
+});

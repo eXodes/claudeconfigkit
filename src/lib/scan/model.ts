@@ -129,11 +129,13 @@ async function realWithin(host: Host, realRoot: string, p: string): Promise<stri
   }
 }
 
-async function pluginRootItems(host: Host, id: string, root: string): Promise<Item[]> {
+type About = Pick<Plugin, "version" | "description" | "author">;
+
+async function pluginRootItems(host: Host, id: string, root: string): Promise<{ items: Item[]; about: About }> {
   const ctx = (file: string): Ctx => ({ layer: "plugin", file, readonly: true, fromPlugin: id, pluginRoot: root });
   const out: Item[] = [];
   const realRoot = await host.realpath(root).catch(() => null);
-  if (realRoot === null) return out;
+  if (realRoot === null) return { items: out, about: {} };
   const realInside = (p: string) => realWithin(host, realRoot, p);
   const readInside = async (f: string): Promise<string | null> => {
     const real = await realInside(f);
@@ -200,7 +202,9 @@ async function pluginRootItems(host: Host, id: string, root: string): Promise<It
       if (named && named !== `${root}/${standard}`) await fromFile(named);
     }
   }
-  return out;
+  const by = manifest?.author;
+  const about = { version: str(manifest?.version), description: str(manifest?.description), author: str(isObj(by) ? by.name : by) };
+  return { items: out, about };
 }
 
 // A synced plugin is named by its plugin.json, so one that does not parse is in no plugin list.
@@ -318,11 +322,14 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
   } catch (e) {
     items.push(failed({ layer: "plugin", file: paths(host.home).syncedPlugins, readonly: true }, e));
   }
-  for (const { id, installPath, enabled } of list) {
+  const described = [...list];
+  for (const [n, plugin] of list.entries()) {
+    const { id, installPath, enabled } = plugin;
     if (!installPath) continue;
     const root = expandHome(host.home, installPath);
     try {
-      const found = await pluginRootItems(host, id, root);
+      const { items: found, about } = await pluginRootItems(host, id, root);
+      described[n] = { ...plugin, ...about };
       items.push(...(enabled ? found : found.map((i) => ({ ...i, disabled: true }))));
     } catch (e) {
       items.push(failed({ layer: "plugin", file: root, readonly: true, fromPlugin: id }, e));
@@ -353,5 +360,5 @@ export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugi
   // The views key lists by id, and one repeated id stops the whole page from rendering.
   const seen = new Set<string>();
   const unique = [...mergeExtensions(items), ...mcpStateItems(items, live, cj, known, list), ...pluginStateItems(items, live, list, host.home), ...skillStateItems(items, live, host.home)].filter((i) => !seen.has(i.id) && seen.add(i.id));
-  return { items: unique, missingProjects, plugins: list };
+  return { items: unique, missingProjects, plugins: described };
 }
