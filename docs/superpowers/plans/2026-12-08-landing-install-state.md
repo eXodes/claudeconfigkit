@@ -191,9 +191,9 @@ Expected: FAIL, `Local checks` and `Actions` missing
 | Home | Open on a health overview, then browse every config item in a layered tree (Desktop, Global, Managed, Plugins, each project) with an inspector for the source file, key and what overrides it. |
 | Effective | See what each layer sets for a project and what Claude Code applies. |
 | Ask Claude | Ask for reviews or edits in plain language. Secrets are redacted before anything reaches Claude, and you approve every change as a diff. |
-| Preferences | Change Claude Code settings, agent models and tracked projects through forms driven by the official settings schema. |
+| Preferences | Change Claude Code settings, agent models and tracked projects through forms; settings follow the official schema. |
 | Local checks | Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings. |
-| Actions | Enable, disable, add and remove plugins, skills, agents, commands and MCP servers. |
+| Actions | Enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project. |
 
 - [ ] **Step 4: Run the gates**
 

@@ -17,7 +17,7 @@
   let error = $state("");
   const hasOpen = $derived(!!desktop?.install.open);
 
-  // An error belongs to the phase it happened in, so it stays until the phase changes.
+  // An error belongs to the phase it happened in, so it stays until the phase changes or the next click.
   const move = (next: typeof phase) => {
     if (next === phase) return;
     phase = next;
@@ -49,6 +49,7 @@
   const act = async () => {
     if (!desktop || busy) return;
     busy = true;
+    error = "";
     const verb = phase === "installed" ? "open" : "install";
     try {
       const result = await (verb === "open" ? desktop.install.open!() : desktop.install.request());
@@ -79,9 +80,9 @@
     ["Effective", "See what each layer sets for a project and what Claude Code applies."],
     ["Timeline", "Review every change, including edits made outside the app, and restore any point in time."],
     ["Ask Claude", "Ask for reviews or edits in plain language. Secrets are redacted before anything reaches Claude, and you approve every change as a diff."],
-    ["Preferences", "Change Claude Code settings (through forms driven by the official settings schema), agent models and tracked projects."],
+    ["Preferences", "Change Claude Code settings, agent models and tracked projects through forms; settings follow the official schema."],
     ["Local checks", "Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings."],
-    ["Actions", "Enable, disable, add and remove plugins and MCP servers, enable, disable and remove skills, and remove agents and commands."],
+    ["Actions", "Enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project."],
     ["Quick open", "Press ⌘K to jump to any page or config item."],
   ];
 </script>
@@ -103,7 +104,7 @@
         {APP_NAME} runs as a desktop app. Open this page in the Claude desktop app on macOS to install it.
       </p>
     {/if}
-    {#if error}<p class="note error">{error}</p>{/if}
+    {#if error}<p class="note error" role="alert">{error}</p>{/if}
   </section>
 
   <div class="preview" aria-hidden="true">

@@ -61,6 +61,7 @@ it("shows why the state check failed", async () => {
 
 it.each([
   ["resolves failed", is("failed")],
+  ["resolves unavailable", is("unavailable")],
   ["rejects", vi.fn(async () => Promise.reject(new Error("EPERM: no")))],
 ])("keeps the open button and the error when open %s, even after a focus", async (_, open) => {
   await show({ state: is("installed"), open });
@@ -69,7 +70,7 @@ it.each([
   window.dispatchEvent(new Event("focus"));
   await settle();
   expect(button()!.textContent).toBe("Open app");
-  expect(cta()).toContain("Could not open the app");
+  expect(document.querySelector('.cta [role="alert"]')!.textContent).toContain("Could not open the app");
   expect(cta()).not.toContain("install it");
 });
 
@@ -83,6 +84,17 @@ it.each([
   fire();
   await settle();
   expect(button()!.textContent).toBe("Open app");
+});
+
+it("drops the open error once a retry opens the app", async () => {
+  const open = vi.fn().mockResolvedValueOnce("failed").mockResolvedValue("opened");
+  await show({ state: is("installed"), open });
+  button()!.click();
+  await settle();
+  expect(cta()).toContain("Could not open the app.");
+  button()!.click();
+  await settle();
+  expect(cta()).toBe("Open app");
 });
 
 it("drops the install error once a retry installs the app", async () => {
