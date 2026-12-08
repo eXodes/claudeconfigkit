@@ -206,3 +206,61 @@ Expected: 0 errors, 0 warnings, all tests pass, build succeeds
 git add src/pages/Landing.svelte tests/ui/landing.svelte.test.ts
 git commit -m "fix(landing): sync the feature list with the app"
 ```
+
+### Task 3: Link to Claude Desktop from a browser
+
+**Files:**
+- Create: `src/lib/platform/desktop-link.ts`
+- Modify: `src/pages/Landing.svelte` (the unavailable branch of the call to action)
+- Test: `tests/ui/landing.svelte.test.ts`, `tests/platform/desktop-link.test.ts`
+
+**Interfaces:**
+- Produces: `desktopLink(hostname: string): string | null`
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+// tests/platform/desktop-link.test.ts
+import { expect, it } from "vitest";
+import { desktopLink } from "../../src/lib/platform/desktop-link";
+
+it("links an artifact's own host to its page in Claude Desktop", () => {
+  expect(desktopLink("00000000-0000-4000-8000-000000000001.frame.claudeusercontent.com")).toBe(
+    "https://claude.ai/desktop/artifact/111111114bZ6BZRUqUqZep",
+  );
+});
+
+it.each(["", "localhost", "claude.ai", "00000000-0000-4000-8000-000000000001.example.com"])("gives no link for %j", (host) => {
+  expect(desktopLink(host)).toBeNull();
+});
+```
+
+In `tests/ui/landing.svelte.test.ts`, set the happy-dom URL to
+`https://00000000-0000-4000-8000-000000000001.frame.claudeusercontent.com/` for one test and restore it after:
+with no desktop capability the call to action holds a link with text `Open in Claude Desktop`, that `href`,
+`target="_blank"`, `rel="noopener noreferrer"`, the text `You need the Claude desktop app on macOS.`, and not
+`runs as a desktop app`. The same link shows when `state()` reads `unavailable`, and not when it reads
+`installed` or `available`. The existing no-capability test stays as the non-artifact case.
+
+- [ ] **Step 2: Run to verify failure**
+
+Run: `npx vitest run tests/platform/desktop-link.test.ts tests/ui/landing.svelte.test.ts`
+Expected: FAIL, module not found
+
+- [ ] **Step 3: Implement**
+
+`desktopLink` matches the whole hostname against `<uuid>.frame.claudeusercontent.com`, converts the UUID with
+`BigInt` to base58 (alphabet `123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`), and pads to 22 with
+`1`. `Landing.svelte` calls it once with `location.hostname`; the link looks like the existing primary button.
+
+- [ ] **Step 4: Run the gates**
+
+Run: `npm run check && npx vitest run && npx vite build`
+Expected: 0 errors, 0 warnings, all tests pass
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src tests
+git commit -m "fix(landing): link to Claude Desktop from a browser"
+```
