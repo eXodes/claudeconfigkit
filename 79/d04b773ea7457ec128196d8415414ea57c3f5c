@@ -1,0 +1,28 @@
+scripts/bundle-badge.d.mts
+  s_5c50a5e07df732::t_6e9817c41369c4 1
+.github/workflows/release.yml
+  s_5c50a5e07df732::t_04441b29958ce3 15-16
+  s_5c50a5e07df732::t_f6af86ebac0913 40-61
+README.md
+  s_5c50a5e07df732::t_5d2091412ea239 5
+tests/bundle-badge.test.ts
+  s_5c50a5e07df732::t_1daea0d5f09d03 1-17
+scripts/bundle-badge.mjs
+  s_5c50a5e07df732::t_4059eaa5d80de6 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "79d04b773ea7457ec128196d8415414ea57c3f5c",
+  "prompts": {},
+  "sessions": {
+    "s_5c50a5e07df732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61b11f7e-f4ba-4108-81d5-86d86c81c65a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
