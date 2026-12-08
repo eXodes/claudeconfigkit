@@ -1,0 +1,23 @@
+.claude/skills/publish-artifact/SKILL.md
+  s_5c50a5e07df732::t_0c37dfefd8738d 12
+  s_5c50a5e07df732::t_a6875e9ac4ecbf 24,28-30,32-38,40,44
+  s_5c50a5e07df732::t_cf83b0631f06c2 26
+README.md
+  s_5c50a5e07df732::t_a6875e9ac4ecbf 27,29,38,42,45,50,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a7b8fc4901b2b8cacb0c2f3f37e21570628e7ea",
+  "prompts": {},
+  "sessions": {
+    "s_5c50a5e07df732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "61b11f7e-f4ba-4108-81d5-86d86c81c65a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
