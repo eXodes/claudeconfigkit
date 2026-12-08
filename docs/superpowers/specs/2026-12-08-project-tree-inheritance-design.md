@@ -34,7 +34,7 @@ A project node in the Home tree lists only the files inside that project. In tha
 ## Constraints
 
 - Plugin and MCP state come from `pluginOn`, `decidedBy` and `mcpStateItems`. Neither is recomputed.
-- `write.ts`, `history/` and `platform/host.ts` do not change. Plugin toggles and installs go through the `claude plugin` CLI path in `actions.ts`, which records history.
+- `write.ts`, `history/` and `platform/host.ts` do not change. Personal plugin toggles and installs go through the `claude plugin` CLI path in `actions.ts`; project-wide toggles call `write.ts`. Both record history.
 
 ## Approaches
 
