@@ -87,6 +87,8 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 
 Claude Code downloads them to `~/.claude/skills/synced/<account>/<name>/` and loads each as `anthropic-skills:<name>`. They are listed under Global and in every project, read-only, detail `claude.ai`, ranked as claude.ai, and not tracked in history. This is a scan change.
 
+Known limits: `syncClaudeAiSkills: false` in local settings and a managed skills lock are not reflected, and every account folder is listed.
+
 ### Applying a toggle to the whole project
 
 Every plugin and MCP state has an "Apply to the whole project" checkbox, off by default. Unticked, a toggle is personal, as above. Ticked, Enable and Disable are both offered and write the committed `.claude/settings.json` through safe-write:

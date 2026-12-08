@@ -14,9 +14,10 @@ const scalar = (raw: string): unknown => {
   return unquote(s);
 };
 
+const BLOCK = /^[|>][+-]?$/;
+
 const value = (raw: string): unknown => {
   const s = raw.trim();
-  if (/^[|>][+-]?$/.test(s)) return "";
   if (s.startsWith("[") && s.endsWith("]")) return s.slice(1, -1).trim() ? s.slice(1, -1).split(",").map(scalar) : [];
   return scalar(s);
 };
@@ -47,7 +48,11 @@ export function parseFrontmatter(text: string): Frontmatter {
         data[key] = `${cur} ${s}`.trim();
       } else if (kv) {
         key = kv[1];
-        data[key] = kv[2] === undefined ? "" : value(kv[2]);
+        if (BLOCK.test(kv[2]?.trim() ?? "")) {
+          const block: string[] = [];
+          while (i + 1 < end && (!lines[i + 1].trim() || /^\s/.test(lines[i + 1]))) block.push(lines[++i].trim());
+          data[key] = block.filter(Boolean).join(" ");
+        } else data[key] = kv[2] === undefined ? "" : value(kv[2]);
       } else throw new Error(`line ${i + 1}: cannot parse "${s}"`);
     }
   } catch (e) {
