@@ -1,0 +1,31 @@
+README.md
+  s_7f8048e5bc09c7::t_d1feb403f858bf 58
+docs/superpowers/specs/2026-12-08-project-tree-inheritance-design.md
+  s_7f8048e5bc09c7::t_7b8e337f9ec10c 86-89
+src/lib/scan/model.ts
+  s_7f8048e5bc09c7::t_3091daa0be1211 309-313
+  s_7f8048e5bc09c7::t_5978fd6ee6ba78 226-244
+src/lib/views/tree.ts
+  s_7f8048e5bc09c7::t_21663068410446 2
+  s_7f8048e5bc09c7::t_3fe62bf5d6ef64 113
+tests/views/tree.test.ts
+  s_7f8048e5bc09c7::t_1ffb18b1d59a08 328-332
+tests/scan/model.test.ts
+  s_7f8048e5bc09c7::t_ee0a66dfe44637 663-678
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "33e413275a98d9cd8a67a91d9665cc344413bc91",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
