@@ -18,7 +18,7 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 - **Ask Claude**: ask for reviews or edits in plain language; secrets are redacted before anything reaches Claude and every proposal is applied as a diff you approve.
 - **Preferences**: forms for Claude Code settings (driven by the official settings schema), agent models, tracked projects and app options.
 - **Local checks**: invalid JSON, missing hook scripts, duplicate MCP servers, shadowed, unknown and deprecated settings, unused plugins.
-- **Actions**: enable, disable, add and remove plugins, skills, agents, commands and MCP servers, plus per-project MCP and claude.ai connector toggles.
+- **Actions**: enable, disable, add and remove plugins and MCP servers, enable, disable and remove skills, and remove agents and commands, plus per-project MCP and claude.ai connector toggles.
 
 ## Install
 

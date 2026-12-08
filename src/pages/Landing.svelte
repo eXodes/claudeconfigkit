@@ -79,9 +79,9 @@
     ["Effective", "See what each layer sets for a project and what Claude Code applies."],
     ["Timeline", "Review every change, including edits made outside the app, and restore any point in time."],
     ["Ask Claude", "Ask for reviews or edits in plain language. Secrets are redacted before anything reaches Claude, and you approve every change as a diff."],
-    ["Preferences", "Change Claude Code settings, agent models and tracked projects through forms driven by the official settings schema."],
+    ["Preferences", "Change Claude Code settings (through forms driven by the official settings schema), agent models and tracked projects."],
     ["Local checks", "Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings."],
-    ["Actions", "Enable, disable, add and remove plugins, skills, agents, commands and MCP servers."],
+    ["Actions", "Enable, disable, add and remove plugins and MCP servers, enable, disable and remove skills, and remove agents and commands."],
     ["Quick open", "Press ⌘K to jump to any page or config item."],
   ];
 </script>
