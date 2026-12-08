@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-08-project-tree-inheritance-design.md
+  s_7f8048e5bc09c7::t_b193770c3426d9 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3bded03919d0764bc0bd1b5dc24fbba2d136369a",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
