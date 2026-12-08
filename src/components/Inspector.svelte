@@ -48,7 +48,8 @@
   // overridable derived: unticks for another item, not when a rescan replaces the same one
   let wholeProject = $derived.by(() => (void id, false));
   const shareable = $derived(isState && availableActions(item, true).length > 0);
-  const actions = $derived(availableActions(item, wholeProject));
+  // the destructive one goes last
+  const actions = $derived(availableActions(item, wholeProject).sort((a, b) => Number(a === "remove") - Number(b === "remove")));
   const editable = $derived(canEdit(item));
   // a skill's state shows the skill's own text
   const content = $derived(item.kind === "skill-state" && definition ? definition.value : item.value);
@@ -174,8 +175,10 @@
         {pending === a && needsConfirm(a) ? `Confirm remove ${item.name}` : a[0].toUpperCase() + a.slice(1)}
       </button>
     {/each}
-    <a class="link-btn" href={href("timeline", item.file)}><Icon name="history" /> History</a>
-    <a class="link-btn" href={href("ask", item.id)}><Icon name="sparkle" /> Ask Claude</a>
+    <span class="more">
+      <a class="link-btn" href={href("timeline", item.file)}><Icon name="history" /> History</a>
+      <a class="link-btn" href={href("ask", item.id)}><Icon name="sparkle" /> Ask Claude</a>
+    </span>
   </div>
 
   {#if pending === "add"}
@@ -251,7 +254,7 @@
   }
   dl {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-columns: fit-content(7rem) minmax(0, 1fr);
     gap: var(--s2) var(--s3);
     margin: 0;
     font-size: var(--t-sm);
@@ -292,7 +295,9 @@
     align-items: center;
     gap: var(--s2);
   }
-  .actions .danger {
+  .more {
+    display: flex;
+    gap: var(--s2);
     margin-left: auto;
   }
   .actions .link-btn {

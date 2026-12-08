@@ -184,6 +184,11 @@ it("links what a plugin ships", () => {
   expect(link.textContent).toBe("pdf");
 });
 
+it("puts Remove after the other actions", () => {
+  show({ id: "entry", kind: "plugin", name: "a@m", layer: "global", file: "/h/.claude/settings.json", keyPath: ["enabledPlugins", "a@m"], value: true, readonly: false });
+  expect(buttons().at(-1)).toBe("Remove");
+});
+
 it("closes the raw value again when another item is shown", () => {
   const server = { ...definition, value: { command: "npx" } };
   const props = $state({ item: server, onedit: () => {} });
