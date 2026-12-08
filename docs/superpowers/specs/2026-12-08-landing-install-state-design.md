@@ -49,6 +49,7 @@ The real value in the desktop app can only be seen on a published preview.
 
 - The state is re-read on window `focus` and when the document becomes visible, except while a click is in flight.
 - `"opened"` and `"cancelled"` results keep the current button.
+- A failed click keeps the button and shows the error, so a failed open never turns into install advice.
 
 ## Feature list
 
