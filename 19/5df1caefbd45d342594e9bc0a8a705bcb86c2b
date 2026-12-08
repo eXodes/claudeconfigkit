@@ -1,0 +1,29 @@
+tests/platform/desktop-link.test.ts
+  s_fc454f5d5528db::t_259c62b19feec1 1-12
+src/lib/platform/desktop-link.ts
+  s_fc454f5d5528db::t_414202d3c42fa0 1-12
+tests/ui/landing.svelte.test.ts
+  s_fc454f5d5528db::t_e2f71a0bec0283 150-174
+src/pages/Landing.svelte
+  s_fc454f5d5528db::t_1a0e554050be2b 227-228
+  s_fc454f5d5528db::t_092b978c5827c0 104-106
+  s_fc454f5d5528db::t_87902177a30bbb 13
+  s_fc454f5d5528db::t_6e2c7cb428457c 5
+  s_fc454f5d5528db::t_9e76d27587e694 215-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "195df1caefbd45d342594e9bc0a8a705bcb86c2b",
+  "prompts": {},
+  "sessions": {
+    "s_fc454f5d5528db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be3bd292-f2bc-4bbd-8a4c-f3bcf1224d09",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
