@@ -61,6 +61,9 @@ Rules from the [features overview](https://code.claude.com/docs/en/features-over
 - A missing project gets no inherited rows.
 - A plugin row links to the `enabledPlugins` item that decides it: managed, else the project's local then shared entry, else global. With none it is plain text.
 - MCP rows are the `mcp-state` items, so they keep the toggle and locked note. Their inspector links to the server definition, so an own server stays one click from editing.
+- Hooks in `~/.claude/settings.local.json` belong to the home folder and are not inherited; hooks from `remote-settings.json` read `managed` (builder call).
+- A built-in plugin reads `built-in`. A project `enabledPlugins` entry for a plugin that is not installed stays listed as `not installed` (builder call).
+- A `.mcp.json` server also defined in local scope stays listed as `overridden` (builder call).
 - Own rows come first, then inherited rows by name (builder call).
 - An item can appear under several projects. Each copy highlights when selected; reveal opens the first (builder call).
 
