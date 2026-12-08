@@ -5,6 +5,7 @@
   import { app, canEdit } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import { effective, type Column } from "../lib/views/effective";
+  import { definitionOf } from "../lib/views/tree";
   import type { Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
@@ -35,6 +36,7 @@
   const customEnv = $derived(
     item.kind === "setting" && item.name === "env" && item.value && typeof item.value === "object" ? Object.keys(item.value).filter((k) => !ENV_NAMES.has(k)) : [],
   );
+  const definition = $derived(item.kind === "mcp-state" ? definitionOf(app.items, item) : undefined);
   const findings = $derived(app.findings.filter((f) => f.itemId === item.id));
   const actions = $derived(availableActions(item));
   const editable = $derived(canEdit(item));
@@ -102,6 +104,10 @@
     {#if item.project}
       <dt class="faint">Project</dt>
       <dd>{item.project}</dd>
+    {/if}
+    {#if definition}
+      <dt class="faint">Defined in</dt>
+      <dd><a href={href("home", definition.id)}>{definition.file}</a></dd>
     {/if}
     {#if customEnv.length}
       <dt class="faint">Custom variables</dt>

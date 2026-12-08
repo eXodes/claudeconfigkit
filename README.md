@@ -74,9 +74,8 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 
 ## Known limitations
 
-- Claude Code MCP servers can be toggled per project only through the `~/.claude.json` enabled and disabled arrays, and only for projects that already have an entry there (open the project in Claude Code once first).
-- claude.ai connectors appear in a project only after they have been toggled once in `/mcp`.
-- MCP servers provided by plugins are not listed in a project's MCP access.
+- Claude Code MCP servers are toggled per project through the `~/.claude.json` enabled and disabled arrays, only for projects that already have an entry there (open the project in Claude Code once first). `.mcp.json` servers are toggled in the project's `.claude/settings.local.json` instead.
+- A claude.ai connector that `~/.claude.json` does not record as ever connected appears only in projects where it has been toggled in `/mcp`.
 - A running Claude Code session can overwrite changes ClaudeConfigKit makes to `~/.claude.json`.
 - A crash during a write may lose one history entry.
 - The probe for the `claude` binary relies on a timeout backstop.
