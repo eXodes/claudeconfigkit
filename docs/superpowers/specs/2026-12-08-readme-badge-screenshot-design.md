@@ -19,15 +19,16 @@ App changes, new badges, new dependencies.
 | Approach | Trade-off |
 | --- | --- |
 | Hand-edit the number | One line, drifts again |
-| Release workflow writes `badge.json` to a `badges` branch (**picked**) | Never drifts, adds one CI step and a branch |
+| Release workflow amends release-please's release commit (**picked**) | Never drifts, no extra commit or branch; force-pushes the release PR branch |
+| Release workflow writes `badge.json` to a `badges` branch | Never drifts, adds a branch to seed and keep |
 | `badge.json` as a release asset | Shields blocks `github.com` as an endpoint domain |
 
-The user picked the automatic option. The `badges` branch keeps release noise off `main`.
+The user picked the automatic option, then amending the release commit.
 
 ## Design
 
 - **Screenshot:** capture the landing page `.preview` element with alpha, padded so its shadow fades out.
-- **Badge:** after the release build, `release.yml` writes raw and gzip size of `dist/index.html` to `badge.json` on `badges`. The README reads it through the shields `endpoint` badge. The branch is seeded by hand with the v0.2.0 numbers.
+- **Badge:** it stays a static shields badge in the README. When release-please creates or updates its PR, `release.yml` builds that branch, writes raw and gzip size of `dist/index.html` into the badge, and amends the release commit. This change sets the v0.2.0 numbers: `338 kB (110 kB gzip)`.
 - **Publish live:**
   - Repo is the one in the `origin` remote.
   - It has a release: download that release's `index.html`.

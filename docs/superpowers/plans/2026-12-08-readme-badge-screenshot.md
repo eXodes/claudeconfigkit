@@ -4,9 +4,9 @@
 
 **Goal:** Transparent README screenshot, a bundle badge updated by each release, and publishing without the GitHub CLI.
 
-**Architecture:** The release workflow writes a shields endpoint file to a single-commit `badges` branch. The publish skill reads the public GitHub API with `curl` and falls back to building the highest tag.
+**Architecture:** The release workflow rewrites the static README badge and amends release-please's release commit. The publish skill reads the public GitHub API with `curl` and falls back to building the highest tag.
 
-**Tech Stack:** GitHub Actions, shields.io endpoint badge, headless Chrome (CDP), vitest.
+**Tech Stack:** GitHub Actions, shields.io static badge, headless Chrome (CDP), vitest.
 
 **Spec:** `docs/superpowers/specs/2026-12-08-readme-badge-screenshot-design.md`
 
@@ -22,47 +22,65 @@
 - GitHub API answers 403 (rate limit, cloud proxy): publish stops, it does not fall back to a tag.
 - `origin` is an SSH or proxy URL: owner and repo are still the last two path segments.
 - Repo has neither a release nor a `v*` tag: publish stops and says so.
-- First release run, `badges` branch absent (any fork): the workflow creates it.
+- Amending in a shallow checkout drops the parent commit: the release commit must keep its parent.
 - Shadow of the screenshot clipped or on an opaque corner: check on a dark background.
 
 ---
 
 ### Task 1: Bundle badge
 
-**Files:** Modify `README.md:5`, `.github/workflows/release.yml`, `tests/design.test.ts`
+**Files:** Create `scripts/bundle-badge.mjs`, `tests/bundle-badge.test.ts`. Modify `README.md:5`, `.github/workflows/release.yml`
 
-- [ ] **Step 1: Failing test** after the screenshot test in `tests/design.test.ts`:
+**Interfaces:** Produces `withBundleSize(readme: string, html: Buffer): string`. Run directly, the script applies it to `README.md` using `dist/index.html`.
+
+- [ ] **Step 1: Failing test** in `tests/bundle-badge.test.ts`:
 
 ```ts
-test("the README bundle badge reads the size the release publishes", () => {
-  expect(readFileSync("README.md", "utf8")).toContain(
-    "https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FeXodes%2Fclaudeconfigkit%2Fbadges%2Fbadge.json",
+const line = "![Bundle size](https://img.shields.io/badge/bundle-1%20kB%20(1%20kB%20gzip)-blue)";
+const html = Buffer.alloc(337_523, "a");
+const gzip = Math.round(gzipSync(html).length / 1000);
+
+test("writes the raw and gzip size into the badge", () => {
+  expect(withBundleSize(`x\n${line}\ny`, html)).toBe(
+    `x\n${line.replace("1%20kB%20(1%20kB", `338%20kB%20(${gzip}%20kB`)}\ny`,
   );
+});
+
+test("fails when the README has no bundle badge", () => {
+  expect(() => withBundleSize("no badge", html)).toThrow();
 });
 ```
 
-- [ ] **Step 2:** `npx vitest run tests/design.test.ts` fails on that test.
-- [ ] **Step 3:** README line 5 becomes `![Bundle size](<the URL above>)`.
-- [ ] **Step 4:** Append to `release.yml`:
+- [ ] **Step 2:** `npx vitest run tests/bundle-badge.test.ts` fails, module missing.
+- [ ] **Step 3:** Write the script. Add a `.d.mts` only if `npm run check` asks for one.
+- [ ] **Step 4:** Test passes. Set README line 5 to `338%20kB%20(110%20kB%20gzip)`.
+- [ ] **Step 5:** In `release.yml`, give job `release-please` the output `pr: ${{ steps.release.outputs.pr }}` and add:
 
 ```yaml
-      - name: Publish bundle size badge
-        if: ${{ steps.release.outputs.release_created }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  badge:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.pr }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Amend the release commit with the bundle size
         run: |
-          mkdir badge
-          node -e 'const b=require("fs").readFileSync("dist/index.html"),k=n=>Math.round(n/1000)+" kB";console.log(JSON.stringify({schemaVersion:1,label:"bundle",message:`${k(b.length)} (${k(require("zlib").gzipSync(b).length)} gzip)`,color:"blue"}))' > badge/badge.json
-          cd badge
-          git init -q
-          git add badge.json
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'chore: bundle size'
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:badges
+          npm ci
+          npx vite build
+          node scripts/bundle-badge.mjs
+          git diff --quiet README.md && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q --amend --no-edit README.md
+          git push -q --force-with-lease
 ```
 
-- [ ] **Step 5:** Run the `node -e` line against the downloaded v0.2.0 asset (path argument swapped). Expected message: `338 kB (110 kB gzip)`.
-- [ ] **Step 6:** Test passes. Gates. Commit `docs: update the bundle badge on each release`.
-- [ ] **Step 7:** After the user confirms the push, seed `badges` from a scratchpad repo with that `badge.json`. `curl` the badge URL: title is `bundle: 338 kB (110 kB gzip)`.
+- [ ] **Step 6:** Gates. Commit `ci: write the bundle size into the release commit`.
 
 ### Task 2: Publish without the GitHub CLI
 
