@@ -122,7 +122,7 @@ it("shows the skill's text, where it is defined, and a toggle for you or the who
   const item = skillState({ mode: "on" });
   const link = definedIn([item, skillFile], item)!.querySelector("a")!;
   expect(link.getAttribute("href")).toBe(href("home", skillFile.id));
-  expect(document.querySelector("pre")!.textContent).toBe("Reads PDFs.");
+  expect(document.querySelector(".md")!.textContent).toBe("Reads PDFs.");
   expect(buttons()).toEqual(["Disable"]);
   tick();
   expect(buttons()).toEqual(["Enable", "Disable"]);
@@ -133,4 +133,64 @@ it("names a partial skill mode and offers both verbs", () => {
   definedIn([item, skillFile], item);
   expect([...document.querySelectorAll(".badge")].map((b) => b.textContent)).toContain("name only");
   expect(buttons()).toEqual(["Enable", "Disable"]);
+});
+
+const show = (item: Item, more: Item[] = []) => {
+  app.items = [item, ...more];
+  cmp = mount(Inspector, { target: document.body, props: { item, onedit: () => {} } });
+  flushSync();
+};
+const labels = () => [...document.querySelectorAll("dt")].map((d) => d.textContent);
+
+it("shows details and keeps the raw value closed", () => {
+  show({ ...definition, value: { command: "npx" } });
+  expect(labels()).toContain("Command");
+  const raw = document.querySelector("details")!;
+  expect(raw.open).toBe(false);
+  expect(raw.querySelector("summary")!.textContent).toBe("Raw value");
+});
+
+it("keeps the value open when there are no details", () => {
+  show({ ...definition, kind: "setting", name: "model", value: "opus" });
+  expect(document.querySelector("details")).toBeNull();
+  expect(document.querySelector("pre")!.textContent).toBe("opus");
+});
+
+it("keeps the value open for an item with an error", () => {
+  show({ ...skillFile, error: "Bad frontmatter" });
+  expect(document.querySelector("details")).toBeNull();
+  expect(document.querySelector(".md")).toBeNull();
+  expect(document.querySelector("pre")!.textContent).toBe("Reads PDFs.");
+});
+
+it("puts the item's own description under the name and renders its text", () => {
+  show({ ...skillFile, value: { frontmatter: { description: "Read PDF files" }, body: "# Usage" } });
+  expect(document.querySelector("header .desc")!.textContent).toBe("Read PDF files");
+  expect(labels()).not.toContain("description");
+  expect(document.querySelector(".md h3")!.textContent).toBe("Usage");
+});
+
+it("lists every hook entry, even when their labels repeat", () => {
+  const hooks = [{ command: "one" }, { command: "two" }];
+  show({ ...definition, kind: "hook", name: "Stop:0", value: { hooks } });
+  expect(labels().filter((l) => l === "Command")).toHaveLength(2);
+});
+
+it("links what a plugin ships", () => {
+  const plugin: Item = { id: "entry", kind: "plugin", name: "a@m", layer: "global", file: "/h/.claude/settings.json", value: true, readonly: false };
+  show(plugin, [{ ...skillFile, fromPlugin: "a@m" }]);
+  const link = [...document.querySelectorAll("dt")].find((d) => d.textContent === "Skills")!.nextElementSibling!.querySelector("a")!;
+  expect(link.getAttribute("href")).toBe(href("home", skillFile.id));
+  expect(link.textContent).toBe("pdf");
+});
+
+it("closes the raw value again when another item is shown", () => {
+  const server = { ...definition, value: { command: "npx" } };
+  const props = $state({ item: server, onedit: () => {} });
+  cmp = mount(Inspector, { target: document.body, props });
+  flushSync();
+  document.querySelector("details")!.open = true;
+  props.item = { ...server, id: "other" };
+  flushSync();
+  expect(document.querySelector("details")!.open).toBe(false);
 });

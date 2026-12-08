@@ -6,11 +6,13 @@
   import { href } from "../lib/router.svelte";
   import { effective, type Column } from "../lib/views/effective";
   import { definitionOf } from "../lib/views/tree";
+  import { details } from "../lib/views/details";
   import { SKILL_MODES, type SkillState } from "../lib/scan/skill-state";
   import type { Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
   import Icon from "./Icon.svelte";
+  import Markdown from "./Markdown.svelte";
 
   let { item, onedit }: { item: Item; onedit: () => void } = $props();
 
@@ -56,6 +58,9 @@
       : null,
   );
   const mode = $derived(item.kind === "skill-state" ? (item.value as SkillState).mode : "on");
+  const info = $derived(details(app.items, app.plugins, item));
+  const description = $derived(meta?.description ?? info.description);
+  const folded = $derived(info.rows.length > 0 || !!info.body);
   const show = (v: unknown) => (typeof v === "string" ? v : (JSON.stringify(v, null, 2) ?? "undefined"));
 
   let pending = $state<Action | null>(null);
@@ -88,6 +93,15 @@
   }
 </script>
 
+{#snippet raw()}
+  {#if doc}
+    {#if Object.keys(doc.frontmatter).length}<pre>{show(doc.frontmatter)}</pre>{/if}
+    <pre>{doc.body}</pre>
+  {:else}
+    <pre>{show(content)}</pre>
+  {/if}
+{/snippet}
+
 <article>
   <header>
     <h2>{item.name}</h2>
@@ -96,7 +110,7 @@
       <span class="badge">{item.kind}</span>
       {#if item.disabled}<span class="badge warn">disabled</span>{:else if mode !== "on"}<span class="badge">{SKILL_MODES[mode]}</span>{/if}
     </p>
-    {#if meta?.description}<p class="desc">{#if meta.deprecated}<b>Deprecated.</b> {/if}{meta.description}</p>{/if}
+    {#if description}<p class="desc">{#if meta?.deprecated}<b>Deprecated.</b> {/if}{description}</p>{/if}
   </header>
 
   {#if item.error}<p class="callout err">{item.error}</p>{/if}
@@ -136,6 +150,18 @@
         {/each}
       </dd>
     {/if}
+    {#each info.rows as r}
+      <dt class="faint">{r.label}</dt>
+      {#if r.links}
+        <dd class="links">
+          {#each r.links as l (l.itemId)}<a href={href("home", l.itemId)}>{l.label}</a>{/each}
+        </dd>
+      {:else if r.label === "Command" || r.label === "URL"}
+        <dd class="text"><code>{r.text}</code></dd>
+      {:else}
+        <dd class="text">{r.text}</dd>
+      {/if}
+    {/each}
   </dl>
 
   {#if shareable}
@@ -166,12 +192,18 @@
   {/if}
   {#if app.notice}<p class="callout {app.notice.ok ? 'ok' : 'err'}" role="status" in:slide={{ duration: dur("base") }}>{app.notice.text}</p>{/if}
 
-  <h3>Value</h3>
-  {#if doc}
-    {#if Object.keys(doc.frontmatter).length}<pre>{show(doc.frontmatter)}</pre>{/if}
-    <pre>{doc.body}</pre>
+  {#if info.body}<div class="doc"><Markdown text={info.body} /></div>{/if}
+
+  {#if folded}
+    {#key id}
+      <details>
+        <summary>Raw value</summary>
+        {@render raw()}
+      </details>
+    {/key}
   {:else}
-    <pre>{show(content)}</pre>
+    <h3>Value</h3>
+    {@render raw()}
   {/if}
   {#each item.sources ?? [] as src (src.file)}
     <h3>Extension settings</h3>
@@ -209,6 +241,7 @@
   }
   .desc {
     margin: var(--s2) 0 0;
+    overflow-wrap: anywhere;
   }
   .src {
     margin: 0;
@@ -218,14 +251,37 @@
   }
   dl {
     display: grid;
-    grid-template-columns: 7rem 1fr;
-    gap: var(--s1) var(--s3);
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--s2) var(--s3);
     margin: 0;
     font-size: var(--t-sm);
   }
+  dt,
+  dd {
+    overflow-wrap: anywhere;
+  }
   dd {
     margin: 0;
-    word-break: break-all;
+  }
+  .text {
+    white-space: pre-wrap;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s3);
+  }
+  .doc {
+    margin-top: var(--s4);
+    overflow-wrap: anywhere;
+  }
+  summary {
+    margin-top: var(--s4);
+    font-size: var(--t-sm);
+    color: var(--text-2);
+  }
+  details pre {
+    margin-top: var(--s2);
   }
   dd a {
     color: var(--link);
