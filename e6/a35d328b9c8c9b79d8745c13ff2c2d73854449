@@ -1,0 +1,19 @@
+README.md
+  s_7f8048e5bc09c7::t_804fa7c5d7d1e9 29-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e6a35d328b9c8c9b79d8745c13ff2c2d73854449",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
