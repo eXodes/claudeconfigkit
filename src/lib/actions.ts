@@ -74,7 +74,7 @@ export function availableActions(item: Item): Action[] {
     case "mcp-state":
     case "plugin-state": {
       const v = item.value as McpState | PluginState;
-      return v.locked ? [] : [v.enabled ? "disable" : "enable"];
+      return v.locked || ("localLocked" in v && v.localLocked) ? [] : [v.enabled ? "disable" : "enable"];
     }
     default:
       return [];

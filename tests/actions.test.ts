@@ -486,6 +486,7 @@ describe("project MCP and connector toggles", () => {
     expect(availableActions(state("u", "user", true))).toEqual(["disable"]);
     expect(availableActions(state("claude.ai Gmail", "connector", false))).toEqual(["enable"]);
     expect(availableActions({ ...state("u", "user", true), value: { origin: "user", enabled: true, locked: "x" } })).toEqual([]);
+    expect(availableActions({ ...state("u", "user", true), value: { origin: "user", enabled: false, localLocked: "x" } })).toEqual([]);
   });
 
   it("managed MCP access rows offer no actions", () => {

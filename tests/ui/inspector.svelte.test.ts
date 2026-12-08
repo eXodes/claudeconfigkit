@@ -56,6 +56,13 @@ it("says who locked a plugin instead of offering a button", () => {
   expect(buttons()).toEqual([]);
 });
 
+it("says why a server cannot be turned on personally instead of offering a button", () => {
+  const item: Item = { ...state, value: { origin: "project", enabled: false, localLocked: "Disabled in shared settings" } };
+  definedIn([item], item);
+  expect(document.querySelector(".callout")?.textContent).toBe("Disabled in shared settings");
+  expect(buttons()).toEqual([]);
+});
+
 it("offers to install a plugin the project names but lacks", () => {
   const item: Item = {
     id: "entry", kind: "plugin", name: "a@m", layer: "project-shared", project: "/p", file: "/p/.claude/settings.json",

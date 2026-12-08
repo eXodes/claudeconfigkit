@@ -76,8 +76,8 @@ describe("buildModel", () => {
     expect(st.find((i) => i.name === "shared")?.file).toBe(`${APP}/.mcp.json`);
     expect(st.find((i) => i.name === "user-http")).toMatchObject({ file: `${H}/.claude.json`, layer: "project-local", disabled: true, readonly: false });
     expect(st.filter((i) => i.project === `${H}/work/empty`).map((i) => [i.name, i.value])).toEqual([
-      ["user-http", { origin: "user", enabled: true, locked: "Open this project in Claude Code once first" }],
-      ["plugin:fmt:fmt-server", { origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" }],
+      ["user-http", { origin: "user", enabled: true, localLocked: "Open this project in Claude Code once first" }],
+      ["plugin:fmt:fmt-server", { origin: "plugin", enabled: true, localLocked: "Open this project in Claude Code once first" }],
       ["corp", { origin: "managed", enabled: true, locked: "Set by your organization" }],
     ]);
     expect(st.some((i) => i.project === GONE)).toBe(false);
@@ -91,9 +91,59 @@ describe("buildModel", () => {
     files[`${APP}/.claude/settings.local.json`] = JSON.stringify({ disabledMcpjsonServers: ["other"] });
     const st = (await scan(files)).items.filter((i) => i.kind === "mcp-state" && i.file === `${APP}/.mcp.json`);
     expect(st.map((i) => [i.name, i.value])).toEqual([
-      ["shared", { origin: "project", enabled: false, locked: "Disabled in shared settings" }],
+      ["shared", { origin: "project", enabled: false, localLocked: "Disabled in shared settings" }],
       ["other", { origin: "project", enabled: false }],
     ]);
+  });
+
+  describe("deniedMcpServers", () => {
+    const MANAGED_FILE = "/Library/Application Support/ClaudeCode/managed-settings.json";
+    const USER = `${H}/.claude/settings.json`;
+    const LOCAL = `${APP}/.claude/settings.local.json`;
+    const SHARED = `${APP}/.claude/settings.json`;
+    const EMPTY = `${H}/work/empty`;
+    const deny = (...names: string[]) => JSON.stringify({ deniedMcpServers: names.map((serverName) => ({ serverName })) });
+    const rows = async (extra: Record<string, string>, project = APP) => {
+      const base = homeFiles();
+      const cj = JSON.parse(base[`${H}/.claude.json`]);
+      delete cj.projects[APP].disabledMcpServers; // the fixture already turns user-http off there
+      cj.claudeAiMcpEverConnected = ["claude.ai Gmail"];
+      const files = { ...base, [`${H}/.claude.json`]: JSON.stringify(cj), [`${EMPTY}/README`]: "x", ...extra };
+      const { items } = await scan(files, [APP, EMPTY]);
+      return Object.fromEntries(items.filter((i) => i.kind === "mcp-state" && i.project === project).map((i) => [i.name, i.value]));
+    };
+
+    it.each([MANAGED_FILE, `${H}/.claude/remote-settings.json`])("turns a server off and credits the organization for %s", async (file) => {
+      expect((await rows({ [file]: deny("user-http") }))["user-http"]).toEqual({ origin: "user", enabled: false, locked: "Set by your organization" });
+    });
+
+    it.each([USER, LOCAL])("locks a server denied in %s and names the file", async (file) => {
+      expect((await rows({ [file]: deny("user-http") }))["user-http"]).toEqual({ origin: "user", enabled: false, locked: `Blocked by deniedMcpServers in ${file}` });
+    });
+
+    it("leaves a server the shared project file denies to the project level", async () => {
+      const st = await rows({ [SHARED]: deny("user-http", "shared", "plugin:fmt:fmt-server", "claude.ai Gmail") });
+      const localLocked = "Blocked by this project's settings";
+      expect(st["user-http"]).toEqual({ origin: "user", enabled: false, localLocked });
+      expect(st.shared).toEqual({ origin: "project", enabled: false, localLocked });
+      expect(st["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: false, localLocked });
+      expect(st["claude.ai Gmail"]).toEqual({ origin: "connector", enabled: false, localLocked });
+    });
+
+    it("applies one project's denial to that project only", async () => {
+      expect((await rows({ [SHARED]: deny("user-http") }, EMPTY))["user-http"]).toMatchObject({ enabled: true });
+    });
+
+    it("prefers a hard lock over a project-level one", async () => {
+      const st = await rows({ [USER]: deny("user-http"), [SHARED]: deny("user-http") }, EMPTY);
+      expect(st["user-http"]).toEqual({ origin: "user", enabled: false, locked: `Blocked by deniedMcpServers in ${USER}` });
+    });
+
+    it("ignores ~/.claude/settings.local.json and entries without a server name", async () => {
+      const other = JSON.stringify({ deniedMcpServers: ["user-http", null, { serverUrl: "user-http" }, { serverName: 1 }] });
+      const st = await rows({ [`${H}/.claude/settings.local.json`]: deny("user-http"), [SHARED]: other });
+      expect(st["user-http"]).toEqual({ origin: "user", enabled: true });
+    });
   });
 
   it("marks managed items readonly", async () => {
@@ -379,7 +429,7 @@ describe("connectors and plugins", () => {
     expect(app.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
     expect(Object.keys(app).some((n) => n.includes("stripe"))).toBe(false);
     const empty = rows(`${H}/work/empty`);
-    expect(empty["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true, locked: "Open this project in Claude Code once first" });
+    expect(empty["plugin:fmt:fmt-server"]).toEqual({ origin: "plugin", enabled: true, localLocked: "Open this project in Claude Code once first" });
     expect(empty.corp).toEqual({ origin: "managed", enabled: true, locked: "Set by your organization" });
   });
 });

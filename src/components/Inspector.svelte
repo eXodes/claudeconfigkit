@@ -38,7 +38,8 @@
   );
   const isState = $derived(item.kind === "mcp-state" || item.kind === "plugin-state");
   const definition = $derived(isState ? definitionOf(app.items, item) : undefined);
-  const locked = $derived(isState ? (item.value as { locked?: string }).locked : undefined);
+  const lock = $derived(isState ? (item.value as { locked?: string; localLocked?: string }) : undefined);
+  const locked = $derived(lock?.locked ?? lock?.localLocked);
   const findings = $derived(app.findings.filter((f) => f.itemId === item.id));
   const actions = $derived(availableActions(item));
   const editable = $derived(canEdit(item));
