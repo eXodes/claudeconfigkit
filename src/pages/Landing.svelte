@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { APP_NAME } from "../lib/app";
   import { iconSvg } from "../lib/icon";
   import { PAGES } from "../lib/router.svelte";
@@ -11,36 +12,50 @@
 
   let { desktop }: { desktop: ClaudeDesktop | null } = $props();
 
-  type Offer = "available" | "installed" | "unavailable";
-  let phase = $state<Offer>("unavailable");
-  let canOpen = $state(false);
+  let phase = $state<"available" | "installed" | "unavailable">("unavailable");
   let busy = $state(false);
   let error = $state("");
+  const hasOpen = $derived(!!desktop?.install.open);
 
-  const offer = (s: string, from: "state" | "action") => {
-    if (s === "opened" || s === "cancelled") return;
-    phase = s === "available" || s === "installed" ? s : "unavailable";
-    canOpen = phase === "installed" && !!desktop?.install.open;
-    error = s === "failed" ? `${from === "action" ? "the install attempt" : "the check"} failed` : "";
+  // An error belongs to the phase it happened in, so it stays until the phase changes.
+  const move = (next: typeof phase) => {
+    if (next === phase) return;
+    phase = next;
+    error = "";
   };
+  const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-  const fail = (e: unknown) => {
-    phase = "unavailable";
-    canOpen = false;
-    error = e instanceof Error ? e.message : String(e);
+  const refresh = async () => {
+    if (!desktop || busy) return;
+    try {
+      move(await desktop.install.state());
+    } catch (e) {
+      phase = "unavailable";
+      error = `Install is unavailable: ${reason(e)}.`;
+    }
   };
 
   $effect(() => {
-    desktop?.install.state().then((s) => offer(s, "state"), fail);
+    const visible = () => document.visibilityState === "visible" && refresh();
+    untrack(refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", visible);
+    };
   });
 
   const act = async () => {
     if (!desktop || busy) return;
     busy = true;
+    const verb = phase === "installed" ? "open" : "install";
     try {
-      offer(await (canOpen ? desktop.install.open!() : desktop.install.request()), "action");
+      const result = await (verb === "open" ? desktop.install.open!() : desktop.install.request());
+      if (result === "installed" || (result === "unavailable" && verb === "install")) move(result);
+      else if (result === "failed" || result === "unavailable") error = `Could not ${verb} the app.`;
     } catch (e) {
-      fail(e);
+      error = `Could not ${verb} the app: ${reason(e)}.`;
     } finally {
       busy = false;
     }
@@ -77,14 +92,16 @@
   </p>
 
   <section class="cta">
-    {#if phase === "available" || (phase === "installed" && canOpen)}
-      <button onclick={act} disabled={busy}>{phase === "available" ? "Install" : "Open in app"}</button>
+    {#if phase === "available" || (phase === "installed" && hasOpen)}
+      <button onclick={act} disabled={busy}>{phase === "available" ? "Install as app" : "Open app"}</button>
+    {:else if phase === "installed"}
+      <p class="note">{APP_NAME} is installed. Open it from your Applications folder or Launchpad.</p>
     {:else}
       <p class="note">
-        {APP_NAME} works only as an installed app. Install it from the Claude desktop app on macOS.
+        {APP_NAME} runs as a desktop app. Open this page in the Claude desktop app on macOS to install it.
       </p>
-      {#if error}<p class="note error">Install is unavailable: {error}.</p>{/if}
     {/if}
+    {#if error}<p class="note error">{error}</p>{/if}
   </section>
 
   <div class="preview" aria-hidden="true">
