@@ -1,0 +1,46 @@
+src/lib/scan/plugin-state.ts
+  s_7f8048e5bc09c7::t_119509efe16f62 1-24
+DESIGN.md
+  s_7f8048e5bc09c7::t_119509efe16f62 237
+tests/scan/model.test.ts
+  s_7f8048e5bc09c7::t_1c2451e13d930d 510-542
+src/lib/actions.ts
+  s_7f8048e5bc09c7::t_25d2907a77a40b 392
+  s_7f8048e5bc09c7::t_119509efe16f62 10,37-38,44,71-73,391,393
+  s_7f8048e5bc09c7::t_a113e586fc485d 394
+tests/views/tree.test.ts
+  s_7f8048e5bc09c7::t_1c2451e13d930d 171,174,194,204-211,213-216
+  s_7f8048e5bc09c7::t_119509efe16f62 212
+  s_7f8048e5bc09c7::t_654f5ea5a22db4 217-218
+src/lib/scan/model.ts
+  s_7f8048e5bc09c7::t_119509efe16f62 6,11,325
+tests/ui/inspector.svelte.test.ts
+  s_7f8048e5bc09c7::t_1c2451e13d930d 22,24,38-57
+src/components/Inspector.svelte
+  s_7f8048e5bc09c7::t_119509efe16f62 39-41,94
+tests/actions.test.ts
+  s_7f8048e5bc09c7::t_1c2451e13d930d 6,111-148,150
+  s_7f8048e5bc09c7::t_ba80b0b77e6fb6 149,151-152
+src/components/Tree.svelte
+  s_7f8048e5bc09c7::t_119509efe16f62 94
+README.md
+  s_7f8048e5bc09c7::t_119509efe16f62 21,78
+src/lib/views/tree.ts
+  s_7f8048e5bc09c7::t_119509efe16f62 61-73,75,147,149,151,156-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2aa825b3bc270f4799a7b65e0cb4bb05a8fbbc9a",
+  "prompts": {},
+  "sessions": {
+    "s_7f8048e5bc09c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9d4a7e3-f1ef-4d7d-80af-81857456be67",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
