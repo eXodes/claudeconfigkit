@@ -1,0 +1,21 @@
+tests/ui/landing.svelte.test.ts
+  s_fc454f5d5528db::t_a04df2010c6613 100-122
+src/pages/Landing.svelte
+  s_fc454f5d5528db::t_bf88b4b96b7085 33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "319b96be9f152b7a2f61566a22ec24a3f49163f0",
+  "prompts": {},
+  "sessions": {
+    "s_fc454f5d5528db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be3bd292-f2bc-4bbd-8a4c-f3bcf1224d09",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
