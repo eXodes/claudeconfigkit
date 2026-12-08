@@ -112,3 +112,25 @@ it("unticks when another item is shown, and stays ticked when the same one is re
   flushSync();
   expect(checkbox()!.checked).toBe(false);
 });
+
+const skillFile: Item = { id: "skill", kind: "skill", name: "pdf", layer: "global", file: "/h/.claude/skills/pdf/SKILL.md", value: { frontmatter: {}, body: "Reads PDFs." }, readonly: false };
+const skillState = (value: unknown): Item => ({
+  id: "skill-state", kind: "skill-state", name: "pdf", layer: "project-local", project: "/p", file: "/p/.claude/settings.local.json", value, readonly: false,
+});
+
+it("shows the skill's text, where it is defined, and a toggle for you or the whole project", () => {
+  const item = skillState({ mode: "on" });
+  const link = definedIn([item, skillFile], item)!.querySelector("a")!;
+  expect(link.getAttribute("href")).toBe(href("home", skillFile.id));
+  expect(document.querySelector("pre")!.textContent).toBe("Reads PDFs.");
+  expect(buttons()).toEqual(["Disable"]);
+  tick();
+  expect(buttons()).toEqual(["Enable", "Disable"]);
+});
+
+it("names a partial skill mode and offers both verbs", () => {
+  const item = skillState({ mode: "name-only" });
+  definedIn([item, skillFile], item);
+  expect([...document.querySelectorAll(".badge")].map((b) => b.textContent)).toContain("name only");
+  expect(buttons()).toEqual(["Enable", "Disable"]);
+});

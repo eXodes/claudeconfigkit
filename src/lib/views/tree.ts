@@ -2,6 +2,7 @@ import type { McpState, Origin } from "../scan/mcp-state";
 import { SYNCED_SKILL, type Item, type Kind } from "../scan/model";
 import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
+import { SKILL_MODES, skillMode, skillSettings } from "../scan/skill-state";
 
 export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean };
 export type Group = { label: string; items: Row[] };
@@ -50,30 +51,21 @@ const row = (i: Item, dup: Set<string>): Row => ({
   off: !!i.disabled,
 });
 
-const SKILL_MODES: Record<string, string> = { off: "disabled", "name-only": "name only", "user-invocable-only": "user only" };
-
-// The closest settings file that names a skill decides: managed, local, shared, then user. Plugin skills ignore these.
-function skillRow(r: Row, items: Item[], project?: string): Row {
+function skillRow(r: Row, settings: Item[], project?: string): Row {
   const i = r.item;
   if (i?.kind !== "skill" || i.fromPlugin) return r;
-  // only files that name the skill, since managed files merge
-  const set = items.filter((s) => s.kind === "setting" && s.name === "skillOverrides" && !s.error && Object.hasOwn(Object(s.value), i.name));
-  const val = (s?: Item) => (s?.value as Record<string, unknown> | undefined)?.[i.name];
-  const at = (f: (s: Item) => boolean) => val(set.filter(f).at(-1));
-  const mode = String(
-    val(managedEntry(set)) ??
-      (project && (at((s) => s.layer === "project-local" && s.project === project) ?? at((s) => s.layer === "project-shared" && s.project === project))) ??
-      at((s) => s.layer === "global" && baseName(s.file) === "settings.json"),
-  );
-  return mode in SKILL_MODES ? { ...r, detail: join(r.detail, SKILL_MODES[mode]), off: r.off || mode === "off" } : r;
+  const mode = skillMode(settings, i.name, project);
+  return mode === "on" ? r : { ...r, detail: join(r.detail, SKILL_MODES[mode]), off: r.off || mode === "off" };
 }
 
-const byKind = (list: Item[], all: Item[] = []): Group[] =>
-  KINDS.map(([k, label]) => {
+const byKind = (list: Item[], all: Item[] = []): Group[] => {
+  const settings = skillSettings(all);
+  return KINDS.map(([k, label]) => {
     const of = list.filter((i) => i.kind === k);
     const dup = dupes(of);
-    return { label, items: of.map((i) => skillRow(row(i, dup), all)) };
+    return { label, items: of.map((i) => skillRow(row(i, dup), settings)) };
   }).filter((g) => g.items.length);
+};
 
 // the `enabledPlugins` entry that decides a plugin's state in a project, or names a plugin that is not installed
 function pluginEntry(items: Item[], id: string, project: string): Item | undefined {
@@ -87,8 +79,12 @@ function pluginEntry(items: Item[], id: string, project: string): Item | undefin
   );
 }
 
-// what a project's on/off state comes from: the server definition, or the deciding plugin entry
+// what a project's on/off state comes from: the server definition, the deciding plugin entry, or the skill that loads
 export function definitionOf(items: Item[], state: Item): Item | undefined {
+  if (state.kind === "skill-state") {
+    const of = items.filter((i) => i.kind === "skill" && !i.fromPlugin && i.name === state.name);
+    return of.find((i) => i.layer === "managed") ?? of.find((i) => i.layer === "global") ?? of.find((i) => i.project === state.project);
+  }
   if (state.kind === "plugin-state") return pluginEntry(items, state.name, state.project!);
   const named = (i: Item) => i.name === state.name;
   const own = (i: Item) => named(i) && i.file === state.file && i.project === state.project;
@@ -131,7 +127,15 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
     if (i.kind === "skill" && i.name.startsWith(SYNCED_SKILL)) return [SOURCE.claudeAi, "claude.ai"];
     return isManaged(i) ? [SOURCE.managed, "managed"] : [SOURCE.global, "global"];
   };
-  const mark = (r: Row, lost: boolean): Row => skillRow(lost ? { ...r, detail: join(r.detail, "overridden"), off: true } : r, items, project);
+  const settings = skillSettings(items);
+  const states = new Map(items.filter((i) => i.kind === "skill-state" && i.project === project).map((i) => [i.name, i]));
+  // a skill row opens the project's state; a row that lost a clash keeps opening its file
+  const mark = (r: Row, lost: boolean): Row => {
+    if (lost) return skillRow({ ...r, detail: join(r.detail, "overridden"), off: true }, settings, project);
+    const state = r.item!.kind === "skill" && !r.item!.fromPlugin ? states.get(r.name) : undefined;
+    const marked = skillRow(r, settings, project);
+    return state ? { ...marked, item: state, def: r.item } : marked;
+  };
   const dup = dupes(own);
   return bySource([
     ...own.map((i) => ({ rank: SOURCE.own, from: i.layer === "project-local" ? "local" : "", row: mark(row(i, beaten(i) ? new Set() : dup), beaten(i)) })),

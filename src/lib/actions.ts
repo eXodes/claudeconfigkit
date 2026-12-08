@@ -5,9 +5,10 @@ import { detectFormat, getAt, parseJson, setAt, stringify } from "./json/keypath
 import { sha256 } from "./history/hash";
 import { detectDrift } from "./history/drift";
 import type { Entry, FileChange } from "./history/store";
-import type { Item } from "./scan/model";
+import { SYNCED_SKILL, type Item } from "./scan/model";
 import { NOT_OPENED, type McpState } from "./scan/mcp-state";
 import type { PluginState } from "./scan/plugin-state";
+import type { SkillState } from "./scan/skill-state";
 import { readText, type Tracked } from "./scan/tracked";
 import { withLock, writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
 
@@ -35,13 +36,17 @@ type Route =
   | "mcp-desktop"
   | "mcp-desktop-disabled"
   | "mcp-state"
-  | "plugin-state";
+  | "plugin-state"
+  | "skill-state";
 
 function route(item: Item): Route | null {
-  if (item.readonly || item.fromPlugin || item.error) return null;
+  if (item.fromPlugin || item.error) return null;
+  // a claude.ai skill's file is read-only, but its visibility is a user setting
+  if (item.readonly) return item.kind === "skill" && item.layer === "global" && item.name.startsWith(SYNCED_SKILL) ? "file-skill" : null;
   const scope = scopeOf(item);
   if (item.kind === "mcp-state") return item.project && isObj(item.value) ? "mcp-state" : null;
   if (item.kind === "plugin-state") return item.project && isObj(item.value) ? "plugin-state" : null;
+  if (item.kind === "skill-state") return item.project && isObj(item.value) ? "skill-state" : null;
   if (item.kind === "plugin") return scope && item.keyPath?.[item.keyPath.length - 2] === "enabledPlugins" ? "plugin" : null;
   if (item.kind === "skill" && scope) return base(item.file) === "SKILL.md" ? "file-skill" : null;
   if ((item.kind === "agent" || item.kind === "command") && scope) return "file-remove";
@@ -60,7 +65,7 @@ export function availableActions(item: Item, wholeProject = false): Action[] {
       if (item.missing) return item.value === true && PLUGIN_ID.test(item.name) && !/@(synced|builtin)$/.test(item.name) ? ["install"] : [];
       return [item.value === true ? "disable" : "enable", "remove", "add"];
     case "file-skill":
-      return ["enable", "disable", "remove"];
+      return item.readonly ? ["enable", "disable"] : ["enable", "disable", "remove"];
     case "file-remove":
       return ["remove"];
     case "mcp-project":
@@ -78,6 +83,13 @@ export function availableActions(item: Item, wholeProject = false): Action[] {
       if (wholeProject) return "homeFolder" in v ? [] : ["enable", "disable"];
       return "localLocked" in v && v.localLocked ? [] : [v.enabled ? "disable" : "enable"];
     }
+    case "skill-state": {
+      const { mode, locked } = item.value as SkillState;
+      if (locked) return [];
+      if (!wholeProject && mode === "on") return ["disable"];
+      if (!wholeProject && mode === "off") return ["enable"];
+      return ["enable", "disable"];
+    }
     default:
       return [];
   }
@@ -90,11 +102,15 @@ async function readJson(host: Host, path: string): Promise<{ ok: true; value: un
   return r.ok ? r : fail("invalid", `Invalid JSON in ${path}: ${r.error}`);
 }
 
-async function patch(ctx: Ctx, file: string, keyPath: string[], next: unknown): Promise<WriteResult> {
-  const r = await readJson(ctx.host, file);
-  if (!r.ok) return r;
-  return writeJsonKey(ctx, file, keyPath, next, getAt(r.value, keyPath), "editor");
+// An unexpected shape fails instead of being replaced; a __proto__ key would be silently dropped.
+function badOverride(root: unknown, name: string, file: string): Fail | null {
+  if (name === "__proto__") return fail("invalid", `${name} cannot be written to settings`);
+  if (!isObj(root)) return fail("invalid", `${file} is not a JSON object`);
+  const map = root.skillOverrides;
+  return map === undefined || isObj(map) ? null : fail("invalid", `skillOverrides in ${file} is not an object`);
 }
+
+const skillValue = (on: boolean) => (on ? "on" : "off");
 
 const SETTINGS = { user: ".claude/settings.json", project: ".claude/settings.json", local: ".claude/settings.local.json" } as const;
 
@@ -293,6 +309,11 @@ const UNCHANGED = "The project's settings already say this.";
 // A rejection in any settings file beats an approval, so a local approval never overrides a project-wide disable.
 async function overridden(host: Host, item: Item, on: boolean): Promise<boolean> {
   const project = item.project!;
+  if (item.kind === "skill-state") {
+    const r = await readJson(host, `${project}/.claude/settings.local.json`);
+    const map = r.ok ? getAt(r.value, ["skillOverrides"]) : undefined;
+    return isObj(map) && Object.hasOwn(map, item.name) && map[item.name] !== skillValue(on);
+  }
   const state = item.kind === "mcp-state" ? (item.value as McpState) : null;
   if (state && !on) return false;
   const mcpjson = state?.origin === "project";
@@ -306,12 +327,13 @@ async function overridden(host: Host, item: Item, on: boolean): Promise<boolean>
   return Array.isArray(off) && off.includes(item.name);
 }
 
-// Writes the committed settings.json. Anything of an unexpected shape fails instead of being replaced.
-async function projectToggle(ctx: Ctx, item: Item, action: Action): Promise<ActionResult> {
+// Writes the committed settings.json, or with `shared` off the local one (skills only).
+// Anything of an unexpected shape fails instead of being replaced.
+async function projectToggle(ctx: Ctx, item: Item, action: Action, shared = true): Promise<ActionResult> {
   const { name, project } = item;
   const on = action === "enable";
   if (project === ctx.host.home) return fail("invalid", "The home folder's settings.json is your user settings, not a project's");
-  const file = `${project}/.claude/settings.json`;
+  const file = `${project}/.claude/${shared ? "settings.json" : "settings.local.json"}`;
   const text = await ctx.host.read(file);
   const parsed = text === null ? { ok: true as const, value: {} } : parseJson(text);
   if (!parsed.ok) return fail("invalid", `Invalid JSON in ${file}: ${parsed.error}`);
@@ -333,7 +355,11 @@ async function projectToggle(ctx: Ctx, item: Item, action: Action): Promise<Acti
   const denial = (x: unknown) => isObj(x) && x.serverName === name;
 
   let bad: Fail | null = null;
-  if (item.kind === "plugin-state") {
+  if (item.kind === "skill-state") {
+    bad = badOverride(root, name, file);
+    const map = root.skillOverrides as Record<string, unknown> | undefined;
+    if (!bad && map?.[name] !== skillValue(on)) next.skillOverrides = { ...map, [name]: skillValue(on) };
+  } else if (item.kind === "plugin-state") {
     if (!PLUGIN_ID.test(name)) return fail("invalid", `${name} is not a name@marketplace plugin id`);
     const map = root.enabledPlugins;
     if (map !== undefined && !isObj(map)) return fail("invalid", `enabledPlugins in ${file} is not an object`);
@@ -351,8 +377,9 @@ async function projectToggle(ctx: Ctx, item: Item, action: Action): Promise<Acti
   }
   if (bad) return bad;
 
-  const note = (await overridden(ctx.host, item, on)) ? OVERRIDES : undefined;
-  if (Object.keys(next).every((k) => next[k] === root[k])) return { ok: true, entry: null, message: note ? `${UNCHANGED} ${note}` : UNCHANGED };
+  const note = shared && (await overridden(ctx.host, item, on)) ? OVERRIDES : undefined;
+  if (Object.keys(next).every((k) => next[k] === root[k]))
+    return { ok: true, entry: null, ...(shared ? { message: note ? `${UNCHANGED} ${note}` : UNCHANGED } : {}) };
   const fmt = text === null ? { indent: "  ", trailingNewline: true } : detectFormat(text);
   const w = await writeText(ctx, file, stringify(next, fmt), text === null ? null : await sha256(text), "editor");
   return w.ok && note ? { ...w, message: note } : w;
@@ -453,6 +480,7 @@ export async function runAction(
 ): Promise<ActionResult> {
   if (!availableActions(item, wholeProject).includes(action)) return fail("invalid", `${action} is not available for ${item.kind} ${item.name}`);
   const via = route(item);
+  if (via === "skill-state") return projectToggle(ctx, item, action, wholeProject);
   if (wholeProject && (via === "mcp-state" || via === "plugin-state")) return projectToggle(ctx, item, action);
   switch (via) {
     case "plugin": {
@@ -475,7 +503,12 @@ export async function runAction(
       if (action === "remove") return removeFile(ctx, item);
       const file = settingsFile(item, ctx.host.home);
       if (!file) return fail("invalid", "no settings file for this layer");
-      return patch(ctx, file, ["skillOverrides", item.name], action === "enable" ? "on" : "off");
+      const r = await readJson(ctx.host, file);
+      if (!r.ok) return r;
+      const bad = badOverride(r.value, item.name, file);
+      if (bad) return bad;
+      const key = ["skillOverrides", item.name];
+      return writeJsonKey(ctx, file, key, skillValue(action === "enable"), getAt(r.value, key), "editor");
     }
     case "file-remove":
       return removeFile(ctx, item);

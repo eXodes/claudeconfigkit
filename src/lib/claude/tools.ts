@@ -211,8 +211,9 @@ export function makeTools(getState: () => ToolState, onPropose: (p: Proposal) =>
       inputSchema: { type: "object", properties: { kind: { type: "string" }, project: { type: "string" }, query: { type: "string" } } },
       async execute(input: { kind?: string; project?: string; query?: string } = {}) {
         const q = input.query?.toLowerCase();
+        // skill states are left out: there is one per skill per project
         const all = getState().items.filter(
-          (i) => (!input.kind || i.kind === input.kind) && (!input.project || i.project === input.project) && (!q || `${i.name} ${i.file}`.toLowerCase().includes(q)),
+          (i) => i.kind !== "skill-state" && (!input.kind || i.kind === input.kind) && (!input.project || i.project === input.project) && (!q || `${i.name} ${i.file}`.toLowerCase().includes(q)),
         );
         const items = [];
         for (const i of all.slice(0, MAX_LIST)) {

@@ -5,6 +5,7 @@ import type { Ctx } from "../src/lib/write";
 import type { Item } from "../src/lib/scan/model";
 import { canEdit } from "../src/lib/editable";
 import { pluginStateItems } from "../src/lib/scan/plugin-state";
+import { skillStateItems } from "../src/lib/scan/skill-state";
 import type { Tracked } from "../src/lib/scan/tracked";
 import { createMemoryHost } from "./support/memory-host";
 import { CLAUDE_PROBE, claudeBin } from "../src/lib/platform/claude-bin";
@@ -717,5 +718,100 @@ describe("applying a toggle to the whole project", () => {
   it("says nothing about a personal setting that agrees, or a local approval a project rejection outranks", async () => {
     const { ctx } = await setup({ [LOCAL]: text({ enabledPlugins: { "a@m": false }, enabledMcpjsonServers: ["s"] }) });
     for (const i of [plug(), mcp("s", "project")]) expect(await apply(ctx, i, "disable")).not.toHaveProperty("message");
+  });
+});
+
+describe("per-project skill state", () => {
+  const SHARED = `${PRJ}/.claude/settings.json`;
+  const LOCAL = `${PRJ}/.claude/settings.local.json`;
+  const skill = (mode = "on", more: Partial<Item> = {}, locked?: string) =>
+    item({ kind: "skill-state", name: "sk", layer: "project-local", project: PRJ, file: LOCAL, value: { mode, ...(locked ? { locked } : {}) }, ...more });
+  const text = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
+  const other = { permissions: { allow: ["Read"] }, skillOverrides: { z: "off" } };
+  const written = (host: { files: Map<string, string> }) => [...host.files.keys()].filter((k) => k.startsWith(PRJ) || k === CJ || k === GS);
+
+  it("offers the opposite of on and off, both otherwise or for the whole project, and nothing when locked", () => {
+    expect(availableActions(skill("on"))).toEqual(["disable"]);
+    expect(availableActions(skill("off"))).toEqual(["enable"]);
+    expect(availableActions(skill("name-only"))).toEqual(["enable", "disable"]);
+    expect(availableActions(skill("user-invocable-only"))).toEqual(["enable", "disable"]);
+    expect(availableActions(skill("on"), true)).toEqual(["enable", "disable"]);
+    expect(availableActions(skill("on", {}, "x"))).toEqual([]);
+    expect(availableActions(skill("on", {}, "x"), true)).toEqual([]);
+    expect(canEdit(skill())).toBe(false);
+  });
+
+  it.each([
+    [false, "disable", "off", LOCAL],
+    [false, "enable", "on", LOCAL],
+    [true, "disable", "off", SHARED],
+    [true, "enable", "on", SHARED],
+  ] as const)("whole project %s: %s writes %s to one file, keeping other keys, with one history entry", async (whole, action, value, file) => {
+    const { host, ctx } = await setup({ [file]: text(other) });
+    const mode = action === "enable" ? "off" : "on";
+    expect(await runAction(ctx, skill(mode), action, undefined, undefined, whole)).toMatchObject({ ok: true, entry: { source: "editor", files: [{ path: file }] } });
+    expect(host.files.get(file)).toBe(text({ ...other, skillOverrides: { z: "off", sk: value } }));
+    expect(written(host)).toEqual([file]);
+    expect(await ctx.store.entries()).toHaveLength(1);
+    expect(host.execs).toEqual([]);
+  });
+
+  it("creates the file, keeps its indentation and records nothing when nothing changes", async () => {
+    const { host, ctx } = await setup({});
+    await runAction(ctx, skill(), "disable");
+    expect(host.files.get(LOCAL)).toBe(text({ skillOverrides: { sk: "off" } }));
+    expect(await runAction(ctx, skill(), "disable")).toEqual({ ok: true, entry: null });
+    host.files.set(LOCAL, '{\n\t"model": "x"\n}');
+    await runAction(ctx, skill(), "disable");
+    expect(host.files.get(LOCAL)).toBe('{\n\t"model": "x",\n\t"skillOverrides": {\n\t\t"sk": "off"\n\t}\n}');
+  });
+
+  it.each(["{oops", "", "[1]", "null", '{"skillOverrides":"off"}', '{"skillOverrides":["sk"]}', '{"skillOverrides":null}'])("writes nothing for %s", async (before) => {
+    for (const [whole, file] of [[false, LOCAL], [true, SHARED]] as const) {
+      const { host, ctx } = await setup({ [file]: before });
+      expect(await runAction(ctx, skill(), "disable", undefined, undefined, whole)).toMatchObject({ ok: false, reason: "invalid" });
+      expect(host.files.get(file)).toBe(before);
+      expect(await ctx.store.entries()).toHaveLength(0);
+    }
+  });
+
+  it("refuses __proto__ and locked states, and writes nothing for the home folder", async () => {
+    const { host, ctx } = await setup({ [GS]: "{}" });
+    expect(await runAction(ctx, skill("on", { name: "__proto__" }), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await runAction(ctx, item({ kind: "skill", name: "__proto__", file: `${H}/.claude/skills/p/SKILL.md` }), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await runAction(ctx, skill("on", {}, "x"), "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    const [home] = skillStateItems([item({ kind: "skill", name: "sk" })], [H], H);
+    for (const whole of [false, true]) expect(await runAction(ctx, home, "disable", undefined, undefined, whole)).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(GS)).toBe("{}");
+    expect(written(host)).toEqual([GS]);
+    expect(await ctx.store.entries()).toHaveLength(0);
+  });
+
+  it("says the local setting still overrides a project-wide write that contradicts it", async () => {
+    const mine = text({ skillOverrides: { sk: "name-only" } });
+    const { host, ctx } = await setup({ [LOCAL]: mine });
+    expect(await runAction(ctx, skill("name-only"), "disable", undefined, undefined, true)).toMatchObject({ ok: true, message: "Your own setting still overrides this." });
+    expect(host.files.get(LOCAL)).toBe(mine);
+    host.files.set(LOCAL, text({ skillOverrides: { sk: "on" } }));
+    expect(await runAction(ctx, skill("on"), "enable", undefined, undefined, true)).not.toHaveProperty("message");
+  });
+
+  it("turns a claude.ai skill opened from Global on or off in user settings, and never removes it", async () => {
+    const f = `${H}/.claude/skills/synced/acct/pdf/SKILL.md`;
+    const synced = item({ kind: "skill", name: "anthropic-skills:pdf", file: f, readonly: true });
+    expect(availableActions(synced)).toEqual(["enable", "disable"]);
+    expect(availableActions({ ...synced, name: "pdf" })).toEqual([]);
+    const { host, ctx } = await setup({ [GS]: '{"theme":"x"}\n', [f]: "x" });
+    expect(await runAction(ctx, synced, "remove")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await runAction(ctx, synced, "disable")).toMatchObject({ ok: true });
+    expect(json(host, GS)).toEqual({ theme: "x", skillOverrides: { "anthropic-skills:pdf": "off" } });
+    expect(host.trashed).toEqual([]);
+  });
+
+  it.each(['{"skillOverrides":"off"}', '{"skillOverrides":[]}', "[]"])("writes nothing to user settings holding %s", async (before) => {
+    const { host, ctx } = await setup({ [GS]: before });
+    const own = item({ kind: "skill", name: "sk", file: `${H}/.claude/skills/sk/SKILL.md` });
+    expect(await runAction(ctx, own, "disable")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.files.get(GS)).toBe(before);
   });
 });

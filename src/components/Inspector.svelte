@@ -6,6 +6,7 @@
   import { href } from "../lib/router.svelte";
   import { effective, type Column } from "../lib/views/effective";
   import { definitionOf } from "../lib/views/tree";
+  import { SKILL_MODES, type SkillState } from "../lib/scan/skill-state";
   import type { Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
@@ -36,7 +37,7 @@
   const customEnv = $derived(
     item.kind === "setting" && item.name === "env" && item.value && typeof item.value === "object" ? Object.keys(item.value).filter((k) => !ENV_NAMES.has(k)) : [],
   );
-  const isState = $derived(item.kind === "mcp-state" || item.kind === "plugin-state");
+  const isState = $derived(item.kind === "mcp-state" || item.kind === "plugin-state" || item.kind === "skill-state");
   const definition = $derived(isState ? definitionOf(app.items, item) : undefined);
   const lock = $derived(isState ? (item.value as { locked?: string; localLocked?: string }) : undefined);
   const locked = $derived(lock?.locked ?? lock?.localLocked);
@@ -47,11 +48,14 @@
   const shareable = $derived(isState && availableActions(item, true).length > 0);
   const actions = $derived(availableActions(item, wholeProject));
   const editable = $derived(canEdit(item));
+  // a skill's state shows the skill's own text
+  const content = $derived(item.kind === "skill-state" && definition ? definition.value : item.value);
   const doc = $derived(
-    item.value && typeof item.value === "object" && "body" in item.value && "frontmatter" in item.value
-      ? (item.value as { frontmatter: Record<string, unknown>; body: string })
+    content && typeof content === "object" && "body" in content && "frontmatter" in content
+      ? (content as { frontmatter: Record<string, unknown>; body: string })
       : null,
   );
+  const mode = $derived(item.kind === "skill-state" ? (item.value as SkillState).mode : "on");
   const show = (v: unknown) => (typeof v === "string" ? v : (JSON.stringify(v, null, 2) ?? "undefined"));
 
   let pending = $state<Action | null>(null);
@@ -90,7 +94,7 @@
     <p class="meta">
       <span class="badge">{LAYER[item.layer] ?? item.layer}</span>
       <span class="badge">{item.kind}</span>
-      {#if item.disabled}<span class="badge warn">disabled</span>{/if}
+      {#if item.disabled}<span class="badge warn">disabled</span>{:else if mode !== "on"}<span class="badge">{SKILL_MODES[mode]}</span>{/if}
     </p>
     {#if meta?.description}<p class="desc">{#if meta.deprecated}<b>Deprecated.</b> {/if}{meta.description}</p>{/if}
   </header>
@@ -167,7 +171,7 @@
     {#if Object.keys(doc.frontmatter).length}<pre>{show(doc.frontmatter)}</pre>{/if}
     <pre>{doc.body}</pre>
   {:else}
-    <pre>{show(item.value)}</pre>
+    <pre>{show(content)}</pre>
   {/if}
   {#each item.sources ?? [] as src (src.file)}
     <h3>Extension settings</h3>

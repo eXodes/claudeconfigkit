@@ -411,3 +411,11 @@ describe("Proposals note", () => {
     expect(note).toBe("[Proposals: discarded ~/.claude.json · projects./Users/me/auth-api.allowedTools]");
   });
 });
+
+describe("per-project skill states", () => {
+  it("are left out of the item list", async () => {
+    const state = { id: "s", kind: "skill-state" as const, name: "pdf", layer: "project-local" as const, project: "/p", file: "/p/.claude/settings.local.json", value: { mode: "on" }, readonly: false };
+    const list = makeTools(() => ({ items: [state], findings: [] }), () => {}, []).find((t) => t.name === "list_items")!;
+    expect(await list.execute({})).toEqual({ total: 0, items: [] });
+  });
+});

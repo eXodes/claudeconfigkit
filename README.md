@@ -18,7 +18,7 @@ See, edit, check and version every Claude Code and Claude Desktop config on your
 - **Ask Claude**: ask for reviews or edits in plain language; secrets are redacted before anything reaches Claude and every proposal is applied as a diff you approve.
 - **Preferences**: forms for Claude Code settings (driven by the official settings schema), agent models, tracked projects and app options.
 - **Local checks**: invalid JSON, missing hook scripts, duplicate MCP servers, shadowed, unknown and deprecated settings, unused plugins.
-- **Actions**: enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn plugins, MCP servers and claude.ai connectors on or off per project.
+- **Actions**: enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn skills, plugins, MCP servers and claude.ai connectors on or off per project.
 
 ## Install
 
@@ -75,7 +75,8 @@ App data (history, preferences, disabled Desktop servers) lives in `~/Library/Ap
 ## Known limitations
 
 - Claude Code MCP servers are toggled per project through the `~/.claude.json` enabled and disabled arrays, only for projects that already have an entry there (open the project in Claude Code once first). `.mcp.json` servers are toggled in the project's `.claude/settings.local.json` instead.
-- Ticking "Apply to the whole project" writes the project's committed `.claude/settings.json` instead: `enabledPlugins` for plugins, `enabledMcpjsonServers` / `disabledMcpjsonServers` for `.mcp.json` servers, `deniedMcpServers` for other servers. Your own settings are left alone, and the app says when one still overrides. The home folder and managed states have no checkbox.
+- Ticking "Apply to the whole project" writes the project's committed `.claude/settings.json` instead: `enabledPlugins` for plugins, `enabledMcpjsonServers` / `disabledMcpjsonServers` for `.mcp.json` servers, `deniedMcpServers` for other servers, `skillOverrides` for skills. Your own settings are left alone, and the app says when one still overrides. The home folder and managed states have no checkbox.
+- Skills are turned on or off through `skillOverrides` in the project's `.claude/settings.local.json`. Plugin skills cannot be toggled. A claude.ai skill opened from Global is toggled in `~/.claude/settings.json`.
 - A server named in `deniedMcpServers` shows as off. Only `serverName` entries are read; `serverCommand` and `serverUrl` entries are ignored.
 - Turning a plugin on or off for one project runs `claude plugin enable` or `disable --scope local`, so it needs the `claude` binary. The home folder has no per-project toggle. A plugin required on claude.ai still shows the button; the command's refusal is shown instead.
 - A claude.ai connector that `~/.claude.json` does not record as ever connected appears only in projects where it has been toggled in `/mcp`.

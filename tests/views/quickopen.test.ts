@@ -14,6 +14,10 @@ describe("quickResults", () => {
     expect(quickResults(mine, "model", 30, ["/p"]).map((r) => r.kind === "item" && r.id)).toEqual([mine[1].id]);
   });
 
+  it("leaves out per-project skill states", () => {
+    expect(quickResults([item({ name: "pdf", kind: "skill-state", project: "/p" })], "pdf")).toEqual([]);
+  });
+
   it("empty query lists pages only", () => {
     const r = quickResults(items, "  ");
     expect(r).toHaveLength(6);

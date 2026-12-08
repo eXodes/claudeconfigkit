@@ -367,3 +367,29 @@ it("tags an inherited claude.ai skill with its source", () => {
   const g = project([mk("global", "skill", "anthropic-skills:pdf", { readonly: true, detail: "claude.ai" }), mk("global", "skill", "lean")]);
   expect(g.Skills).toEqual([["lean", "global", false], ["anthropic-skills:pdf", "claude.ai", false]]);
 });
+
+it("opens a project's skill state, keeping the file behind it; plugin and overridden rows open their file", () => {
+  const own = mk("project-shared", "skill", "a");
+  const global = mk("global", "skill", "a", { id: "global-a" });
+  const plug = mk("plugin", "skill", "a", { id: "plugin-a", fromPlugin: "p@m" });
+  const state = mk("project-local", "skill-state", "a", { value: { mode: "on" } });
+  const other = mk("project-local", "skill-state", "a", { id: "other", project: "/b/other" });
+  const g = groups([own, global, plug, other, state], [plugin("p@m")]).find((x) => x.label === "Skills")!;
+  expect(g.items.map((r) => [r.key, r.item, r.def])).toEqual([
+    [global.id, state, global],
+    [plug.id, plug, undefined],
+    [own.id, own, undefined],
+  ]);
+});
+
+it("defines a skill state by the clash winner: managed, then global, then the project's own", () => {
+  const own = mk("project-shared", "skill", "a");
+  const global = mk("global", "skill", "a", { id: "g" });
+  const managed = mk("managed", "skill", "a", { id: "m" });
+  const plug = mk("plugin", "skill", "a", { id: "p", fromPlugin: "p@m" });
+  const state = mk("project-local", "skill-state", "a", { value: { mode: "on" } });
+  expect(definitionOf([plug, own, global, managed], state)).toBe(managed);
+  expect(definitionOf([plug, own, global], state)).toBe(global);
+  expect(definitionOf([plug, own], state)).toBe(own);
+  expect(definitionOf([plug], state)).toBeUndefined();
+});

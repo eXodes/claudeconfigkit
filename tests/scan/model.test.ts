@@ -676,3 +676,49 @@ describe("skills synced from claude.ai", () => {
     expect(tracked.filter((t) => t.path.includes("/skills/synced/"))).toEqual([]);
   });
 });
+
+describe("per-project skill state", () => {
+  const EMPTY = `${H}/work/empty`;
+  const LOCAL = `${APP}/.claude/settings.local.json`;
+  const md = (name: string) => `---\nname: ${name}\n---\nBody\n`;
+  const overrides = (v: Record<string, string>) => JSON.stringify({ skillOverrides: v });
+  const run = async (projects = [APP, EMPTY, GONE]) => {
+    const host = createMemoryHost({
+      ...homeFiles(),
+      [`${EMPTY}/README`]: "x",
+      [`${APP}/.claude/skills/mine/SKILL.md`]: md("mine"),
+      [`${APP}/.claude/skills/deploy/SKILL.md`]: md("deploy"),
+      [`${H}/.claude/skills/bad/SKILL.md`]: md("__proto__"),
+      [`${H}/.claude/skills/synced/acct/pdf/SKILL.md`]: md("pdf"),
+      [`${H}/.claude/plugins/synced/acc/one/.claude-plugin/plugin.json`]: JSON.stringify({ name: "ui" }),
+      [`${H}/.claude/plugins/synced/acc/one/skills/paint/SKILL.md`]: md("paint"),
+      "/Library/Application Support/ClaudeCode/managed-settings.json": overrides({ "anthropic-skills:pdf": "name-only" }),
+      [LOCAL]: overrides({ deploy: "off" }),
+    });
+    const { items } = await buildModel(host, await listTracked(host, projects, true));
+    return items;
+  };
+  const of = (items: Item[], project: string) =>
+    items.filter((i) => i.kind === "skill-state" && i.project === project).map((i) => [i.name, i.value, !!i.disabled]).sort();
+
+  it("lists each skill a live project loads once, never a plugin's, locked when managed", async () => {
+    const items = await run();
+    expect(items.some((i) => i.kind === "skill" && i.name === "paint" && i.fromPlugin)).toBe(true);
+    const pdf = ["anthropic-skills:pdf", { mode: "name-only", locked: "Set by your organization" }, false];
+    expect(of(items, APP)).toEqual([pdf, ["deploy", { mode: "off" }, true], ["mine", { mode: "on" }, false]]);
+    expect(of(items, EMPTY)).toEqual([pdf, ["deploy", { mode: "on" }, false]]);
+    expect(of(items, GONE)).toEqual([]);
+  });
+
+  it("points at the project's local settings, where a toggle is written", async () => {
+    expect((await run()).find((i) => i.kind === "skill-state" && i.project === APP && i.name === "deploy")).toEqual({
+      id: `project-local:${APP}:${LOCAL}#skillOverrides.deploy:skill-state:deploy`,
+      kind: "skill-state", name: "deploy", layer: "project-local", project: APP, file: LOCAL, value: { mode: "off" }, readonly: false, disabled: true,
+    });
+  });
+
+  it("locks every skill in the home folder, whose local settings every folder under it shares", async () => {
+    const locks = of(await run([H]), H).map((s) => (s[1] as { locked?: string }).locked);
+    expect(locks).toEqual(["Set by your organization", "The home folder's local settings are not a per-project override"]);
+  });
+});
