@@ -2,7 +2,8 @@ import type { Item, Kind } from "../scan/model";
 import { decidedBy, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 
-export type Group = { label: string; items: Item[] };
+export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean };
+export type Group = { label: string; items: Row[] };
 export type Section = { key: string; label: string; note?: string; group?: string; off?: boolean; sections?: Section[]; groups: Group[] };
 
 const KINDS: [Kind, string][] = [
@@ -19,11 +20,26 @@ const KINDS: [Kind, string][] = [
 ];
 const LAYERS = [["desktop", "Desktop"], ["global", "Global"], ["managed", "Managed"]] as const;
 
-export { baseName };
 const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 
+const dupes = (list: Item[]) => new Set(list.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
+
+const row = (i: Item, dup: Set<string>): Row => ({
+  key: i.id,
+  name: i.name,
+  item: i,
+  detail: [i.detail ?? (dup.has(i.name) ? baseName(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
+    .filter(Boolean)
+    .join(" · "),
+  off: !!i.disabled,
+});
+
 const byKind = (list: Item[]): Group[] =>
-  KINDS.map(([k, label]) => ({ label, items: list.filter((i) => i.kind === k) })).filter((g) => g.items.length);
+  KINDS.map(([k, label]) => {
+    const of = list.filter((i) => i.kind === k);
+    const dup = dupes(of);
+    return { label, items: of.map((i) => row(i, dup)) };
+  }).filter((g) => g.items.length);
 
 function pluginSections(items: Item[], plugins: Plugin[], meta: Record<string, ProjectMeta>): Section[] {
   const rows = plugins.map((p) => {

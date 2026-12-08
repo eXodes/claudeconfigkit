@@ -100,7 +100,7 @@ it("notes each plugin's source and who decided it", () => {
 it("puts only a plugin's own components under it", () => {
   const items = [owned("a@m"), owned("a@m", "hook"), owned("b@m", "agent")];
   const s = treeSections(items, [], [], {}, [plugin("a@m"), plugin("b@m"), plugin("c@m")]);
-  expect(rows(s).map((x) => x.groups.map((g) => [g.label, g.items.map((i) => i.id)]))).toEqual([
+  expect(rows(s).map((x) => x.groups.map((g) => [g.label, g.items.map((r) => r.key)]))).toEqual([
     [["Hooks", ["a@m:hook"]], ["Skills", ["a@m:skill"]]],
     [["Agents", ["b@m:agent"]]],
     [],
@@ -118,5 +118,15 @@ it("keeps plugin files without an owner visible", () => {
   const bad: Item = { id: "bad", kind: "setting", name: "plugin.json", layer: "plugin", file: "/p/plugin.json", value: null, readonly: true, error: "invalid-json: x" };
   const s = treeSections([bad, owned("a@m")], [], [], {}, [plugin("a@m")]);
   expect(s.map((x) => x.key)).toEqual(["layer:plugin", "plugins:installed"]);
-  expect(s[0]).toEqual({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: [{ label: "Settings", items: [bad] }] });
+  expect(s[0]).toEqual({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: [{ label: "Settings", items: [expect.objectContaining({ item: bad })] }] });
+});
+
+it("describes each row with its file on a name clash, its scope and its state", () => {
+  const a: Item = { ...item("/a/app"), id: "1", layer: "project-local", file: "/a/app/.claude/settings.local.json" };
+  const b: Item = { ...item("/a/app"), id: "2", disabled: true, error: "x" };
+  const [g] = treeSections([a, b], ["/a/app"], [])[0].groups;
+  expect(g.items.map((r) => [r.key, r.name, r.detail, r.off])).toEqual([
+    ["1", "model", "settings.local.json · local", false],
+    ["2", "model", "settings.json · disabled · error", true],
+  ]);
 });

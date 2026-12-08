@@ -4,7 +4,7 @@
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
-  import { baseName as name, treeSections, type Group, type Section } from "../lib/views/tree";
+  import { treeSections, type Row, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
   import { dur } from "../lib/motion";
@@ -29,7 +29,6 @@
     d.open = expanded;
   };
 
-  const dupes = (g: Group) => new Set(g.items.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
   const sections = $derived(treeSections(items, projects, missing, meta, plugins));
 
   const severity = $derived.by(() => {
@@ -64,12 +63,12 @@
     const hidden = at.top < head.getBoundingClientRect().bottom || at.bottom > root.parentElement!.getBoundingClientRect().bottom;
     if (hidden) row.scrollIntoView({ block: "center", behavior: dur("base") ? "smooth" : "auto" });
   }
-
-  const detail = (i: Item, dup: Set<string>) =>
-    [i.detail ?? (dup.has(i.name) ? name(i.file) : ""), i.layer === "project-local" && i.kind !== "mcp-state" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""]
-      .filter(Boolean)
-      .join(" · ");
 </script>
+
+{#snippet label(r: Row)}
+  <span class="name">{r.name}</span>
+  {#if r.detail}<span class="detail">{r.detail}</span>{/if}
+{/snippet}
 
 {#snippet section(s: Section)}
   <details {@attach follow} class:plugin={s.key.startsWith("plugin:")} class:off={s.off}>
@@ -79,17 +78,20 @@
     {:else}
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
       {#each s.groups as g (g.label)}
-        {@const dup = dupes(g)}
         <details {@attach follow} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>
           <ul>
-            {#each g.items as i (i.id)}
+            {#each g.items as r (r.key)}
               <li>
-                <a href={href("home", i.id)} class:sel={i.id === selected} class:off={i.disabled} title={i.file}>
-                  <span class="name">{i.name}</span>
-                  {#if detail(i, dup)}<span class="detail">{detail(i, dup)}</span>{/if}
-                  {#if severity.get(i.id)}<span class="dot {severity.get(i.id)}" role="img" aria-label={severity.get(i.id)}></span>{/if}
-                </a>
+                {#if r.item}
+                  {@const found = severity.get(r.item.id)}
+                  <a href={href("home", r.item.id)} class:sel={r.item.id === selected} class:off={r.off} title={r.item.file}>
+                    {@render label(r)}
+                    {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
+                  </a>
+                {:else}
+                  <span class="row" class:off={r.off}>{@render label(r)}</span>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -213,17 +215,20 @@
     margin: 0;
     padding: 0 0 var(--s1);
   }
-  a {
+  a,
+  .row {
     display: flex;
     align-items: center;
     gap: var(--s2);
     min-height: 28px;
     box-sizing: border-box;
     padding: 0 var(--s2) 0 var(--s6);
+    white-space: nowrap;
+  }
+  a {
     border-radius: var(--r-sm);
     color: var(--text);
     text-decoration: none;
-    white-space: nowrap;
     transition: background var(--dur-fast) var(--ease-out);
   }
   a:hover {
@@ -240,7 +245,8 @@
   a.sel .detail {
     color: inherit;
   }
-  a.off .name {
+  a.off .name,
+  .row.off .name {
     color: var(--text-2);
     text-decoration: line-through;
   }
