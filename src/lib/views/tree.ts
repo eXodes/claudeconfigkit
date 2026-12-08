@@ -148,7 +148,12 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
       if (!plugin && !named.has(id)) return [];
       const entry = pluginEntry(items, id, project);
       const key = `plugin:${id}`;
-      if (!plugin) return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item: entry, detail: "not installed", off: true } }];
+      if (!plugin) {
+        // install is offered on an entry that turns the plugin on, so link that one
+        const wants = entries.filter((i) => i.name === id && i.project === project && i.value === true);
+        const item = wants.find((i) => i.layer === "project-local") ?? wants[0] ?? entry;
+        return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item, detail: "not installed", off: true } }];
+      }
       const on = pluginOn(plugin, items, project);
       const by = entry && isManaged(entry) ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
       const synced = plugin.source === "synced";

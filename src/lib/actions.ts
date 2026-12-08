@@ -56,7 +56,8 @@ export function availableActions(item: Item): Action[] {
   switch (r) {
     case "plugin":
       // synced and built-in plugins do not come from a marketplace
-      if (item.missing) return PLUGIN_ID.test(item.name) && !/@(synced|builtin)$/.test(item.name) ? ["install"] : [];
+      // installing writes the entry from the plugin's default, which would turn an opted-out plugin back on
+      if (item.missing) return item.value === true && PLUGIN_ID.test(item.name) && !/@(synced|builtin)$/.test(item.name) ? ["install"] : [];
       return [item.value === true ? "disable" : "enable", "remove", "add"];
     case "file-skill":
       return ["enable", "disable", "remove"];

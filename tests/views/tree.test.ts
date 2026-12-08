@@ -207,6 +207,16 @@ it("lists a plugin installed only elsewhere as not installed when the project na
   expect(g.items.map((r) => [r.key, r.name, r.detail, r.off, r.item])).toEqual([["plugin:there@m", "there@m", "not installed", true, entry]]);
 });
 
+it("links a not installed row to the project entry that turns the plugin on", () => {
+  const linked = (local: boolean, shared: boolean) => {
+    const [g] = groups([mk("project-shared", "plugin", "ghost@m", { value: shared }), mk("project-local", "plugin", "ghost@m", { value: local })], []);
+    return g.items[0].item?.layer;
+  };
+  expect(linked(false, true)).toBe("project-shared");
+  expect(linked(true, true)).toBe("project-local");
+  expect(linked(false, false)).toBe("project-local");
+});
+
 it("opens a project's plugin state and keeps the deciding entry behind it", () => {
   const states = ["g@m", "free@m"].map((id) => mk("project-local", "plugin-state", id, { value: { enabled: true } }));
   const other = mk("project-local", "plugin-state", "g@m", { id: "other", project: "/b/other" });

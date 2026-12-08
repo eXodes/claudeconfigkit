@@ -135,6 +135,14 @@ describe("a plugin a project names but this machine lacks", () => {
     expect(host.execs).toEqual([]);
   });
 
+  it("offers nothing for an entry that turns the plugin off, and runs nothing", async () => {
+    const { host, ctx } = await setup({});
+    const off = { ...missing("project-shared"), value: false };
+    expect(availableActions(off)).toEqual([]);
+    expect(await runAction(ctx, off, "install", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
+  });
+
   it("returns the CLI's message when the install fails", async () => {
     const cmd = "claude plugin install --scope project -- 'p@m'";
     const { ctx } = await setup({}, { [run(cmd)]: { stdout: "", stderr: 'Marketplace "m" not found', code: 1 } });
