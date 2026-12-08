@@ -1,4 +1,4 @@
-import { redactText } from "../claude/redact";
+import { redactText, redactValue } from "../claude/redact";
 import type { Item, Kind } from "../scan/model";
 import type { Plugin } from "../scan/plugins";
 import { definitionOf } from "./tree";
@@ -80,5 +80,7 @@ export function details(items: Item[], plugins: Plugin[], item: Item): Details {
   if (item.error) return { rows: [] };
   const fm = isObj(v.frontmatter) ? v.frontmatter : {};
   const fields = Object.entries(fm).filter(([k]) => !HIDDEN.has(k));
-  return described(rowsOf(fields.map(([k, x]) => [k, redactText(scalars(x).join(", "))])), fm.description, v.body);
+  // the secret-name pattern also matches these two ("auth", "key"), which are never secrets
+  const text = (k: string, x: unknown) => scalars(redactValue(x, k === "author" || k === "keywords" ? [] : [k])).join(", ");
+  return described(rowsOf(fields.map(([k, x]) => [k, text(k, x)])), fm.description, v.body);
 }

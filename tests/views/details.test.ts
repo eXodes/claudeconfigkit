@@ -69,6 +69,11 @@ it("redacts frontmatter rows", () => {
   expect(JSON.stringify(d)).not.toContain("abc12345");
 });
 
+it("masks a frontmatter row by its key name, but not author or keywords", () => {
+  const d = details([], [], item({ kind: "skill", value: { frontmatter: { apiKey: "opaque1", secrets: ["opaque2"], author: "Jane", keywords: ["pdf"] }, body: "" } }));
+  expect(rows(d)).toEqual({ apiKey: "‹redacted›", secrets: "‹redacted›", author: "Jane", keywords: "pdf" });
+});
+
 it("takes an extension's version from the manifest, else from the value", () => {
   const version = (value: unknown) => rows(details([], [], item({ kind: "extension", value }))).Version;
   expect(version({ version: "1.0.0", manifest: { version: "2.0.0" } })).toBe("2.0.0");
