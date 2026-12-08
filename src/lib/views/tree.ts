@@ -50,11 +50,27 @@ const row = (i: Item, dup: Set<string>): Row => ({
   off: !!i.disabled,
 });
 
-const byKind = (list: Item[]): Group[] =>
+const SKILL_MODES: Record<string, string> = { off: "disabled", "name-only": "name only", "user-invocable-only": "user only" };
+
+// The closest settings file that names a skill decides: managed, local, shared, then user. Plugin skills ignore these.
+function skillRow(r: Row, items: Item[], project?: string): Row {
+  const i = r.item;
+  if (i?.kind !== "skill" || i.fromPlugin) return r;
+  const set = items.filter((s) => s.kind === "setting" && s.name === "skillOverrides" && !s.error);
+  const at = (f: (s: Item) => boolean) => (set.filter(f).at(-1)?.value as Record<string, unknown> | undefined)?.[i.name];
+  const mode = String(
+    at(isManaged) ??
+      (project && (at((s) => s.layer === "project-local" && s.project === project) ?? at((s) => s.layer === "project-shared" && s.project === project))) ??
+      at((s) => s.layer === "global" && baseName(s.file) === "settings.json"),
+  );
+  return mode in SKILL_MODES ? { ...r, detail: join(r.detail, SKILL_MODES[mode]), off: r.off || mode === "off" } : r;
+}
+
+const byKind = (list: Item[], all: Item[] = []): Group[] =>
   KINDS.map(([k, label]) => {
     const of = list.filter((i) => i.kind === k);
     const dup = dupes(of);
-    return { label, items: of.map((i) => row(i, dup)) };
+    return { label, items: of.map((i) => skillRow(row(i, dup), all)) };
   }).filter((g) => g.items.length);
 
 // the `enabledPlugins` entry that decides a plugin's state in a project, or names a plugin that is not installed
@@ -113,7 +129,7 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
     if (i.kind === "skill" && i.name.startsWith(SYNCED_SKILL)) return [SOURCE.claudeAi, "claude.ai"];
     return isManaged(i) ? [SOURCE.managed, "managed"] : [SOURCE.global, "global"];
   };
-  const mark = (r: Row, lost: boolean): Row => (lost ? { ...r, detail: join(r.detail, "overridden"), off: true } : r);
+  const mark = (r: Row, lost: boolean): Row => skillRow(lost ? { ...r, detail: join(r.detail, "overridden"), off: true } : r, items, project);
   const dup = dupes(own);
   return bySource([
     ...own.map((i) => ({ rank: SOURCE.own, from: i.layer === "project-local" ? "local" : "", row: mark(row(i, beaten(i) ? new Set() : dup), beaten(i)) })),
@@ -202,7 +218,7 @@ export function treeSections(items: Item[], projects: string[], missing: string[
   const out: Section[] = [];
   for (const [layer, label] of LAYERS) {
     const list = items.filter((i) => i.layer === layer);
-    if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list) });
+    if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list, items) });
   }
   const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
   if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: byKind(orphans) });

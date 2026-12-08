@@ -326,6 +326,33 @@ it("lists rows that are on before rows that are off, whatever their source", () 
   expect(g["MCP servers"]).toEqual([["db", "local", false], ["web", "project", false], ["old", "managed · disabled", true], ["db", "overridden", true]]);
 });
 
+const overrides = (layer: Item["layer"], value: Record<string, string>, file = "/s/settings.json") => mk(layer, "setting", "skillOverrides", { value, file });
+
+it("applies skillOverrides to a project's skills, the closest file winning", () => {
+  const g = project([
+    mk("global", "skill", "a"), mk("global", "skill", "b"), mk("project-shared", "skill", "c"), mk("global", "skill", "d"), mk("global", "skill", "e"),
+    mk("plugin", "skill", "a", { fromPlugin: "p@m" }),
+    overrides("global", { a: "off", b: "off", e: "user-invocable-only" }),
+    overrides("project-shared", { b: "on", c: "off" }),
+    overrides("project-local", { d: "name-only" }),
+    overrides("global", { c: "on", d: "off" }, "/h/.claude/settings.local.json"),
+  ], [plugin("p@m")]);
+  expect(g.Skills).toEqual([
+    ["b", "global", false], ["d", "global · name only", false], ["e", "global · user only", false], ["a", "plugin p", false],
+    ["a", "global · disabled", true], ["c", "disabled", true],
+  ]);
+});
+
+it("applies only user and managed skillOverrides to the Global section", () => {
+  const s = treeSections([
+    mk("global", "skill", "a"), mk("global", "skill", "b"),
+    overrides("global", { a: "off" }),
+    overrides("project-local", { b: "off" }),
+  ], ["/a/app"], []);
+  const skills = s.find((x) => x.key === "layer:global")!.groups.find((x) => x.label === "Skills")!;
+  expect(skills.items.map((r) => [r.name, r.detail, r.off])).toEqual([["a", "disabled", true], ["b", "", false]]);
+});
+
 it("tags an inherited claude.ai skill with its source", () => {
   const g = project([mk("global", "skill", "anthropic-skills:pdf", { readonly: true, detail: "claude.ai" }), mk("global", "skill", "lean")]);
   expect(g.Skills).toEqual([["lean", "global", false], ["anthropic-skills:pdf", "claude.ai", false]]);

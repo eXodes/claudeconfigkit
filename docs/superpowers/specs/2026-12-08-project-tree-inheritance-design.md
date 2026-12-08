@@ -89,6 +89,10 @@ Claude Code downloads them to `~/.claude/skills/synced/<account>/<name>/` and lo
 
 Known limits: `syncClaudeAiSkills: false` in local settings and a managed skills lock are not reflected, and every account folder is listed.
 
+### Skill visibility
+
+`skillOverrides` is applied to every skill row except plugin skills, which ignore it. The closest file that names the skill wins: managed, project local, project shared, then user `settings.json`; the Global section uses managed and user only. `off` reads `disabled` and counts as off; `name-only` reads `name only` and `user-invocable-only` reads `user only`, both on. [Docs](https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings).
+
 ### Applying a toggle to the whole project
 
 Every plugin and MCP state has an "Apply to the whole project" checkbox, off by default. Unticked, a toggle is personal, as above. Ticked, Enable and Disable are both offered and write the committed `.claude/settings.json` through safe-write:
