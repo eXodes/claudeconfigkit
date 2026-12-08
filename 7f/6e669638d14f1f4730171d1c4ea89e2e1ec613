@@ -1,0 +1,23 @@
+DESIGN.md
+  s_9e5c445701c415::t_b91896be98da71 238
+src/components/Inspector.svelte
+  s_9e5c445701c415::t_b91896be98da71 9,15,61-63,96-104,113,153-164,195-203,205-206,244,254-255,259-262,265-284
+tests/ui/inspector.svelte.test.ts
+  s_9e5c445701c415::t_71092be56dd0c0 125,137-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7f6e669638d14f1f4730171d1c4ea89e2e1ec613",
+  "prompts": {},
+  "sessions": {
+    "s_9e5c445701c415": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5c2bf2c-bc5c-44e8-ac6b-19742f97f72c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
