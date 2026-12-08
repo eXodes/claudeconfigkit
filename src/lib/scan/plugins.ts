@@ -13,6 +13,9 @@ export type Plugin = {
   installPath?: string;
   projects?: string[]; // set only when every install record is project or local scope
   enabledIn?: string[]; // with `projects`: those where it is on
+  version?: string;
+  description?: string;
+  author?: string;
 };
 
 export const PLUGIN_LIST_ARGS = "plugin list --json";
