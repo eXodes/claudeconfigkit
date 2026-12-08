@@ -74,12 +74,14 @@
   const CHANGES = ["Edited in app · 2 min ago · ~/.claude/settings.json", "Changed outside the app · yesterday · ~/demo-shop/.mcp.json"];
 
   const features = [
-    ["Home", "Open on a health overview of errors and warnings, then browse every config item in a layered tree with a source and override inspector."],
+    ["Home", "Open on a health overview, then browse every config item in a layered tree (Desktop, Global, Managed, Plugins, each project) with an inspector for the source file, key and what overrides it."],
     ["Map", "See how layers, projects, plugins and MCP servers connect in one graph."],
-    ["Effective", "Compare what each layer sets and which value wins for a project."],
+    ["Effective", "See what each layer sets for a project and what Claude Code applies."],
     ["Timeline", "Review every change, including edits made outside the app, and restore any point in time."],
-    ["Ask Claude", "Request reviews or edits in plain language and apply each change as a diff."],
-    ["Preferences", "Change common Claude settings through forms that write to the real config files."],
+    ["Ask Claude", "Ask for reviews or edits in plain language. Secrets are redacted before anything reaches Claude, and you approve every change as a diff."],
+    ["Preferences", "Change Claude Code settings, agent models and tracked projects through forms driven by the official settings schema."],
+    ["Local checks", "Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings."],
+    ["Actions", "Enable, disable, add and remove plugins, skills, agents, commands and MCP servers."],
     ["Quick open", "Press ⌘K to jump to any page or config item."],
   ];
 </script>
