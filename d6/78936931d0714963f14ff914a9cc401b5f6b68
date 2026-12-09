@@ -1,0 +1,28 @@
+tests/views/tree.test.ts
+  s_8cad333868577f::t_c41a06d124f0bf 410,415-420
+  s_8cad333868577f::t_f58b6226e0a79f 421-422
+src/components/Tree.svelte
+  s_8cad333868577f::t_201cc7de1302b7 114-115
+tests/scan/model.test.ts
+  s_8cad333868577f::t_177c946d68502b 619-623
+tests/ui/tree.svelte.test.ts
+  s_8cad333868577f::t_c3051218f03cef 223-233
+src/lib/views/tree.ts
+  s_8cad333868577f::t_86cb52ef960ac3 72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d678936931d0714963f14ff914a9cc401b5f6b68",
+  "prompts": {},
+  "sessions": {
+    "s_8cad333868577f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f948b47-293b-4601-b5f3-b6bb8f860c55",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
