@@ -190,7 +190,7 @@ button.primary {
   color: var(--on-primary);
 }
 button.primary:disabled {
-  background: var(--hover);
+  background: var(--panel);
   border-color: var(--line);
   color: var(--text-3);
   opacity: 1;

@@ -216,6 +216,16 @@ test("a disabled primary button is neutral, not faded terracotta", () => {
   expect(rule).toMatch(/background:/);
   expect(rule).not.toMatch(/var\(--primary\)/);
   expect(rule).toMatch(/color: var\(--text-3\)/);
+  const bg = rule.match(/background:\s*var\((--[\w-]+)\)/)?.[1] ?? "";
+  expect(["--panel", "--bg", "--side"], "solid surface token").toContain(bg);
+  for (const scheme of ["light", "dark"] as const) {
+    const t = tokens[scheme];
+    const resolve = (v: string): string => {
+      const ref = v.match(/^var\((--[\w-]+)\)$/);
+      return ref ? resolve(t[ref[1]] ?? tokens.light[ref[1]]) : v;
+    };
+    expect(contrast(rgb(resolve(t["--text-3"])), rgb(resolve(t[bg]))), scheme).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test("idle sidebar icons are fainter than the label", () => {
