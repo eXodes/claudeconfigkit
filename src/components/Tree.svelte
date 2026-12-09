@@ -176,15 +176,14 @@
   .group summary {
     display: flex;
     align-items: center;
-    gap: var(--s1);
     padding-left: var(--s3);
+  }
+  .group summary,
+  .plugin > summary {
     font-size: var(--t-md);
     font-weight: 500;
     text-transform: none;
     letter-spacing: normal;
-  }
-  .group summary::before {
-    margin-inline-end: 0;
   }
   .grp {
     margin: var(--s3) 0 0;
@@ -211,11 +210,8 @@
     letter-spacing: normal;
     color: var(--warn);
   }
-  .plugin > summary {
-    text-transform: none;
-    letter-spacing: normal;
-  }
   .plugin .note {
+    font-size: var(--t-xs);
     color: var(--text-2);
   }
   ul {
