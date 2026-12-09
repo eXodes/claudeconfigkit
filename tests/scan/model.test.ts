@@ -232,7 +232,7 @@ describe("buildModel", () => {
     const bad = items.find((i) => i.file === `${H}/.claude/settings.json`)!;
     expect(bad).toMatchObject({ kind: "setting", name: "settings.json" });
     expect(bad.error).toMatch(/^invalid-json/);
-    expect(items.filter((i) => i.file === `${H}/.claude/settings.json`)).toHaveLength(1);
+    expect(items.filter((i) => i.file === `${H}/.claude/settings.json` && i.kind !== "plugin-state")).toHaveLength(1);
     expect(items.some((i) => i.kind === "agent")).toBe(true);
     expect(items.some((i) => i.layer === "project-shared" && i.name === "model")).toBe(true);
   });
@@ -599,6 +599,30 @@ describe("per-project plugin state", () => {
   });
 });
 
+describe("global plugin state", () => {
+  const GS = `${H}/.claude/settings.json`;
+  const plugin = (id: string, enabled: boolean, more: Partial<Plugin> = {}): Plugin => ({ id, source: "marketplace", enabled, ...more });
+  const globals = async (files: Record<string, string>, plugins: Plugin[]) => {
+    const host = createMemoryHost({ ...homeFiles(), ...files });
+    const { items } = await buildModel(host, await listTracked(host, [APP], true), plugins);
+    return items.filter((i) => i.kind === "plugin-state" && i.layer === "global");
+  };
+
+  it("has one item per user-installed plugin, with or without an enabledPlugins entry", async () => {
+    const st = await globals({}, [plugin("a@synced", true), plugin("b@m", false), plugin("p@m", true, { projects: [APP] })]);
+    expect(st).toEqual([
+      { id: `global::${GS}#enabledPlugins.a@synced:plugin-state:a@synced`, kind: "plugin-state", name: "a@synced", layer: "global", file: GS, value: { enabled: true }, readonly: false },
+      { id: `global::${GS}#enabledPlugins.b@m:plugin-state:b@m`, kind: "plugin-state", name: "b@m", layer: "global", file: GS, value: { enabled: false }, readonly: false, disabled: true },
+    ]);
+  });
+
+  it("is locked when managed settings name the plugin", async () => {
+    const managed = { "/Library/Application Support/ClaudeCode/managed-settings.json": JSON.stringify({ enabledPlugins: { "c@m": true } }) };
+    const [c] = await globals(managed, [plugin("c@m", true)]);
+    expect(c.value).toEqual({ enabled: true, locked: "Set by your organization" });
+  });
+});
+
 describe("per-project plugin state that cannot be changed", () => {
   const LOCAL = `${APP}/.claude/settings.local.json`;
   const plugin = (id: string, enabled: boolean): Plugin => ({ id, source: "marketplace", enabled });
@@ -606,7 +630,7 @@ describe("per-project plugin state that cannot be changed", () => {
   const states = async (files: Record<string, string>, projects: string[], plugins: Plugin[]) => {
     const host = createMemoryHost({ ...homeFiles(), ...files });
     const { items } = await buildModel(host, await listTracked(host, projects, true), plugins);
-    return items.filter((i) => i.kind === "plugin-state").map((i) => [i.project, i.name, i.value]);
+    return items.filter((i) => i.kind === "plugin-state" && i.project).map((i) => [i.project, i.name, i.value]);
   };
 
   it("lets server-managed settings lock a plugin and decide it over local and managed-file entries", async () => {

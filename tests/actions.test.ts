@@ -151,6 +151,40 @@ describe("a plugin a project names but this machine lacks", () => {
   });
 });
 
+describe("global plugin state", () => {
+  const state = (enabled: boolean, more: Partial<Item> = {}) =>
+    item({ kind: "plugin-state", name: "p@synced", layer: "global", value: { enabled }, ...(enabled ? {} : { disabled: true }), ...more });
+
+  it("offers the opposite of the current state, nothing when locked or for a whole project", () => {
+    expect(availableActions(state(true))).toEqual(["disable"]);
+    expect(availableActions(state(false))).toEqual(["enable"]);
+    expect(availableActions(state(true), true)).toEqual([]);
+    expect(availableActions(state(true, { value: { enabled: true, locked: "Set by your organization" } }))).toEqual([]);
+  });
+
+  it("disable runs the user-scope CLI without a project", async () => {
+    const cmd = "claude plugin disable --scope user -- 'p@synced'";
+    const { host, ctx } = await setup({});
+    const cwds: (string | undefined)[] = [];
+    host.exec = async (c, cwd) => {
+      host.execs.push(c);
+      cwds.push(cwd);
+      host.files.set(GS, '{"enabledPlugins":{"p@synced":false}}\n');
+      return { stdout: "", stderr: "", code: 0 };
+    };
+    const r = await runAction(ctx, state(true), "disable", undefined, []);
+    expect(host.execs).toEqual([run(cmd)]);
+    expect(cwds).toEqual([undefined]);
+    expect(r).toMatchObject({ ok: true, entry: { source: "editor", note: cmd, files: [{ path: GS }] } });
+  });
+
+  it("refuses an id that is not name@marketplace", async () => {
+    const { host, ctx } = await setup({});
+    expect(await runAction(ctx, state(true, { name: "plain" }), "disable", undefined, [])).toMatchObject({ ok: false, reason: "invalid" });
+    expect(host.execs).toEqual([]);
+  });
+});
+
 describe("per-project plugin state", () => {
   const LOCAL = `${PRJ}/.claude/settings.local.json`;
   const state = (enabled: boolean, more: Partial<Item> = {}) =>

@@ -45,7 +45,7 @@ function route(item: Item): Route | null {
   if (item.readonly) return item.kind === "skill" && item.layer === "global" && item.name.startsWith(SYNCED_SKILL) ? "file-skill" : null;
   const scope = scopeOf(item);
   if (item.kind === "mcp-state") return item.project && isObj(item.value) ? "mcp-state" : null;
-  if (item.kind === "plugin-state") return item.project && isObj(item.value) ? "plugin-state" : null;
+  if (item.kind === "plugin-state") return (item.project || item.layer === "global") && isObj(item.value) ? "plugin-state" : null;
   if (item.kind === "skill-state") return item.project && isObj(item.value) ? "skill-state" : null;
   if (item.kind === "plugin") return scope && item.keyPath?.[item.keyPath.length - 2] === "enabledPlugins" ? "plugin" : null;
   if (item.kind === "skill" && scope) return base(item.file) === "SKILL.md" ? "file-skill" : null;
@@ -80,7 +80,7 @@ export function availableActions(item: Item, wholeProject = false): Action[] {
     case "plugin-state": {
       const v = item.value as McpState | PluginState;
       if (v.locked) return [];
-      if (wholeProject) return "homeFolder" in v ? [] : ["enable", "disable"];
+      if (wholeProject) return !item.project || "homeFolder" in v ? [] : ["enable", "disable"];
       return "localLocked" in v && v.localLocked ? [] : [v.enabled ? "disable" : "enable"];
     }
     case "skill-state": {
@@ -497,7 +497,8 @@ export async function runAction(
     }
     case "plugin-state": {
       if (!PLUGIN_ID.test(item.name)) return fail("invalid", `${item.name} is not a name@marketplace plugin id`);
-      return cli(ctx, `plugin ${action} --scope local -- ${shellQuote(item.name)}`, item.project, tracked, touched(ctx, "plugin", "local", item.project));
+      const scope = item.project ? "local" : "user";
+      return cli(ctx, `plugin ${action} --scope ${scope} -- ${shellQuote(item.name)}`, item.project, tracked, touched(ctx, "plugin", scope, item.project));
     }
     case "file-skill": {
       if (action === "remove") return removeFile(ctx, item);
