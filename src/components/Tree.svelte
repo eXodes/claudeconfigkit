@@ -33,11 +33,16 @@
   const sections = $derived(treeSections(items, projects, missing, meta, plugins));
 
   // Only top-level sections count: a group left open inside a closed one shows nothing.
-  const sync = () => (anyOpen = !!root.querySelector(":scope > details[open]"));
+  const sync = () => {
+    anyOpen = !!root.querySelector(":scope > details[open]");
+    // closing everything by hand also means later sections start closed
+    if (!anyOpen) expanded = false;
+  };
 
   function toggleAll() {
-    expanded = anyOpen = !anyOpen;
+    expanded = !anyOpen;
     for (const d of root.querySelectorAll("details")) d.open = expanded;
+    sync();
   }
 
   // a refresh can remove an open section, which fires no toggle event

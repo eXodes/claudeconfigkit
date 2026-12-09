@@ -85,6 +85,27 @@ it("offers to expand all when a refresh removes the only open section", async ()
   expect(toggle.textContent!.trim()).toBe("Expand all");
 });
 
+it("keeps a new section closed after every section was closed by hand", async () => {
+  const { props, toggle } = setup();
+  toggle.click();
+  await settle();
+  for (const d of document.querySelectorAll<HTMLDetailsElement>(".tree > details")) d.open = false;
+  await settle();
+  props.projects = ["/a/app", "/a/new"];
+  flushSync();
+  await settle();
+  expect([...document.querySelectorAll<HTMLDetailsElement>(".tree > details")].every((d) => !d.open)).toBe(true);
+});
+
+it("stays on expand all when there is nothing to expand", () => {
+  cmp = mount(Tree, { target: document.body, props: { items: [], findings: [], projects: [], missing: [] } });
+  flushSync();
+  const toggle = document.querySelector<HTMLButtonElement>("button.toggle")!;
+  toggle.click();
+  flushSync();
+  expect(toggle.textContent!.trim()).toBe("Expand all");
+});
+
 it("says a plugin has no components, and does not repeat its id on its items", () => {
   const skill: Item = { id: "s", kind: "skill", name: "tdd", layer: "plugin", file: "/i/a/SKILL.md", value: {}, readonly: true, fromPlugin: "a@m" };
   const plugins = ["a@m", "b@m"].map((id) => ({ id, source: "marketplace" as const, enabled: true }));
