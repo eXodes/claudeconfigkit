@@ -46,6 +46,13 @@
   --ok-bg: color-mix(in srgb, var(--ok) 8%, var(--bg));
   --add: #e3f2e6;
   --del: #fbe6e3;
+  --layer-managed: #8a3b6e;
+  --layer-desktop: #2a625d;
+  --layer-global: #5a4fa0;
+  --layer-project: #285a86;
+  --layer-local: #96472a;
+  --layer-plugin: #5c5e25;
+  --layer-claude-ai: #7d4a56;
 
   --s1: 4px;
   --s2: 8px;
@@ -106,6 +113,13 @@
     --ok: #7cc68a;
     --add: #1f3a26;
     --del: #46231f;
+    --layer-managed: #e2a0ca;
+    --layer-desktop: #86c6be;
+    --layer-global: #b0a7ea;
+    --layer-project: #96c3e6;
+    --layer-local: #e6a888;
+    --layer-plugin: #c4c783;
+    --layer-claude-ai: #d6aab4;
   }
 }
 
@@ -511,6 +525,17 @@ pre {
 .badge.warn {
   color: var(--warn);
   background: var(--warn-bg);
+}
+
+.layer-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 var(--s2);
+  border-radius: var(--r-full);
+  font: 600 var(--t-xs)/1 var(--mono);
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 14%, var(--panel));
 }
 
 .callout {

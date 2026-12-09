@@ -42,6 +42,13 @@ colors:
     ok: "#2a6e37"
     add: "#e3f2e6"
     del: "#fbe6e3"
+    layer-managed: "#8a3b6e"
+    layer-desktop: "#2a625d"
+    layer-global: "#5a4fa0"
+    layer-project: "#285a86"
+    layer-local: "#96472a"
+    layer-plugin: "#5c5e25"
+    layer-claude-ai: "#7d4a56"
   dark:
     bg: "{colors.grey.900}"
     panel: "{colors.grey.800}"
@@ -62,6 +69,13 @@ colors:
     ok: "#7cc68a"
     add: "#1f3a26"
     del: "#46231f"
+    layer-managed: "#e2a0ca"
+    layer-desktop: "#86c6be"
+    layer-global: "#b0a7ea"
+    layer-project: "#96c3e6"
+    layer-local: "#e6a888"
+    layer-plugin: "#c4c783"
+    layer-claude-ai: "#d6aab4"
 typography:
   xs:
     fontFamily: system-ui

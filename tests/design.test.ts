@@ -165,6 +165,41 @@ test("a long unbroken word in an answer wraps inside the page", () => {
   expect(ask).toMatch(/\.answer\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/);
 });
 
+const LAYERS = ["managed", "desktop", "global", "project", "local", "plugin", "claude-ai"].map((n) => `--layer-${n}`);
+
+const rgb = (hex: string) => {
+  const full = hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex;
+  return [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
+};
+const luminance = (c: number[]) => {
+  const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test("layer chips meet AA contrast", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    const t = tokens[scheme];
+    const resolve = (v: string): string => {
+      const ref = v.match(/^var\((--[\w-]+)\)$/);
+      return ref ? resolve(t[ref[1]] ?? tokens.light[ref[1]]) : v;
+    };
+    for (const name of LAYERS) {
+      expect(t[name], `${scheme} ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
+      const hue = rgb(t[name]);
+      for (const base of ["--panel", "--bg"]) {
+        const under = rgb(resolve(t[base]));
+        const tint = hue.map((v, i) => v * 0.14 + under[i] * 0.86);
+        expect(contrast(hue, tint), `${scheme} ${name} on ${base}`).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const state of ["--err", "--warn", "--ok"]) expect(t[name].toLowerCase()).not.toBe(t[state].toLowerCase());
+    }
+  }
+});
+
 test("layout sizes are tokens, not literals", () => {
   expect(css.light).toMatchObject({ "--side-w": "200px", "--bar-h": "36px", "--row-h": "28px", "--inspector-min": "260px" });
   for (const f of ["App", "components/Sidebar", "components/Tree", "components/Editor"]) {
