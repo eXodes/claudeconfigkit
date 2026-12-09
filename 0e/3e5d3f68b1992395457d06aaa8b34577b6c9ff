@@ -1,0 +1,30 @@
+tests/mock/main.ts
+  s_1b3c04cb908fd5::t_9b168cdf25f12f 12-13,15-17,21-35
+src/pages/Landing.svelte
+  s_1b3c04cb908fd5::t_f36a713c6f8c7c 205,208
+  s_1b3c04cb908fd5::t_d5bb1ce0a19c01 494
+  s_1b3c04cb908fd5::t_195ce1d1e864ef 161
+  s_1b3c04cb908fd5::t_5ebf8c9c26dbfb 385-387,390-393,396-397,399,401,403,405-413,415-417,419-426,428-430,432-433,435-437,440,442-445,447-449,451-452,454-462
+  s_1b3c04cb908fd5::t_06e9cc073f1a2a 388-389
+  s_1b3c04cb908fd5::t_72aa53ee9b10e6 75
+  s_1b3c04cb908fd5::t_db4ec50c4f90ad 139,141,149-160,162-163,165-166
+  s_1b3c04cb908fd5::t_158a1fb0357ab0 68,70-71,81-87
+DESIGN.md
+  s_1b3c04cb908fd5::t_cc86694244b2d2 235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e3e5d3f68b1992395457d06aaa8b34577b6c9ff",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
