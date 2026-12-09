@@ -47,9 +47,12 @@ const bySource = (list: Sourced[]): Row[] =>
 // a section shows layer chips when its rows, across all groups, come from more than one layer
 export const sectionMixes = (s: Section): boolean => mixesLayers(s.groups.flatMap((g) => g.items));
 
-// without a chip, a project-local row says so in words (an MCP row already does)
-export const rowDetail = (r: Row, chip: boolean): string =>
-  chip || r.layer !== "project-local" || r.detail.split(" · ").includes("local") ? r.detail : join("local", r.detail);
+// a project-local row says "local" exactly once: in its chip, or in words when it has no chip (an MCP row already does)
+export const rowDetail = (r: Row, chip: boolean): string => {
+  if (r.layer !== "project-local") return r.detail;
+  const words = r.detail.split(" · ").filter((w) => w !== "local");
+  return chip ? join(...words) : join("local", ...words);
+};
 
 const dupes = (list: Item[]) => new Set(list.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
 

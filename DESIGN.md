@@ -207,7 +207,7 @@ Warm greys carry the surfaces. One terracotta accent marks selection, focus and 
 - **Dark mode** follows `prefers-color-scheme` and never applies to the landing page.
 - **Contrast** is WCAG AA for text in both schemes. `text-3` is the faintest text allowed on `bg`, `panel` and `side`.
 - **`accent` is not a text background.** White on it is below 4.5:1, so filled buttons use `primary` with `on-primary`.
-- **A disabled primary button** drops to a solid `panel` surface with `text-3`, never faded terracotta.
+- **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded terracotta; the dashed border keeps it apart from an enabled plain button.
 - **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
 - **Status** uses `err`, `warn` and `ok`, with tints mixed from them in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
 - **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) are muted and warm-leaning, and stay visually apart from `err`, `warn` and `ok`. Each hue on its own 14% tint clears 4.5:1 on `bg` and `panel` in both schemes; `tests/design.test.ts` checks it. Use them only in a layer mark or a Map layer node, never for status or emphasis.
@@ -319,7 +319,7 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 | Plugin | plug icon | Plugin | `--layer-plugin` |
 | claude.ai | cloud icon | claude.ai | `--layer-claude-ai` |
 
-- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`), `s2` side padding, `xs` mono at weight 600. Text or icon in the layer hue; background is the hue mixed 14% into `panel`. Icons draw at 12px.
+- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its mark centred, so letter and icon chips line up; `s1` side padding, `xs` mono at weight 600. Text or icon in the layer hue; background is the hue mixed 14% into `panel`. Icons draw at 12px.
 - **Never colour alone.** Every mark carries a letter or icon, plus `title` and `aria-label` with the full layer name.
 - **Where it shows:** the inspector meta line, before the badges, and the inspector's override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the letter); Tree rows in mixed sections.
 - **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one. A single-source section shows none, and state words (`off`, `disabled`, `overridden`, a plugin name) stay as detail text.

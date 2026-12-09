@@ -192,8 +192,11 @@ button.primary {
 button.primary:disabled {
   background: var(--panel);
   border-color: var(--line);
+  border-style: dashed;
+  box-shadow: none;
   color: var(--text-3);
   opacity: 1;
+  cursor: not-allowed;
 }
 button.primary:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -536,8 +539,11 @@ pre {
 .layer-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* one width for letters and icons, so names after a chip line up */
+  min-width: 24px;
   height: 16px;
-  padding: 0 var(--s2);
+  padding: 0 var(--s1);
   border-radius: var(--r-full);
   font: 600 var(--t-xs)/1 var(--mono);
   color: var(--hue);

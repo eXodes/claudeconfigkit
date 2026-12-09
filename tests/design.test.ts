@@ -217,6 +217,9 @@ test("a disabled primary button is neutral, not faded terracotta", () => {
   expect(rule).toMatch(/background:/);
   expect(rule).not.toMatch(/var\(--primary\)/);
   expect(rule).toMatch(/color: var\(--text-3\)/);
+  // without these it reads as an enabled plain button
+  expect(rule).toMatch(/border-style: dashed/);
+  expect(rule).toMatch(/box-shadow: none/);
   const bg = rule.match(/background:\s*var\((--[\w-]+)\)/)?.[1] ?? "";
   expect(["--panel", "--bg", "--side"], "solid surface token").toContain(bg);
   for (const scheme of ["light", "dark"] as const) {

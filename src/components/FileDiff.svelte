@@ -1,9 +1,11 @@
 <script lang="ts">
   import { app } from "../lib/state.svelte";
+  import { markFor } from "../lib/views/layer";
   import { fileLabel } from "../lib/views/timeline";
   import type { FileChange } from "../lib/history/store";
   import DiffView from "./DiffView.svelte";
   import Icon from "./Icon.svelte";
+  import LayerMark from "./LayerMark.svelte";
 
   let { file, open = false, onrestore }: { file: FileChange; open?: boolean; onrestore: () => void } = $props();
 
@@ -22,6 +24,7 @@
     );
   });
 
+  const layer = $derived(markFor(app.items, file.path));
   const kind = $derived(file.before === null ? "Created" : file.after === null ? "Removed" : "Changed");
 </script>
 
@@ -29,6 +32,7 @@
   <div class="head">
     <button class="toggle" aria-expanded={shown} onclick={() => (shown = !shown)}>
       <span class="chev"><Icon name="chevron" size={14} /></span>
+      {#if layer}<LayerMark {layer} />{/if}
       <code title={file.path}>{fileLabel(file, app.host.home)}</code>
       <span class="kind">{kind}</span>
     </button>
@@ -70,6 +74,9 @@
     display: flex;
     color: var(--text-3);
     transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .toggle :global(.layer-chip) {
+    flex: none;
   }
   [aria-expanded="true"] .chev {
     transform: rotate(90deg);

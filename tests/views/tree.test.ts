@@ -443,5 +443,7 @@ it("says local in words only on a project-local row that has no chip", () => {
   expect(rowDetail(row, true)).toBe("disabled");
   const [mcp] = groups([state("db", "local")])[0].items;
   expect(rowDetail(mcp, false)).toBe("local");
+  expect(rowDetail(mcp, true)).toBe("");
+  expect(rowDetail({ ...mcp, detail: "local · disabled" }, true)).toBe("disabled");
   expect(rowDetail({ ...row, layer: "project-shared" }, false)).toBe("disabled");
 });

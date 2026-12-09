@@ -248,7 +248,7 @@
     stroke: var(--text);
   }
   .node.plugin rect {
-    stroke: var(--warn);
+    stroke: var(--layer-plugin);
   }
   .node:hover rect,
   .node:focus-visible rect,

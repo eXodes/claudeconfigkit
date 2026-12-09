@@ -6,12 +6,10 @@
   import { href, route } from "../lib/router.svelte";
   import type { Entry } from "../lib/history/store";
   import type { Scope } from "../lib/history/restore";
-  import { markFor } from "../lib/views/layer";
   import { filterEntries, relativeTime, shortPath, sourceLabel, visibleFiles } from "../lib/views/timeline";
   import FileDiff from "../components/FileDiff.svelte";
   import RestoreDialog from "../components/RestoreDialog.svelte";
   import Icon from "../components/Icon.svelte";
-  import LayerMark from "../components/LayerMark.svelte";
 
   const PAGE = 50;
 
@@ -96,8 +94,6 @@
       {#if open[e.id]}
         <div class="body">
           {#each files as f (`${f.path}#${f.keyPath?.join(".") ?? ""}`)}
-            {@const layer = markFor(app.items, f.path)}
-            {#if layer}<LayerMark {layer} />{/if}
             <FileDiff
               file={f}
               open={files.length <= 3}
