@@ -488,14 +488,14 @@ const forcedRule = (file: string, sel: string) => {
 };
 
 test("an applying layer row and Effective cell keep an outline in forced colours", () => {
-  for (const [file, sel] of [["src/components/Inspector.svelte", "li.applies"], ["src/pages/Effective.svelte", "td.applies"]]) {
+  for (const [file, sel] of [["src/components/Inspector.svelte", "li.applies"], ["src/pages/Effective.svelte", "td.applies"], ["src/pages/Effective.svelte", ".block.applies"]]) {
     const body = forcedRule(file, sel);
     expect(body, file).toMatch(/outline:\s*2px solid CanvasText/);
     expect(body, file).toMatch(/outline-offset:\s*-2px/);
   }
 });
 
-test("the Effective detail row shows every layer in full and slides", () => {
+test("the Effective detail row markup loops every layer and uses slide with dur", () => {
   const [markup, style] = effectiveSrc.split("<style>");
   expect(markup).toContain('transition:slide={{ duration: dur("base") }}');
   expect(markup).toMatch(/import \{[^}]*\bslide\b[^}]*\} from "svelte\/transition"/);
@@ -506,9 +506,10 @@ test("the Effective detail row shows every layer in full and slides", () => {
   expect(detail).toContain("r.cells[col]");
   expect(markup.split("all {r.contributes.length} apply").length - 1).toBeGreaterThanOrEqual(2);
   expect(effectiveRule(".detail pre")).toMatch(/overflow-wrap:\s*anywhere/);
+  expect(effectiveRule(".panel")).toMatch(/padding:\s*var\(--s2\) 0;/);
   expect(effectiveRule(".detail pre")).toMatch(/max-height/);
   expect(effectiveRule(".detail pre")).toMatch(/background:\s*none/);
-  expect(effectiveRule(".detail pre")).toMatch(/padding:\s*0\b/);
+  expect(effectiveRule(".detail pre")).toMatch(/padding:\s*0;/);
   expect(effectiveRule(".block.applies")).toMatch(/font-weight:\s*600/);
   expect(effectiveRule(".block.applies")).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
   expect(effectiveRules((x) => /^\.block\.beaten(\s|$)/.test(x), "beaten block")).toContain("line-through");

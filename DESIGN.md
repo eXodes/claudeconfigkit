@@ -231,7 +231,7 @@ Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) m
 - **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
 - **Status** uses `err`, `warn` and `ok`, with 8% tints mixed from them into `bg` in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
 - **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from each other, from the terracotta accent and from `err`, `warn` and `ok`. `local` is a berry plum, at least 60 apart in RGB from the accent (`accent-600` in light, `accent` in dark), `warn` and `err`. Use the hues only in a layer mark, a Map layer node or a winner fill, never for status or emphasis.
-- **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it). `--text` on a winner tint (the hue mixed 18% into `bg` or `panel`) clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
+- **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it). `--text` on a winner tint (the hue mixed 18% into `bg`, measured on `bg` and `panel`) clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
 - **Diffs** use `add` and `del` as line backgrounds.
 
 ## Typography

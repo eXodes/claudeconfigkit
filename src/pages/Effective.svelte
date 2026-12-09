@@ -108,8 +108,9 @@
                     </div>
                     {#each COLS as [col, label]}
                       {@const cell = r.cells[col]}
-                      <div class="block {cellState(r, col)}" style="--hue: var({layerMark(col).token})">
-                        <h2>{label}</h2>
+                      {@const state = cellState(r, col)}
+                      <div class="block {state}" style="--hue: var({layerMark(col).token})">
+                        <h2>{label}{#if state === "applies"}<span class="sr">, applies</span>{:else if state === "beaten"}<span class="sr">, overridden</span>{/if}</h2>
                         {#if cell}
                           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                           <pre tabindex="0">{fullText(cell.value)}</pre>
@@ -192,7 +193,15 @@
     white-space: normal;
   }
   .panel {
-    padding: var(--s2);
+    padding: var(--s2) 0;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .grid {
     display: grid;

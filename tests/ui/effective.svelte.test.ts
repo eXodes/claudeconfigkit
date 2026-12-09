@@ -34,8 +34,8 @@ const click = (el: Element) => {
   (el as HTMLElement).click();
   flushSync();
 };
-const blocks = () => [...document.querySelectorAll(".detail .block")].map((b) => [b.querySelector("h2")!.textContent, b.querySelector("pre")?.textContent ?? b.querySelector(".value, .dash")?.textContent]);
-const block = (label: string) => [...document.querySelectorAll(".detail .block")].find((b) => b.querySelector("h2")!.textContent === label)!;
+const blocks = () => [...document.querySelectorAll(".detail .block")].map((b) => [b.querySelector("h2")!.firstChild!.textContent, b.querySelector("pre")?.textContent ?? b.querySelector(".value, .dash")?.textContent]);
+const block = (label: string) => [...document.querySelectorAll(".detail .block")].find((b) => b.querySelector("h2")!.firstChild!.textContent === label)!;
 
 it("the key button opens and closes the full merged value", () => {
   expect(blocks()).toEqual([]);
@@ -65,6 +65,14 @@ it("every layer shows its own full value under its column, with its state", () =
   expect(block("Project shared").querySelector("pre")!.textContent).toBe(JSON.stringify({ allow: ["B"] }, null, 2));
   expect(block("Desktop").className).toContain("empty");
   expect(block("Desktop").querySelector("pre")).toBeNull();
+});
+
+it("block headings say which layer applies or is overridden", () => {
+  click(toggle("setting:model"));
+  expect(block("Global").querySelector("h2")!.textContent).toContain("overridden");
+  click(toggle("setting:model"));
+  click(toggle("setting:permissions"));
+  expect(block("Global").querySelector("h2")!.textContent).toContain("applies");
 });
 
 it("a beaten layer keeps its full value and is marked beaten", () => {
