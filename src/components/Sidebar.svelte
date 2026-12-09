@@ -32,7 +32,7 @@
     min-height: 0;
   }
   .drag {
-    height: 36px;
+    height: var(--bar-h);
     flex: none;
     -webkit-app-region: drag;
   }

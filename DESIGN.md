@@ -96,6 +96,11 @@ spacing:
   s6: 32px
   s7: 48px
   s8: 64px
+  layout:
+    side-w: 200px
+    bar-h: 36px
+    row-h: 28px
+    inspector-min: 260px
 motion:
   fast:
     duration: 120ms
@@ -159,6 +164,7 @@ The front matter above is the source of truth for tokens. `src/app.css` mirrors 
 | `typography.xs` to `typography.xl`, `fontSize` | `--t-xs` to `--t-xl` |
 | `typography.mono.fontFamily` | `--mono` |
 | `rounded.X`, `spacing.sN` | `--r-X`, `--sN` |
+| `spacing.layout.X` | `--X` |
 | `motion.X.duration` | `--dur-X` |
 | `motion.base.timingFunction`, `motion.slow.timingFunction` | `--ease-out`, `--ease-emph` (`fast` repeats `base`) |
 

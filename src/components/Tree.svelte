@@ -245,7 +245,7 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    min-height: 28px;
+    min-height: var(--row-h);
     box-sizing: border-box;
     padding: 0 var(--s2) 0 var(--s6);
     white-space: nowrap;

@@ -30,6 +30,7 @@ const cssName = (path: string): string | undefined => {
   if (group === "typography" && a === "mono") return b === "fontFamily" ? "--mono" : undefined;
   if (group === "typography") return b === "fontSize" ? `--t-${a}` : undefined;
   if (group === "rounded") return `--r-${a}`;
+  if (group === "spacing" && a === "layout") return b ? `--${b}` : undefined;
   if (group === "spacing") return `--${a}`;
   if (group === "motion" && b === "duration") return `--dur-${a}`;
   if (path === "motion.base.timingFunction") return "--ease-out";
@@ -162,4 +163,15 @@ test("diff lines scroll by default with a full-width highlight, and wrap only on
 test("a long unbroken word in an answer wraps inside the page", () => {
   const ask = readFileSync("src/pages/Ask.svelte", "utf8");
   expect(ask).toMatch(/\.answer\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/);
+});
+
+test("layout sizes are tokens, not literals", () => {
+  expect(css.light).toMatchObject({ "--side-w": "200px", "--bar-h": "36px", "--row-h": "28px", "--inspector-min": "260px" });
+  for (const f of ["App", "components/Sidebar", "components/Tree", "components/Editor"]) {
+    const src = readFileSync(`src/${f}.svelte`, "utf8");
+    expect(src, f).not.toMatch(/grid-template-columns:\s*200px/);
+    expect(src, f).not.toMatch(/height:\s*(36|28)px/);
+    expect(src, f).not.toMatch(/font(-size)?:\s*\d+px/);
+  }
+  expect(appCss).toMatch(/\.badge\s*\{[^}]*border-radius: var\(--r-full\)/);
 });

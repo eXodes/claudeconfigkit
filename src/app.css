@@ -55,6 +55,10 @@
   --s6: 32px;
   --s7: 48px;
   --s8: 64px;
+  --side-w: 200px;
+  --bar-h: 36px;
+  --row-h: 28px;
+  --inspector-min: 260px;
 
   --t-xs: 11px;
   --t-sm: 12px;
@@ -493,7 +497,7 @@ pre {
 .badge {
   display: inline-block;
   padding: 0 var(--s2);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   font-size: var(--t-xs);
   font-weight: 500;
   line-height: 18px;

@@ -178,13 +178,13 @@
   }
   code {
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--t-sm);
     word-break: break-all;
   }
   textarea {
     min-height: 22rem;
     resize: vertical;
-    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: var(--t-sm)/1.5 var(--mono);
     tab-size: 2;
   }
   textarea[aria-invalid="true"] {
