@@ -1,0 +1,21 @@
+tests/mock/main.ts
+  s_8cad333868577f::t_41616583b360b8 20-24
+DESIGN.md
+  s_8cad333868577f::t_41616583b360b8 237,239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "62319c89f3876b4a9a13fff4a4a180005a88a723",
+  "prompts": {},
+  "sessions": {
+    "s_8cad333868577f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f948b47-293b-4601-b5f3-b6bb8f860c55",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
