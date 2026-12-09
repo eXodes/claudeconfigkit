@@ -1,0 +1,30 @@
+src/lib/actions.ts
+  s_8cad333868577f::t_6808e2eca6c70b 500-501
+  s_8cad333868577f::t_6aef8df4dd766e 83
+  s_8cad333868577f::t_727c9d25372e1b 48
+tests/actions.test.ts
+  s_8cad333868577f::t_451ce415a62821 154-187
+tests/scan/model.test.ts
+  s_8cad333868577f::t_43e21a1b9d0e84 235
+  s_8cad333868577f::t_2e5531ff133699 602-625
+  s_8cad333868577f::t_50ca977332c894 633
+src/lib/scan/plugin-state.ts
+  s_8cad333868577f::t_b10844e1c75831 26-33
+  s_8cad333868577f::t_b1178b754ed207 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6144a3e15a8b4cef4b7610853607f3d61b99f2f8",
+  "prompts": {},
+  "sessions": {
+    "s_8cad333868577f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f948b47-293b-4601-b5f3-b6bb8f860c55",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
