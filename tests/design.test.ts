@@ -326,11 +326,15 @@ test("page title and Inspector item name use the serif, and no label is uppercas
   for (const file of files) expect(readFileSync(`src/${file}`, "utf8"), file).not.toMatch(/text-transform:\s*uppercase/);
 });
 
-const inspectorRule = (sel: string) => {
+/** Bodies of the Inspector rules whose selector passes `match`; throws when none does, so an assertion cannot pass on nothing. */
+const inspectorRules = (match: (selector: string) => boolean, label: string) => {
   const src = readFileSync("src/components/Inspector.svelte", "utf8");
   const style = src.split("<style>")[1]?.replace(/\/\*[\s\S]*?\*\//g, "") ?? "";
-  return [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, s]) => s.split(",").some((x) => x.trim() === sel)).map(([, , body]) => body).join("\n");
+  const bodies = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, s]) => s.split(",").some((x) => match(x.trim()))).map(([, , body]) => body);
+  if (!bodies.length) throw new Error(`no Inspector rule matches ${label}`);
+  return bodies.join("\n");
 };
+const inspectorRule = (sel: string) => inspectorRules((s) => s === sel, sel);
 
 test("the Inspector lists the layers with the winner filled", () => {
   const markup = readFileSync("src/components/Inspector.svelte", "utf8").split("<style>")[0];
@@ -344,7 +348,10 @@ test("the Inspector lists the layers with the winner filled", () => {
   expect(applies).toMatch(/color:\s*var\(--on-layer\)/);
   expect(applies).not.toMatch(/var\(--text-[23]\)/);
   expect(inspectorRule("li.beaten .val")).toContain("text-decoration: line-through");
-  expect(inspectorRule("li.beaten")).not.toMatch(/background:\s*var\(--hue\)/);
-  expect(inspectorRule("li.neutral") + inspectorRule("li.neutral .val")).not.toContain("line-through");
+  const base = inspectorRule("li");
+  expect(base).not.toMatch(/background/);
+  expect(base).toMatch(/box-shadow:[^;]*var\(--line\)/);
+  expect(inspectorRules((s) => /^li\.beaten(\s|$)/.test(s), "beaten").replace(/text-decoration:[^;]*;/, "")).not.toMatch(/background|--hue|var\(--on-layer\)/);
+  expect(inspectorRule("li.neutral .val")).not.toContain("line-through");
   expect(inspectorRule("li.unset .val")).toMatch(/font-style:\s*italic/);
 });
