@@ -45,6 +45,7 @@ function resolveScript(i: Item, home: string, command: string): string | undefin
 
 export const hookMissingScript: Check = {
   id: "hook-missing-script",
+  title: "Hook script missing",
   async run(items, host) {
     const out: Finding[] = [];
     for (const i of live(items).filter((x) => x.kind === "hook" && !x.disabled)) {

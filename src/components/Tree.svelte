@@ -4,11 +4,12 @@
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
-  import { treeSections, type Row, type Section } from "../lib/views/tree";
+  import { rowDetail, sectionMixes, treeSections, type Row, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
   import { dur } from "../lib/motion";
   import Icon from "./Icon.svelte";
+  import LayerMark from "./LayerMark.svelte";
 
   let {
     items,
@@ -91,9 +92,11 @@
   }
 </script>
 
-{#snippet label(r: Row)}
+{#snippet label(r: Row, chip: boolean)}
+  {#if chip && r.layer}<LayerMark layer={r.layer} />{/if}
   <span class="name">{r.name}</span>
-  {#if r.detail}<span class="detail">{r.detail}</span>{/if}
+  {@const detail = rowDetail(r, chip)}
+  {#if detail}<span class="detail">{detail}</span>{/if}
 {/snippet}
 
 {#snippet section(s: Section)}
@@ -103,6 +106,7 @@
       {#each s.sections as c (c.key)}{@render section(c)}{/each}
     {:else}
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
+      {@const mixed = sectionMixes(s)}
       {#each s.groups as g (g.label)}
         <details {@attach follow} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>
@@ -114,11 +118,11 @@
                   <!-- a state row also stands for the project's own definition or entry behind it -->
                   {@const sel = r.item.id === selected || (!!r.def?.project && r.def.id === selected)}
                   <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
-                    {@render label(r)}
+                    {@render label(r, mixed)}
                     {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
                   </a>
                 {:else}
-                  <span class="row" class:off={r.off}>{@render label(r)}</span>
+                  <span class="row" class:off={r.off}>{@render label(r, mixed)}</span>
                 {/if}
               </li>
             {/each}
@@ -188,10 +192,8 @@
     color: var(--text);
   }
   summary {
-    font-size: var(--t-xs);
+    font-size: var(--t-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--text-2);
   }
   .group summary {
@@ -203,8 +205,6 @@
   .plugin > summary {
     font-size: var(--t-md);
     font-weight: 500;
-    text-transform: none;
-    letter-spacing: normal;
   }
   .grp {
     margin: var(--s3) 0 0;
@@ -227,8 +227,6 @@
   .note {
     margin-left: var(--s2);
     font-weight: 500;
-    text-transform: none;
-    letter-spacing: normal;
     color: var(--warn);
   }
   .plugin .note {
@@ -245,7 +243,7 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    min-height: 28px;
+    min-height: var(--row-h);
     box-sizing: border-box;
     padding: 0 var(--s2) 0 var(--s6);
     white-space: nowrap;
@@ -265,15 +263,18 @@
   }
   a.sel {
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
     color: var(--sel-text);
-  }
-  a.sel .detail {
-    color: inherit;
   }
   a.off .name,
   .row.off .name {
     color: var(--text-2);
     text-decoration: line-through;
+  }
+  a :global(.layer-chip),
+  .row :global(.layer-chip) {
+    flex: none;
   }
   .name {
     overflow: hidden;

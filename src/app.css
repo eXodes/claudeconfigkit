@@ -46,6 +46,14 @@
   --ok-bg: color-mix(in srgb, var(--ok) 8%, var(--bg));
   --add: #e3f2e6;
   --del: #fbe6e3;
+  --layer-managed: #5b3fd0;
+  --layer-desktop: #7a4a8c;
+  --layer-global: #0e7c86;
+  --layer-project: #2d6ae3;
+  --layer-local: #b0287a;
+  --layer-plugin: #5e7a1e;
+  --layer-claude-ai: #3a6e8f;
+  --on-layer: #fff;
 
   --s1: 4px;
   --s2: 8px;
@@ -55,6 +63,10 @@
   --s6: 32px;
   --s7: 48px;
   --s8: 64px;
+  --side-w: 200px;
+  --bar-h: 36px;
+  --row-h: 28px;
+  --inspector-min: 260px;
 
   --t-xs: 11px;
   --t-sm: 12px;
@@ -77,6 +89,7 @@
   --dur-slow: 260ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-emph: cubic-bezier(0.3, 0, 0.1, 1);
+  --serif: ui-serif, "New York", Georgia, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -102,6 +115,14 @@
     --ok: #7cc68a;
     --add: #1f3a26;
     --del: #46231f;
+    --layer-managed: #a594ff;
+    --layer-desktop: #d3a0e6;
+    --layer-global: #4fc3cf;
+    --layer-project: #7ea8ff;
+    --layer-local: #f27ac8;
+    --layer-plugin: #b4d467;
+    --layer-claude-ai: #8cc4e8;
+    --on-layer: var(--grey-900);
   }
 }
 
@@ -170,6 +191,15 @@ button.primary {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
+}
+button.primary:disabled {
+  background: var(--panel);
+  border-color: var(--line);
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--text-3);
+  opacity: 1;
+  cursor: not-allowed;
 }
 button.primary:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -475,8 +505,10 @@ pre {
   margin-bottom: var(--s4);
 }
 .page-head h1 {
+  font-family: var(--serif);
   font-size: var(--t-xl);
   font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .page-head > :last-child:not(:first-child) {
@@ -493,7 +525,7 @@ pre {
 .badge {
   display: inline-block;
   padding: 0 var(--s2);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   font-size: var(--t-xs);
   font-weight: 500;
   line-height: 18px;
@@ -507,6 +539,19 @@ pre {
 .badge.warn {
   color: var(--warn);
   background: var(--warn-bg);
+}
+
+.layer-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* one width for every chip, so names after a chip line up */
+  min-width: 24px;
+  height: 16px;
+  padding: 0 var(--s1);
+  border-radius: var(--r-full);
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 14%, var(--panel));
 }
 
 .callout {

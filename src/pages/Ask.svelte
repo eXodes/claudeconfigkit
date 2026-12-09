@@ -143,6 +143,8 @@
     padding: var(--s2) var(--s3);
     border-radius: var(--r-md);
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
   }
   .answer {
     display: grid;
@@ -156,7 +158,9 @@
     padding: 0 var(--s2);
     border-radius: var(--r-sm);
     background: var(--sel);
-    color: var(--text-2);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
+    color: var(--sel-text);
     font-size: var(--t-sm);
   }
   .chip.bad {

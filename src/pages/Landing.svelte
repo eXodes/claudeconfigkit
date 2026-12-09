@@ -4,6 +4,7 @@
   import { iconSvg } from "../lib/icon";
   import { desktopLink } from "../lib/platform/desktop-link";
   import { PAGES } from "../lib/router.svelte";
+  import { layerMark, type LayerKey } from "../lib/views/layer";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
 
@@ -64,17 +65,26 @@
     }
   };
 
-  // Sample data for the preview, shaped like the Home view.
-  const TREE: [string, [string, [string, string?][]][]][] = [
-    ["Global", [["Settings", [["model"], ["theme"]]], ["Hooks", [["PreToolUse", "error"]]], ["MCP servers", [["github", "warning"]]], ["CLAUDE.md", [["CLAUDE.md"]]]]],
-    ["demo-shop", [["Settings", [["permissions"]]], ["MCP servers", [["github", "warning"]]]]],
+  // Sample data for the preview, shaped like the Home view with a project setting selected.
+  // A layer shows only in sections whose rows come from more than one layer, as in the app.
+  const TREE: [string, [string, [string, string?, LayerKey?, boolean?][]][]][] = [
+    ["Global", [["Settings", [["model"]]], ["Hooks", [["PreToolUse", "error"]]]]],
+    [
+      "demo-shop",
+      [
+        ["Settings", [["model", undefined, "project-local", true]]],
+        ["MCP servers", [["github", "warning", "project-shared"], ["claude.ai Gmail", undefined, "claude-ai"]]],
+        ["Skills", [["release", undefined, "project-local"], ["deploy", undefined, "global"], ["lint", undefined, "plugin"]]],
+      ],
+    ],
   ];
-  const duplicate = 'MCP server "github" is defined in multiple scopes';
-  const FINDINGS = [
-    ["hook-missing-script", [["error", "PreToolUse", "Hook script not found: ~/.claude/hooks/format.sh", "~/.claude/settings.json"]]],
-    ["mcp-duplicate", [["warning", "github", duplicate, "~/.claude.json"], ["warning", "github", duplicate, "~/demo-shop/.mcp.json"]]],
-  ] as const;
-  const CHANGES = ["Edited in app · 2 min ago · ~/.claude/settings.json", "Changed outside the app · yesterday · ~/demo-shop/.mcp.json"];
+  const LAYERS: [LayerKey, string, "applies" | "beaten" | "unset"][] = [
+    ["managed", "not set", "unset"],
+    ["project-local", '"haiku"', "applies"],
+    ["project-shared", '"opus"', "beaten"],
+    ["global", '"sonnet"', "beaten"],
+  ];
+  const local = layerMark("project-local");
 
   const features = [
     ["Home", "Open on a health overview, then browse every config item in a layered tree (Desktop, Global, Managed, Plugins, each project) with an inspector for the source file, key and what overrides it."],
@@ -126,29 +136,34 @@
         <span class="row label"><Icon name="chevron" size={10} />{section}</span>
         {#each groups as [group, items]}
           <span class="row group"><Icon name="chevron" size={10} />{group}<small class="faint">{items.length}</small></span>
-          {#each items as [name, severity]}
-            <span class="row item">{name}{#if severity}<i class="dot {severity}"></i>{/if}</span>
+          {#each items as [name, severity, layer, selected]}
+            {@const m = layer && layerMark(layer)}
+            <span class="row item" class:selected>
+              {#if m}<span class="layer-chip" style="--hue: var({m.token})"><Icon name={m.icon} size={13} /></span>{/if}
+              <span class="name">{name}</span>{#if severity}<i class="dot {severity}"></i>{/if}
+            </span>
           {/each}
         {/each}
       {/each}
     </div>
-    <div class="overview">
-      <strong>1 error · 2 warnings</strong>
-      <div class="compose">
-        <span class="prompt faint">Describe a change to your config</span>
-        <span class="btn send">Send</span>
-      </div>
-      {#each FINDINGS as [check, rows]}
-        <em>{check}</em>
-        {#each rows as [severity, name, message, file]}
-          <span class="row"><i class="dot {severity}"></i><b>{name}</b><span class="message muted">{message}</span><span class="path faint">{file}</span></span>
-        {/each}
+    <div class="inspector">
+      <strong class="title">model</strong>
+      <span class="meta">
+        <span class="layer-chip" style="--hue: var({local.token})"><Icon name={local.icon} size={13} /></span>
+        <span class="badge">setting</span>
+      </span>
+      <span class="muted">The model Claude Code uses in this project.</span>
+      <em>Layers</em>
+      {#each LAYERS as [key, value, state]}
+        {@const m = layerMark(key)}
+        <span class="layer {state}" style="--hue: var({m.token})">
+          <span class="band"><Icon name={m.icon} /></span>
+          <span class="who">{m.label}{#if state === "applies"}<b>applies</b>{/if}</span>
+          <code>{value}</code>
+        </span>
       {/each}
-      <em>Recent changes</em>
-      {#each CHANGES as change}
-        <span class="row muted">{change}</span>
-      {/each}
-      <span class="more">View all</span>
+      <em>File</em>
+      <code class="file">~/demo-shop/.claude/settings.local.json</code>
     </div>
   </div>
 
@@ -187,8 +202,10 @@
   }
   /* The hero title sits above the type scale on purpose; it shrinks so one long word fits a 320px screen. */
   .hero {
+    font-family: var(--serif);
     font-size: clamp(1.5rem, 8vw, 2.25rem);
     font-weight: 600;
+    letter-spacing: -0.01em;
     margin: 0 0 var(--s2);
     display: flex;
     align-items: center;
@@ -295,8 +312,13 @@
     border-radius: var(--r-sm);
     color: var(--text-2);
   }
+  .side .row:not(.active) :global(svg) {
+    color: var(--text-3);
+  }
   .side .active {
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
     color: var(--sel-text);
   }
   .side .badge {
@@ -331,12 +353,10 @@
   em {
     font-style: normal;
     font-weight: 600;
-    font-size: var(--t-xs);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: var(--t-sm);
     color: var(--text-2);
   }
-  .tree .row :global(svg) {
+  .tree .row > :global(svg) {
     rotate: 90deg;
   }
   .group {
@@ -355,63 +375,91 @@
   .item .dot {
     margin-left: auto;
   }
-  .preview > .overview {
-    padding-inline: var(--s5);
-  }
-  .overview strong {
-    font-size: var(--t-xl);
-  }
-  .compose {
-    display: flex;
-    gap: var(--s2);
-    margin-top: var(--s4);
-  }
-  .prompt {
-    flex: 1;
-    min-width: 0;
-    padding: var(--s1) var(--s2);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    background: var(--panel);
-    box-shadow: var(--inset);
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .send {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--on-primary);
-    opacity: 0.5;
-  }
-  em {
-    margin: var(--s5) 0 var(--s1);
-  }
-  .overview b {
+  .item .layer-chip {
     flex: none;
-    color: var(--link);
-    font-weight: 500;
   }
-  .message,
-  .path,
-  .overview .row.muted {
+  .item .name {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .message {
-    flex: 1;
-    min-width: 0;
+  .item.selected {
+    border-radius: var(--r-sm);
+    background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
+    color: var(--sel-text);
   }
-  .path {
-    max-width: 35%;
+  .preview > .inspector {
+    gap: var(--s1);
+    padding-inline: var(--s5);
   }
-  .overview .row.muted {
-    display: block;
-    line-height: 26px;
-    flex: none;
+  .title {
+    font-family: var(--serif);
+    font-size: var(--t-xl);
+    letter-spacing: -0.01em;
   }
-  .more {
-    color: var(--link);
-    text-decoration: underline;
+  .meta {
+    display: flex;
+    gap: var(--s1);
+  }
+  em {
+    margin: var(--s4) 0 var(--s1);
+  }
+  /* the Inspector Layers section: the layer that applies is solid, the ones it beat are hollow */
+  .layer {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    min-height: var(--row-h);
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: var(--t-sm);
+    color: var(--text-2);
+  }
+  .band {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    padding: 0 var(--s2);
+    border-radius: var(--r-sm) 0 0 var(--r-sm);
+    color: var(--hue);
+    background: color-mix(in srgb, var(--hue) 14%, var(--bg));
+  }
+  .who {
+    padding: 0 var(--s2);
+    white-space: nowrap;
+  }
+  .who b {
+    margin-left: var(--s2);
+  }
+  .layer code {
+    padding-right: var(--s2);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .layer.applies {
+    background: var(--hue);
+    color: var(--on-layer);
+    box-shadow: none;
+  }
+  .layer.applies .band {
+    color: var(--on-layer);
+    background: rgb(0 0 0 / 0.2);
+  }
+  .layer.beaten code {
+    text-decoration: line-through;
+  }
+  .layer.unset code {
+    font-family: inherit;
+    font-style: italic;
+  }
+  .file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-2);
   }
   @media (max-width: 40rem) {
     .preview {
@@ -443,7 +491,7 @@
     padding: var(--s2) 0;
     border-bottom: 1px solid var(--grey-200);
   }
-  code {
+  section code {
     background: var(--grey-100);
     padding: 0.1em 0.35em;
     border-radius: var(--r-sm);

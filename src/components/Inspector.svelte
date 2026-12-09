@@ -11,7 +11,12 @@
   import type { Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
+  import { itemLayer, layerMark } from "../lib/views/layer";
+  import { layerRows } from "../lib/views/layers";
+  import { truncate, valueText } from "../lib/views/format";
+  import { checkTitle } from "../lib/checks";
   import Icon from "./Icon.svelte";
+  import LayerMark from "./LayerMark.svelte";
   import Markdown from "./Markdown.svelte";
 
   let { item, onedit }: { item: Item; onedit: () => void } = $props();
@@ -26,6 +31,7 @@
     plugin: "Plugin",
   };
 
+  const layers = $derived(layerRows(app.items, item));
   const overrides = $derived.by(() => {
     const col = COLS.find((c) => c === item.layer);
     if (!col) return [];
@@ -107,7 +113,7 @@
   <header>
     <h2>{item.name}</h2>
     <p class="meta">
-      <span class="badge">{LAYER[item.layer] ?? item.layer}</span>
+      <LayerMark layer={itemLayer(item)} />
       <span class="badge">{item.kind}</span>
       {#if item.disabled}<span class="badge warn">disabled</span>{:else if mode !== "on"}<span class="badge">{SKILL_MODES[mode]}</span>{/if}
     </p>
@@ -117,8 +123,29 @@
   {#if item.error}<p class="callout err">{item.error}</p>{/if}
   {#if locked}<p class="callout">{locked}</p>{/if}
   {#each findings as f}
-    <p class="callout {f.severity === 'error' ? 'err' : f.severity === 'warning' ? 'warn' : ''}"><b>{f.check}</b> {f.message}</p>
+    <p class="callout {f.severity === 'error' ? 'err' : f.severity === 'warning' ? 'warn' : ''}"><b>{checkTitle(f.check)}</b> {f.message}</p>
   {/each}
+
+  {#if layers}
+    <section>
+      <h3>Layers</h3>
+      <ul>
+        {#each layers as row (row.layer)}
+          {@const mark = layerMark(row.layer)}
+          {@const text = row.state === "unset" ? "" : valueText(row.value)}
+          <li class={row.state} style="--hue: var({mark.token})">
+            <span class="band"><Icon name={mark.icon} /></span>
+            <span class="name">{mark.label}{#if row.state === "applies"}<span class="sr">{", "}</span><b>applies</b>{:else if row.state === "beaten"}<span class="sr">, overridden</span>{/if}</span>
+            {#if row.state === "unset"}
+              <span class="val">not set</span>
+            {:else}
+              <code class="val" title={text}>{truncate(text, 80)}</code>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
   <dl>
     <dt class="faint">File</dt>
@@ -133,7 +160,7 @@
     {/if}
     {#if definition}
       <dt class="faint">Defined in</dt>
-      <dd><a href={href("home", definition.id)}>{definition.file}</a></dd>
+      <dd><LayerMark layer={itemLayer(definition)} /> <a href={href("home", definition.id)}>{definition.file}</a></dd>
     {/if}
     {#if customEnv.length}
       <dt class="faint">Custom variables</dt>
@@ -147,7 +174,7 @@
       <dt class="faint">Overridden by</dt>
       <dd>
         {#each overrides as o}
-          <a href={href("home", o.itemId)}>{LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
+          <a href={href("home", o.itemId)}><LayerMark layer={o.layer} decorative /> {LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
         {/each}
       </dd>
     {/if}
@@ -224,17 +251,104 @@
   }
   h2 {
     margin: 0;
+    font-family: var(--serif);
     font-size: var(--t-xl);
     font-weight: 600;
+    letter-spacing: -0.01em;
     word-break: break-all;
   }
   h3 {
     margin: var(--s4) 0 0;
-    font-size: var(--t-xs);
+    font-size: var(--t-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--text-2);
+  }
+  section h3 {
+    margin: 0 0 var(--s2);
+  }
+  ul {
+    display: grid;
+    gap: var(--s1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-sm);
+  }
+  li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    min-height: var(--row-h);
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .band {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    padding: 0 var(--s2);
+    border-radius: var(--r-sm) 0 0 var(--r-sm);
+    color: var(--hue);
+    background: color-mix(in srgb, var(--hue) 14%, var(--bg));
+  }
+  .name {
+    padding: 0 var(--s2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .name b {
+    margin-left: var(--s2);
+    font-weight: 600;
+  }
+  .val {
+    min-width: 0;
+    padding: 0 var(--s2) 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    font-family: var(--mono);
+    background: none;
+  }
+  li.applies {
+    background: var(--hue);
+    color: var(--on-layer);
+    box-shadow: none;
+  }
+  li.applies .band {
+    color: var(--on-layer);
+    background: rgb(0 0 0 / 0.2);
+  }
+  li.applies .name,
+  li.applies .val {
+    color: var(--on-layer);
+  }
+  li.beaten .val {
+    text-decoration: line-through;
+    color: var(--text-2);
+  }
+  li.neutral .val {
+    color: var(--text);
+  }
+  li.unset .val {
+    font-style: italic;
+    font-family: inherit;
+    color: var(--text-2);
+  }
+  /* Forced colours drop the solid fill, so the applying row needs a line of its own. */
+  @media (forced-colors: active) {
+    li.applies {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .meta {
     display: flex;

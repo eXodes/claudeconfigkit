@@ -2,6 +2,7 @@ import { isProject, live, type Check, type Finding } from "./types";
 
 export const settingShadowed: Check = {
   id: "setting-shadowed",
+  title: "Shadowed setting",
   async run(items) {
     const ok = live(items).filter((i) => i.kind === "setting");
     const projects = new Map<string, Set<string>>();

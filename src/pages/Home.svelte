@@ -94,7 +94,7 @@
 <style>
   .home {
     display: grid;
-    grid-template-columns: min(var(--tree-w), 50%) auto 1fr;
+    grid-template-columns: min(var(--tree-w), 50%) auto minmax(var(--inspector-min), 1fr);
     height: 100%;
     min-height: 0;
   }

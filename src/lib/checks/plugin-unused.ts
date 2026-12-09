@@ -2,6 +2,7 @@ import { live, type Check } from "./types";
 
 export const pluginUnused: Check = {
   id: "plugin-unused",
+  title: "Unused plugin",
   async run(items) {
     return live(items)
       .filter((i) => i.kind === "plugin" && i.value === false)

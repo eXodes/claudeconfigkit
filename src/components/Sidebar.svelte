@@ -32,7 +32,7 @@
     min-height: 0;
   }
   .drag {
-    height: 36px;
+    height: var(--bar-h);
     flex: none;
     -webkit-app-region: drag;
   }
@@ -61,8 +61,16 @@
     background: var(--hover);
     color: var(--text);
   }
+  a:not(.active) :global(svg) {
+    color: var(--text-3);
+  }
+  a:not(.active):hover :global(svg) {
+    color: inherit;
+  }
   a.active {
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
     color: var(--sel-text);
   }
   .label {

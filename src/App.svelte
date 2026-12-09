@@ -116,7 +116,7 @@
   .app {
     flex: 1;
     display: grid;
-    grid-template-columns: 200px 1fr;
+    grid-template-columns: var(--side-w) 1fr;
     min-height: 0;
   }
   main {
@@ -131,7 +131,7 @@
     min-height: 0;
   }
   .drag {
-    height: 36px;
+    height: var(--bar-h);
     flex: none;
     display: flex;
     align-items: center;
