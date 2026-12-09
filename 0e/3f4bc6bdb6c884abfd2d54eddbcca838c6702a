@@ -1,0 +1,58 @@
+src/components/RestoreDialog.svelte
+  s_1b3c04cb908fd5::t_a79a11873a7452 108
+src/pages/Map.svelte
+  s_1b3c04cb908fd5::t_a79a11873a7452 217,246,267,269,315
+src/pages/Effective.svelte
+  s_1b3c04cb908fd5::t_a79a11873a7452 165,203
+DESIGN.md
+  s_1b3c04cb908fd5::t_8c375f074b0efd 236
+  s_1b3c04cb908fd5::t_7f52f29dcc042b 207
+  s_1b3c04cb908fd5::t_64fa1719a7bf7b 4,7-24,31-33,37-39
+  s_1b3c04cb908fd5::t_b2d0a8deb6aee6 211,215-224,227-232
+  s_1b3c04cb908fd5::t_a9e3280ce17823 77
+  s_1b3c04cb908fd5::t_de105f475112fe 174
+  s_1b3c04cb908fd5::t_94dc3b40f74f1a 322
+  s_1b3c04cb908fd5::t_45de04848f23da 328
+  s_1b3c04cb908fd5::t_f6919103dadb06 387
+  s_1b3c04cb908fd5::t_d3770c03fb97cf 188
+  s_1b3c04cb908fd5::t_7f43595555b9d6 323
+  s_1b3c04cb908fd5::t_fbef5bc97ba6af 321
+  s_1b3c04cb908fd5::t_e661944eac5cc3 49
+  s_1b3c04cb908fd5::t_14f26e83434a78 320
+  s_1b3c04cb908fd5::t_570c6a59344479 198-199
+  s_1b3c04cb908fd5::t_4bb43dbc685a4b 235
+  s_1b3c04cb908fd5::t_bf773d25b3e5a5 59-63,65-67
+  s_1b3c04cb908fd5::t_5b06c8e848774a 285-286
+src/pages/Landing.svelte
+  s_1b3c04cb908fd5::t_4d7a58877e0fdd 240-241,246,259-260
+tests/design.test.ts
+  s_1b3c04cb908fd5::t_da7b04247ddbf5 310,316-319
+  s_1b3c04cb908fd5::t_f10415588e68f9 129,133
+  s_1b3c04cb908fd5::t_bc7816b21696e3 191-198
+  s_1b3c04cb908fd5::t_16e8a0265d2573 221,223-229,235,237,239-242
+src/app.css
+  s_1b3c04cb908fd5::t_59e944994dc9af 4-21,28-30,35-39
+  s_1b3c04cb908fd5::t_f44766537d8744 103-107,109-112
+  s_1b3c04cb908fd5::t_f8da8c4b3eb8ad 148,152
+  s_1b3c04cb908fd5::t_52e0f9a7e88795 85-86
+  s_1b3c04cb908fd5::t_ff977bf037f03a 53
+  s_1b3c04cb908fd5::t_c0432a933e7972 585,589-590
+  s_1b3c04cb908fd5::t_3b3d07ff5b9bcd 122
+  s_1b3c04cb908fd5::t_3f06204ee5c778 226,247,591,650,667,724
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e3f4bc6bdb6c884abfd2d54eddbcca838c6702a",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
