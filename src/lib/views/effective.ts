@@ -63,6 +63,14 @@ function modeOf(r: Row): Row["mode"] {
   return mergeable && (values.every(Array.isArray) || values.every(isObj)) ? "merge" : "override";
 }
 
+export type CellState = "applies" | "beaten" | "neutral" | "empty";
+
+export function cellState(r: Row, col: Column): CellState {
+  if (!r.cells[col]) return "empty";
+  if (r.contributes.includes(col)) return "applies";
+  return col === "desktop" ? "neutral" : "beaten";
+}
+
 export function effective(items: Item[], project: string): Row[] {
   const rows = new Map<string, Row>();
   const managed = new Set<string>();
