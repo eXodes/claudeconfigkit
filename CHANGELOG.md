@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/eXodes/claudeconfigkit/compare/v0.2.0...v0.3.0) (2026-12-09)
+
+
+### Features
+
+* **effective:** show the applied value instead of conflict flags ([#21](https://github.com/eXodes/claudeconfigkit/issues/21)) ([c085b77](https://github.com/eXodes/claudeconfigkit/commit/c085b7703ad1b99fd9476007c84d0309fc0f05c3))
+* **inspector:** show details for every item kind ([#26](https://github.com/eXodes/claudeconfigkit/issues/26)) ([d67bb3c](https://github.com/eXodes/claudeconfigkit/commit/d67bb3c32e2be26caea69d495fb27b1c6bc8adad))
+* **tree:** show and toggle what each project actually loads ([#25](https://github.com/eXodes/claudeconfigkit/issues/25)) ([38b904c](https://github.com/eXodes/claudeconfigkit/commit/38b904c29a3eed100befd3c53d6032dfe3fd4ffa))
+
+
+### Bug Fixes
+
+* **landing:** open the installed app and refresh stale copy ([#23](https://github.com/eXodes/claudeconfigkit/issues/23)) ([d7953d1](https://github.com/eXodes/claudeconfigkit/commit/d7953d1e8fd3e7d9c99d3227c87935754c8e01ed))
+* transparent screenshot, self-updating bundle badge, publish without gh ([#24](https://github.com/eXodes/claudeconfigkit/issues/24)) ([b2f7586](https://github.com/eXodes/claudeconfigkit/commit/b2f75869321de999ca15ef7e8ba328437866dc5b))
+* **tree:** align plugin labels and group chevron gap ([#27](https://github.com/eXodes/claudeconfigkit/issues/27)) ([94843b1](https://github.com/eXodes/claudeconfigkit/commit/94843b17a625a6c47c3cc48293cbdbec1b6228d5))
+* **tree:** start collapsed and label the toggle from what is open ([#28](https://github.com/eXodes/claudeconfigkit/issues/28)) ([e578ba2](https://github.com/eXodes/claudeconfigkit/commit/e578ba23e7f399b4a11739f6327597ecc517f22f))
+
 ## [0.2.0](https://github.com/eXodes/claudeconfigkit/compare/v0.1.0...v0.2.0) (2026-12-07)
 
 
