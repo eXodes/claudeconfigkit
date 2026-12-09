@@ -223,6 +223,48 @@ describe("ownedLines", () => {
       { text: "}" },
     ]);
   });
+  it("every beaten layer is struck in order, even when two of them agree", () => {
+    const r = rowOf(
+      "setting:model",
+      item({ kind: "setting", name: "model", value: "a" }),
+      item({ kind: "setting", name: "model", value: "a", ...shared }),
+      item({ kind: "setting", name: "model", value: "b", ...local }),
+    );
+    expect(ownedLines(r)).toEqual([
+      { text: "a", layer: "global", lost: true },
+      { text: "a", layer: "project-shared", lost: true },
+      { text: "b", layer: "project-local" },
+    ]);
+  });
+  it("a lower value equal to the winner is not repeated, whatever sits between", () => {
+    const r = rowOf(
+      "setting:model",
+      item({ kind: "setting", name: "model", value: "a" }),
+      item({ kind: "setting", name: "model", value: "b", ...shared }),
+      item({ kind: "setting", name: "model", value: "a", ...local }),
+    );
+    expect(ownedLines(r)).toEqual([
+      { text: "b", layer: "project-shared", lost: true },
+      { text: "a", layer: "project-local" },
+    ]);
+  });
+  it("the same rules hold for a key inside a merged object", () => {
+    const env = (...xs: string[]) =>
+      ownedLines(rowOf("setting:env", ...xs.map((X, i) => item({ kind: "setting", name: "env", value: { X }, ...[{}, shared, local][i] }))));
+    expect(env("a", "a", "b")).toEqual([
+      { text: "{" },
+      { text: '  "X": "a"', layer: "global", lost: true },
+      { text: '  "X": "a"', layer: "project-shared", lost: true },
+      { text: '  "X": "b"', layer: "project-local" },
+      { text: "}" },
+    ]);
+    expect(env("a", "b", "a")).toEqual([
+      { text: "{" },
+      { text: '  "X": "b"', layer: "project-shared", lost: true },
+      { text: '  "X": "a"', layer: "project-local" },
+      { text: "}" },
+    ]);
+  });
   it("a beaten nested object is struck whole and empty containers stay plain", () => {
     expect(ownedLines(shapes())).toEqual([
       { text: "{" },

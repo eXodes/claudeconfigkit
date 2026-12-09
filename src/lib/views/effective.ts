@@ -88,8 +88,8 @@ function open(n: Node): Node {
   return { lost: n.lost, arr, kids: new Map(entries.map(([k, x]) => [k, leaf(x, n.layer!)])) };
 }
 
-const beat = (n: Node, v: unknown, layer: Column): Node =>
-  !n.kids && stable(n.v) === stable(v) ? leaf(v, layer, n.lost) : leaf(v, layer, [n]);
+// Every beaten value is kept, lowest first; render drops the ones equal to the final winner.
+const beat = (n: Node, v: unknown, layer: Column): Node => leaf(v, layer, [...n.lost, { ...n, lost: [] }]);
 
 // Mirrors `layer()`: arrays union by `stable()` keeping first position and the higher owner, objects recurse, else higher wins.
 function merge(n: Node, v: unknown, layer: Column): Node {
@@ -111,7 +111,9 @@ function merge(n: Node, v: unknown, layer: Column): Node {
 
 function render(n: Node, pad: string, head: string, comma: string, lost: boolean): OwnedLine[] {
   const line = (text: string, layer?: Column): OwnedLine => ({ text, ...(layer && { layer }), ...(lost && { lost }) });
-  const out = n.lost.flatMap((b) => render(b, pad, head, comma, true));
+  const out = n.lost
+    .filter((b) => n.kids || b.kids || stable(b.v) !== stable(n.v))
+    .flatMap((b) => render(b, pad, head, comma, true));
   if (n.kids) {
     const [o, c] = n.arr ? "[]" : "{}";
     if (!n.kids.size) return [...out, line(pad + head + o + c + comma)];
