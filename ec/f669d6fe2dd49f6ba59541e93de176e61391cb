@@ -1,0 +1,53 @@
+src/app.css
+  s_1b3c04cb908fd5::t_038c2823ff4754 4-14,21-25,30-33
+  s_1b3c04cb908fd5::t_f3fa0d88e90587 79-80
+  s_1b3c04cb908fd5::t_479a7404300598 105-112
+  s_1b3c04cb908fd5::t_ce54c0140cbeb9 96-97,99
+  s_1b3c04cb908fd5::t_0c9b955315c0bc 571-572
+  s_1b3c04cb908fd5::t_efb6fa3509f3f2 43-50
+  s_1b3c04cb908fd5::t_11772e7d57ee43 651
+  s_ab1a0420e66055::t_de1cc5bfb3b204 135,139,213,234,634,708
+DESIGN.md
+  s_1b3c04cb908fd5::t_6c9dc254c31f2e 4,7-17,24-27,31-32,38-45,52-53,60-67
+  s_1b3c04cb908fd5::t_0eb08feda01f69 182,193,198-199,202,249-250,283-284,289
+  s_1b3c04cb908fd5::t_8c9ebfca97798b 159
+src/components/RestoreDialog.svelte
+  s_1b3c04cb908fd5::t_45a4d202316bf0 108
+src/pages/Landing.svelte
+  s_1b3c04cb908fd5::t_04f04fe03ea91a 237
+  s_1b3c04cb908fd5::t_4b67c1c19f6476 236,242,255-256
+tests/design.test.ts
+  s_1b3c04cb908fd5::t_ec35d55045757e 246
+  s_1b3c04cb908fd5::t_6f7e8a0fee5aea 256
+  s_1b3c04cb908fd5::t_004c5bf03facc4 129,133
+  s_1b3c04cb908fd5::t_23f22fe3207913 183-197,199-200,202,204,206,208-230
+src/pages/Effective.svelte
+  s_1b3c04cb908fd5::t_45a4d202316bf0 161
+src/pages/Map.svelte
+  s_1b3c04cb908fd5::t_45a4d202316bf0 216,260,262,308
+  s_1b3c04cb908fd5::t_ed1736e982b15c 245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ecf669d6fe2dd49f6ba59541e93de176e61391cb",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    },
+    "s_ab1a0420e66055": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aimpl-task-9b-b9defddeab6980aa",
+        "model": "unknown"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
