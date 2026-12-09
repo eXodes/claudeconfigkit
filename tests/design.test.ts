@@ -293,11 +293,30 @@ test("a disabled primary button is neutral, not a faded fill", () => {
   for (const scheme of SCHEMES) expect(contrast(rgb(hex(scheme, "--text-3")), rgb(hex(scheme, bg))), scheme).toBeGreaterThanOrEqual(4.5);
 });
 
-test("DESIGN.md opens with the brief and the four principles", () => {
+test("DESIGN.md opens with the brief and the five principles", () => {
   const doc = readFileSync("DESIGN.md", "utf8");
   const overview = doc.match(/\n## Overview\n([\s\S]*?)\n## /)?.[1] ?? "";
+  expect(overview).toContain("Stratified and quiet");
   expect(overview).toContain("Chrome recedes; the config is the content.");
-  for (const name of ["Layers are the story", "Work over chrome", "Structure felt, not seen", "Text is the interface"]) expect(overview).toContain(name);
+  for (const name of ["Layers are the story", "Work over chrome", "Structure felt, not seen", "Text is the interface", "The winner is solid"])
+    expect(overview).toContain(name);
+});
+
+test("DESIGN.md describes Strata type and icons, and no accent", () => {
+  const doc = readFileSync("DESIGN.md", "utf8");
+  expect(doc).toContain("--serif");
+  expect(doc).toMatch(/[Ss]entence case/);
+  for (const icon of ["shield", "monitor", "globe", "folder", "folder-dashed", "plug", "cloud"]) expect(doc).toContain(`\`${icon}\``);
+  expect(doc).toContain("Winner treatment");
+  for (const gone of ["terracotta", "--accent", "Warm productivity"]) expect(doc).not.toContain(gone);
+});
+
+test("the behaviour doc covers the Inspector Layers section and the Effective cell states", () => {
+  const doc = readFileSync("docs/ui-behaviour.md", "utf8");
+  const layers = doc.match(/\n### Layers\n([\s\S]*?)\n##/)?.[1] ?? "";
+  for (const word of ["applies", "not set", "Managed", "Desktop"]) expect(layers, word).toContain(word);
+  const cells = doc.match(/\n## Effective\n([\s\S]*?)(\n## |$)/)?.[1] ?? "";
+  for (const word of ["applies", "beaten", "neutral"]) expect(cells, word).toContain(word);
 });
 
 test("DESIGN.md keeps visual rules and points to the behaviour doc", () => {

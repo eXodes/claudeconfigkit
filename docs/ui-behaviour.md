@@ -9,7 +9,7 @@ How the main views order, link and act. `DESIGN.md` owns how things look; this f
 - A row shows its name, then its source or state as muted detail text: `global`, `plugin <name>`, `claude.ai`, `off`, `disabled`, `overridden`.
 - In a section whose rows come from more than one source, every row carries a layer mark, and the mark says the source. A section with a single source shows no marks.
 - Without a mark, a project-local row says `local` in its detail text. With a mark, the word leaves, since the mark carries it.
-- A built-in or default plugin (not synced) shows the `G` mark, with detail text `built-in` or `default`.
+- A built-in or default plugin (not synced) shows the Global mark, with detail text `built-in` or `default`.
 - A row that is off, disabled or overridden shows its name struck through.
 
 ### Sort order
@@ -40,11 +40,25 @@ Top to bottom:
 
 1. Name, badges and a one-line description.
 2. Callouts.
-3. One definition list: where the item lives, then what the kind adds.
-4. Actions. Destructive actions come last; History and Ask Claude are pushed to the end.
-5. The document text, as Markdown.
-6. The raw value.
-7. Extension settings.
+3. Layers, for a project setting (below).
+4. One definition list: where the item lives, then what the kind adds. "Overridden by" links are part of it.
+5. Actions. Destructive actions come last; History and Ask Claude are pushed to the end.
+6. The document text, as Markdown.
+7. The raw value.
+8. Extension settings.
+
+### Layers
+
+Which layer sets a project setting, and which one applies. `layerRows()` in `src/lib/views/layers.ts` builds the rows.
+
+- **Which items get it.** Only a Claude Code `setting` item of a project (Project or Project local). A global or Desktop setting, and every other kind (hooks, MCP servers, skills, commands, agents, plugins, state items), keeps its detail list and "Overridden by" links.
+- **Rows and order.** Precedence order: Managed, Project local, Project, Global, then Claude Desktop. Managed, Project local, Project and Global always have a row; a layer that does not set the key says "not set". Desktop has a row only when it sets the key. Plugin-layer settings get no row.
+- **Managed** counts any managed source, including `remote-settings.json`. When a managed value exists, Managed applies.
+- **Override mode** (a single value): only the winning layer applies; every Claude Code layer it beat is beaten. A managed value beats them all.
+- **Merge mode** (arrays and objects such as `permissions` and `env`) **and all mode** (hooks, memory): every contributing layer applies, none is beaten. Managed applies alongside them.
+- **Desktop** is a separate app. Its row applies only when it is the winner: no Claude Code layer sets the key, and for a single value no managed policy does either. Otherwise it is neutral: it neither wins nor loses.
+- **"applies"** follows the name of every row that applies. A beaten row is announced as overridden.
+- **"not set"** stands in for the value of a layer that does not set the key.
 
 ### Contents
 
@@ -60,6 +74,17 @@ For a project's plugin, MCP server or skill, the inspector offers the opposite o
 - A checkbox above the buttons, "Apply to the whole project", is off by default and clears when another item opens. When checked, it offers both Enable and Disable and writes the committed `.claude/settings.json`.
 - A callout says why a button is missing.
 - A state that no project file can change has no checkbox.
+
+## Effective
+
+One row per key for the chosen project, with Desktop, Global, Project shared and Project local columns, then the Effective column. `cellState()` in `src/lib/views/effective.ts` gives each layer cell its state, by the same rules as the Inspector Layers section:
+
+- **applies:** the layer wins the key, or contributes to a merged or all-mode value.
+- **beaten:** a Claude Code layer that sets the key but lost to another layer or a managed policy.
+- **neutral:** Desktop sets the key but is not the winner (a Claude Code layer or a managed policy also sets it).
+- **empty:** the layer does not set the key; the cell shows a dash.
+
+A cell's value links to its item. The Effective column is unchanged: the value that applies, or how many layers apply, plus flags and a managed-policy badge. There is no Managed column; the Inspector shows managed values.
 
 ## Tables
 

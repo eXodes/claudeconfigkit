@@ -533,12 +533,11 @@ pre {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* one width for letters and icons, so names after a chip line up */
+  /* one width for every chip, so names after a chip line up */
   min-width: 24px;
   height: 16px;
   padding: 0 var(--s1);
   border-radius: var(--r-full);
-  font: 600 var(--t-xs)/1 var(--mono);
   color: var(--hue);
   background: color-mix(in srgb, var(--hue) 14%, var(--panel));
 }

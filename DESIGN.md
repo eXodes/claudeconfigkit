@@ -158,7 +158,7 @@ components:
 
 ## Overview
 
-> Warm productivity, quiet by default. Cool paper surfaces, ink for every action, system type, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, so you can see where config comes from and what wins. Chrome recedes; the config is the content.
+> Stratified and quiet. Cool chalk surfaces and ink text; the only strong colour is the colour of a layer. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a solid block while the layers it beat are hollow. Chrome recedes; the config is the content.
 
 **Audience.** People who maintain Claude Code and Claude Desktop config daily. They know the files; they come to see what applies, where it comes from, and to fix it.
 
@@ -172,6 +172,7 @@ When a case is not listed here, decide it with these, in this order.
 2. **Work over chrome.** Navigation and tree recede; the selected item and its problems lead.
 3. **Structure felt, not seen.** Spacing and background before lines; elevation only for what floats or presses.
 4. **Text is the interface.** Paths, keys and commands are mono and copyable; labels are plain words.
+5. **The winner is solid.** Where several layers set the same value, the one that applies is a solid block in its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill. Ink-filled primary buttons and the selection tint are not layer colours.
 
 This file owns how things look. How views order, link and act lives in `@docs/ui-behaviour.md`.
 
@@ -182,44 +183,58 @@ The front matter above is the source of truth for tokens. `src/app.css` mirrors 
 | Token path | CSS custom property |
 |---|---|
 | `colors.grey.N` | `--grey-N` |
-| `colors.light.X` / `colors.dark.X` | `--X` in `:root` / in the dark block |
+| `colors.light.X` / `colors.dark.X` | `--X` in `:root` / in the dark block (for example `--focus`, `--on-layer`, `--layer-global`) |
 | `typography.xs` to `typography.xl`, `fontSize` | `--t-xs` to `--t-xl` |
-| `typography.mono.fontFamily` | `--mono` |
+| `typography.serif.fontFamily`, `typography.mono.fontFamily` | `--serif`, `--mono` |
 | `rounded.X`, `spacing.sN` | `--r-X`, `--sN` |
 | `spacing.layout.X` | `--X` |
 | `motion.X.duration` | `--dur-X` |
 | `motion.base.timingFunction`, `motion.slow.timingFunction` | `--ease-out`, `--ease-emph` (`fast` repeats `base`) |
 
+Ink-based tokens (`sel`, `sel-text`, `link`, `focus`, `primary`, `on-primary`) point at `text` and `bg`, so the dark block does not repeat them. A few properties are derived in CSS and carry no token: `--primary-hover`, the status tints, the shadows, `--inset`, `--ring` and `--ring-inset`.
+
 ## Colors
 
-Cool greys carry the surfaces. There is no accent colour: ink marks selection, focus, links and the primary action. Layer hues mark where config comes from, and nothing else.
+The Strata palette: cool paper surfaces, ink text, graphite for secondary text and a pale line. There is no accent colour. Ink marks selection, focus, links and the primary action; layer hues mark where config comes from, and nothing else.
 
-- **Use the semantic names** (`--bg`, `--panel`, `--text`, ...) in components, not the ramps. The ramps are for places that must not follow the colour scheme, such as the light-only landing page.
+| Name | Light | Dark | Tokens |
+|---|---|---|---|
+| Paper | `#f0f2ee` | `#14181f` | `bg`; `panel` (`#fff` light, `grey-800` dark) and `side` (`grey-100` light, `grey-800` dark) are steps of it |
+| Ink | `#14181f` | `#eceef1` | `text`, and through it `primary`, `link`, `focus`, `sel-text` |
+| Graphite | `#566070` | `#98a2b3` | `text-2` |
+| Faint | `#5f6878` | `#858e9e` | `text-3` |
+| Line | `#d8dcd5` | `#2b323d` | `line`: hairlines and hollow outlines |
+
+- **Use the semantic names** (`--bg`, `--panel`, `--text`, ...) in components, not the ramps. The `grey-*` ramp is for places that must not follow the colour scheme, such as the light-only landing page.
 - **Dark mode** follows `prefers-color-scheme` and never applies to the landing page.
-- **Contrast** is WCAG AA for text in both schemes. `text-3` is the faintest text allowed on `bg`, `panel` and `side`.
-- **Ink is the action colour.** Filled buttons use `primary` (ink) with `on-primary` (paper); links are ink and underlined; the focus ring is a 1px `focus` edge with a 20% glow.
-- **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded ink; the dashed border keeps it apart from an enabled plain button.
-- **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
+- **Contrast** is WCAG AA for text in both schemes. `text-3` is the faintest text allowed on `bg`, `panel` and `side`; `tests/design.test.ts` checks every text token on all three.
+- **Ink is the action colour.** Primary buttons fill with `primary` (ink) and use `on-primary` (paper) for text. Links are ink and underlined, since ink matches body text. The focus ring is a 1px `focus` edge with a 20% ink glow.
+- **Selection** is `sel`, ink at 14% over the surface. It sits at least 6 points above `hover` (5% black in light, 6% white in dark), so a selected row stands apart from a hovered one.
 - **A `sel` surface carries only `sel-text`.** `text-2` and `text-3` fall below 4.5:1 on the tint, so every selected surface sets `--text-2` and `--text-3` to `var(--sel-text)` for everything inside it; `tests/design.test.ts` checks each one.
-- **Status** uses `err`, `warn` and `ok`, with tints mixed from them in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
-- **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from `err`, `warn` and `ok`. Each hue on its own 14% tint clears 3:1 on `bg` and `panel` in both schemes, and `on-layer` text on a solid hue clears 4.5:1; `tests/design.test.ts` checks both. Use them only in a layer mark or a Map layer node, never for status or emphasis.
+- **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded ink. The dashed border keeps it apart from an enabled plain button.
+- **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
+- **Status** uses `err`, `warn` and `ok`, with 8% tints mixed from them into `bg` in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
+- **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from each other and from `err`, `warn` and `ok`. Light `local` sits at least 60 apart in RGB from `warn` and `err`. Use the hues only in a layer mark, a Map layer node or a winner fill, never for status or emphasis.
+- **`on-layer`** is the text colour on a solid layer fill: `#fff` in light, dark paper (`grey-900`) in dark.
+- **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it), and `on-layer` text on a solid hue clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
 - **Diffs** use `add` and `del` as line backgrounds.
 
 ## Typography
 
-The system font, so the app reads as native. Mono is the second voice: anything you could paste into a file (paths, keys, values, commands, URLs) is `--mono`. Weight 600 is the only bold (`.badge` and tree group labels use 500).
+System stacks only, so the app reads as native: `--serif` (`ui-serif`, New York on macOS) for titles, the system sans for everything else, and `--mono` as the second voice for anything you could paste into a file (paths, keys, values, commands, URLs). Bold is 600; 500 is a medium weight for badges, tree group names, finding names and Effective keys.
 
 | Role | Token | Size |
 |---|---|---|
-| Page title, inspector item name | `xl` (`--t-xl`) | 20px, weight 600 |
+| Page title, Inspector item name | `xl` (`--t-xl`) in `--serif` | 20px, weight 600, `letter-spacing: -0.01em` |
 | Heading (empty state, dialog title) | `lg` (`--t-lg`) | 15px |
 | Body | `md` (`--t-md`) | 13px, line height 1.45 |
-| Label and meta (field labels, detail lines, editor) | `sm` (`--t-sm`) | 12px |
-| Eyebrow, badge, layer mark, tree detail text | `xs` (`--t-xs`) | 11px |
+| Label and meta (section labels, field labels, detail lines, editor) | `sm` (`--t-sm`) | 12px |
+| Badge, tree detail text, tree section group heading, Map node text | `xs` (`--t-xs`) | 11px |
 | Code: paths, keys, values, commands, URLs | `mono` (`--mono`) | inherits the role's size |
 
-- Sentence case everywhere, including finding titles. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`, no tracking. The page title and the Inspector item name use `--serif` at weight 600 with `letter-spacing: -0.01em`; nothing else does.
-- Set a size with a `--t-*` token, never a pixel literal.
+- **The serif** is for the page title (`.page-head h1`) and the Inspector item name only. Nothing else uses it.
+- **Sentence case** everywhere, including finding titles. No uppercase or tracked labels. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`.
+- **Set a size** with a `--t-*` token, never a pixel literal.
 
 ## Layout
 
@@ -230,14 +245,14 @@ Three regions, left to right. Each region's size is a token in `spacing.layout`.
 | Sidebar (navigation) | 200px wide | `--side-w` |
 | Top bar (window drag area and page actions) | 36px tall | `--bar-h` |
 | Tree (Home) | 280px by default, resizable from 200px to 600px, never more than half the main area | user preference |
-| Tree row | at least 28px tall | `--row-h` |
+| Tree row, Inspector layer row | at least 28px tall | `--row-h` |
 | Inspector (Home, right of the tree) | takes the rest; 260px is its floor | `--inspector-min` |
 
 - **Minimum window width is 900px.** Every page must work there: nothing clips, nothing scrolls sideways except code and diffs.
 - **Spacing** steps run from `s1` (4px) to `s8` (64px). Use a step, not a literal.
 - **No size literals for regions or rows.** Use the layout tokens, so one change moves the whole app.
 - **Separate surfaces** with background and spacing before reaching for a border.
-- **Rows** are flush: no dividing lines, spacing separates them.
+- **Rows** are flush: no dividing lines, spacing separates them. Tables are the exception: their cells keep a `line` bottom border.
 
 ## Elevation & Depth
 
@@ -254,7 +269,7 @@ Elevation is for cards, buttons and things that float or press. Page backgrounds
 
 ## Shapes
 
-`sm` for controls and rows, `md` for cards, `lg` for dialogs, `full` for badges, layer marks and pills.
+`sm` (6px) for controls, rows and callouts, `md` (8px) for cards, `lg` (12px) for dialogs, `full` for badges, layer marks, progress bars and pills. Checkboxes use 4px; radios are round.
 
 ## Motion
 
@@ -264,7 +279,7 @@ Motion explains a change; it never decorates. No springs, staggers or hover lift
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
 | `base` | 180ms | `--ease-out` | Content entering, disclosure |
-| `slow` | 260ms | `--ease-emph` | Dialogs |
+| `slow` | 260ms | `--ease-emph` | Dialogs, progress fill |
 
 Respect `prefers-reduced-motion`: changes become instant. It sets every step to 0ms and skips view transitions, so time all motion with a step, never a literal. A browser without a CSS feature gets the instant change too, never a broken control.
 
@@ -282,48 +297,63 @@ Respect `prefers-reduced-motion`: changes become instant. It sets every step to 
 
 Style native elements globally. Do not wrap one in a component to style it.
 
-- **Button:** panel surface with a line border. `primary` for the one main action, `danger` (error text) for destructive ones.
-- **Progress:** native `<progress>`, pill track, ink fill that glides between values and shimmers while waiting.
-- **Input, textarea, select:** panel surface, inset cue, `focus` border on focus, error border when `aria-invalid`.
-- **Combobox:** `Combobox.svelte`, for free text with suggestions. It is the one custom form control, since `<datalist>` filters by the current text and cannot be styled. Looks like a select (same chevron); the list floats under the field on `panel` with a line border, `sm` radius and `--shadow-md`, and the highlighted option uses `sel` with `sel-text`. Use a native `<select>` when only listed values are valid.
-- **Checkbox and radio:** 16px, filled with `primary` when checked.
-- **Badge:** small pill, tinted for `err` and `warn`.
-- **Callout:** left rule in the status colour on its tint.
-- **Tab:** text only, ink underline when selected.
-- **Dialog:** panel surface, `lg` radius, `--shadow-lg`.
+- **Button:** `panel` surface, `line` border, `sm` radius, `--shadow-sm`; it sinks 1px with `--inset` when pressed. `primary` fills with ink and `on-primary` text, for the one main action. A disabled primary is neutral (see Colors); other disabled buttons fade to 50%. `danger` (`err` text) for destructive actions.
+- **Focus ring:** one rule for every focusable element: a 1px `--focus` outline at offset 0 plus the `--ring` glow. Fields draw the edge on their own border; flush rows, summaries and tabs draw it inside with `--ring-inset`; a primary button or checkbox moves the edge 1px out so it does not vanish into the ink fill. No component draws its own ring, except over a layer fill, where the edge uses `--on-layer`.
+- **Progress:** native `<progress>`, pill track in `line`, ink fill that glides between values and shimmers while waiting.
+- **Input, textarea, select:** `panel` surface, `--inset` cue, `focus` border on focus, `err` border and ring when `aria-invalid`.
+- **Combobox:** `Combobox.svelte`, for free text with suggestions. It is the one custom form control, since `<datalist>` filters by the current text and cannot be styled. Looks like a select (same chevron); the list floats under the field on `panel` with a `line` border, `sm` radius and `--shadow-md`, and the highlighted option uses `sel` with `sel-text`. Use a native `<select>` when only listed values are valid.
+- **Checkbox and radio:** 16px, `text-3` border, filled with `primary` and an `on-primary` mark when checked. Forced colours get the platform control.
+- **Badge:** `.badge`, a pill at `xs`, weight 500, `text-2` on `hover`. `err` and `warn` badges take the status colour on its tint.
+- **Callout:** `.callout`, a 3px left rule in the text colour on `panel`, `sm` radius. `err`, `warn` and `ok` callouts take the status colour for text and rule, on its tint.
+- **Tab:** text only in `text-2`; the selected tab is `text` with a 2px ink underline.
+- **Dialog:** `panel` surface, `line` border, `lg` radius, `--shadow-lg`; it fades and scales in on `slow`.
 - **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
 - **Tree:** rows are `--row-h` tall with `sm` radius. Hover uses `hover`; the selected row uses `sel` with `sel-text`, and its detail text follows. Detail text is `xs` in `text-2`. A row that is off, disabled or overridden shows its name in `text-2`, struck through. When a row has a layer mark, the mark leads and never shrinks; the name truncates first.
-- **Inspector:** the meta line under the name shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label.
+- **Inspector:** the name is the serif title; the meta line under it shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label, up to 7rem.
 - **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not tint.
 
 ### Layer mark
 
-A small chip that says which layer a value or file comes from. `LayerMark.svelte` renders it from `layerMark()` in `src/lib/views/layer.ts`; it wraps no native element.
+A small chip that says which layer a value or file comes from. `LayerMark.svelte` renders it from `layerMark()` in `src/lib/views/layer.ts`; it wraps no native element. The mark is an icon, never a letter.
 
-| Layer | Mark | Label | Hue token |
+| Layer | Icon | Label | Hue token |
 |---|---|---|---|
-| Managed settings | shield icon | Managed | `--layer-managed` |
-| Claude Desktop | monitor icon | Claude Desktop | `--layer-desktop` |
-| Global (home folder) | globe icon | Global | `--layer-global` |
-| Project, shared | folder icon | Project | `--layer-project` |
-| Project, local | dashed folder icon | Project local | `--layer-local` |
-| Plugin | plug icon | Plugin | `--layer-plugin` |
-| claude.ai | cloud icon | claude.ai | `--layer-claude-ai` |
+| Managed settings | `shield` | Managed | `--layer-managed` |
+| Claude Desktop | `monitor` | Claude Desktop | `--layer-desktop` |
+| Global (home folder) | `globe` | Global | `--layer-global` |
+| Project, shared | `folder` | Project | `--layer-project` |
+| Project, local | `folder-dashed` | Project local | `--layer-local` |
+| Plugin | `plug` | Plugin | `--layer-plugin` |
+| claude.ai | `cloud` | claude.ai | `--layer-claude-ai` |
 
-- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its mark centred, so chips line up; `s1` side padding. Icon in the layer hue; background is the hue mixed 14% into `panel`. Icons draw at 13px.
-- **Never colour alone.** Every mark is an icon, plus `title` and `aria-label` with the full layer name.
-- **Where it shows:** the inspector meta line, before the badges, and the inspector's override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the icon); Tree rows in mixed sections.
-- **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one. A single-source section shows none, and state words (`off`, `disabled`, `overridden`, a plugin name) stay as detail text.
-- **Winner cells on Effective.** The value that applies fills its cell solid with the column's layer hue and `--on-layer` text (link underlined, inset `--on-layer` focus ring). A beaten value is hollow with a `--line` outline and a struck value; Desktop beside a Claude Code layer is hollow, not struck. An empty cell is a faint `–`, `aria-hidden`. A beaten link's label ends ", overridden", an applying one ", applies".
+- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its icon centred, so names after a chip line up; `s1` side padding. The icon is 13px in the layer hue; the background is the hue mixed 14% into `panel`.
+- **Never colour alone.** Every mark is an icon, plus `title` and `aria-label` with the full layer name. Beside a text label that already names the layer (Effective headers, override links) it is decorative and `aria-hidden`.
+- **Where it shows:** the Inspector meta line, before the badges, its "Defined in" row and its override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the icon); Tree rows in mixed sections.
+- **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one.
 - **A new view that shows a value or file shows its mark.** Leave it out only when every item on screen comes from the same layer and the page already says which.
+
+### Winner treatment
+
+Where several layers set one value, the Inspector "Layers" section and the Effective table show which one applies. Which rows and cells get which state is in `@docs/ui-behaviour.md`; this is how each state looks.
+
+| State | Inspector layer row | Effective cell |
+|---|---|---|
+| Applies | Solid fill in the layer hue (`--hue`); name, value and band in `--on-layer`; the band darkens the hue by 20% black; the name is followed by a bold "applies" | Solid fill in the layer hue; the value link is `--on-layer`, weight 600, underlined, with an inset `--on-layer` focus ring |
+| Beaten | Hollow: 1px `line` outline, no fill; name in `text-2`; mono value in `text-2`, struck through | Hollow `line` outline; value in `text-2`, struck through |
+| Neutral (Desktop beside a Claude Code layer) | Hollow, value in `text`, not struck | Hollow, value in `text`, not struck |
+| Not set / empty | Hollow; "not set" in italic sans, `text-2` | A faint `–` in `text-3`, `aria-hidden` |
+
+- **Anatomy of a layer row:** `[band] [name] [value]`, at least `--row-h` tall with `sm` radius, at `sm` size. The band holds the layer icon at 16px in the hue, on the hue mixed 14% into `bg`. The value is mono, right-aligned and truncates.
+- **Not colour alone.** A fill always sits with the layer icon and name, and the Inspector row says "applies". Screen readers hear ", applies" or ", overridden" after the layer.
+- **Hollow outlines** are decoration only, so their low contrast is fine: layer identity comes from the icon and the name.
 
 ### Icons
 
 - One set, in `src/components/Icon.svelte`. Use icons only through it; never inline an icon's SVG in a component or load an icon font. A brand logo (GitHub on the landing page) is the one exception: inline and filled, in its own shape.
 - Drawn on a 16px grid (`viewBox="0 0 16 16"`), 1.5 stroke, round caps and joins, no fill, `currentColor`. They inherit the text colour; set colour on the parent.
-- Default size is 16px. Smaller only for dense spots: 13px in layer marks, 12px in small buttons (the Tree expand/collapse toggle), 14px for the file diff chevron, 20px for the Overview "All clear" check, 10px for the landing preview chevrons. Empty states use 32px.
-- One name per concept, one concept per name: `plug` is always a plugin, `cloud` is always claude.ai, and the layer icons (`shield`, `monitor`, `globe`, `folder`, `folder-dashed`) mean only their layer. A new concept gets a new name and path, not a reused one.
+- Default size is 16px, which is also the size in Inspector layer bands. Smaller only for dense spots: 13px in layer chips and Map nodes, 12px in small buttons (the Tree expand/collapse toggle), 14px for the file diff chevron, 10px for the landing preview chevrons. Larger for emphasis: 20px for the Overview "All clear" check, 32px in empty states.
+- One name per concept, one concept per name: the layer icons `shield`, `monitor`, `globe`, `folder`, `folder-dashed`, `plug` and `cloud` mean only their layer. A new concept gets a new name and path, not a reused one.
 - Decorative by default (`aria-hidden`). An icon that carries meaning alone needs a text label on its parent.
 
 ## Do's and Don'ts
@@ -332,7 +362,10 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 - Do keep focus rings visible and uncropped.
 - Do check light and dark for text contrast, and the 900px minimum width.
 - Do show a layer mark wherever a value or file shows.
+- Do keep the layer-hue fill for the value that applies.
 - Don't mark a layer by colour alone; the mark always is an icon with a label.
+- Don't add an accent colour; ink is the action colour.
+- Don't use uppercase or tracked labels, or the serif outside page titles and the Inspector item name.
 - Don't use layout size literals (200px, 36px, 28px, 260px) in components; use `--side-w`, `--bar-h`, `--row-h` and `--inspector-min`.
 - Don't use layer hues for status, or status colours for layers.
 - Don't load remote fonts, images, scripts or styles.
