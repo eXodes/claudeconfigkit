@@ -1,0 +1,23 @@
+tests/views/tree.test.ts
+  s_8cad333868577f::t_960ad1ead36afd 396-422
+src/lib/views/tree.ts
+  s_8cad333868577f::t_930281d42a9add 91
+  s_8cad333868577f::t_b6ba4138bdbfb1 74,76
+  s_8cad333868577f::t_1f12e0a845096f 64-66,68-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "582c247a851454d5082cd36309668ace5859ab09",
+  "prompts": {},
+  "sessions": {
+    "s_8cad333868577f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f948b47-293b-4601-b5f3-b6bb8f860c55",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
