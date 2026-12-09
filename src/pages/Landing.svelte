@@ -1,9 +1,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { APP_NAME } from "../lib/app";
+  import { checkTitle } from "../lib/checks";
   import { iconSvg } from "../lib/icon";
   import { desktopLink } from "../lib/platform/desktop-link";
   import { PAGES } from "../lib/router.svelte";
+  import { layerMark, type LayerKey } from "../lib/views/layer";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
 
@@ -65,9 +67,16 @@
   };
 
   // Sample data for the preview, shaped like the Home view.
-  const TREE: [string, [string, [string, string?][]][]][] = [
-    ["Global", [["Settings", [["model"], ["theme"]]], ["Hooks", [["PreToolUse", "error"]]], ["MCP servers", [["github", "warning"]]], ["CLAUDE.md", [["CLAUDE.md"]]]]],
-    ["demo-shop", [["Settings", [["permissions"]]], ["MCP servers", [["github", "warning"]]]]],
+  // A layer shows only in sections whose rows come from more than one layer, as in the app.
+  const TREE: [string, [string, [string, string?, LayerKey?][]][]][] = [
+    ["Global", [["Settings", [["model"]]], ["Hooks", [["PreToolUse", "error"]]], ["MCP servers", [["github", "warning"]]]]],
+    [
+      "demo-shop",
+      [
+        ["MCP servers", [["github", "warning", "project-shared"], ["claude.ai Gmail", undefined, "claude-ai"]]],
+        ["Skills", [["release", undefined, "project-local"], ["deploy", undefined, "global"], ["lint", undefined, "plugin"]]],
+      ],
+    ],
   ];
   const duplicate = 'MCP server "github" is defined in multiple scopes';
   const FINDINGS = [
@@ -126,8 +135,12 @@
         <span class="row label"><Icon name="chevron" size={10} />{section}</span>
         {#each groups as [group, items]}
           <span class="row group"><Icon name="chevron" size={10} />{group}<small class="faint">{items.length}</small></span>
-          {#each items as [name, severity]}
-            <span class="row item">{name}{#if severity}<i class="dot {severity}"></i>{/if}</span>
+          {#each items as [name, severity, layer]}
+            {@const m = layer && layerMark(layer)}
+            <span class="row item">
+              {#if m}<span class="layer-chip" style="--hue: var({m.token})">{#if m.icon}<Icon name={m.icon} size={12} />{:else}{m.letter}{/if}</span>{/if}
+              <span class="name">{name}</span>{#if severity}<i class="dot {severity}"></i>{/if}
+            </span>
           {/each}
         {/each}
       {/each}
@@ -139,7 +152,7 @@
         <span class="btn send">Send</span>
       </div>
       {#each FINDINGS as [check, rows]}
-        <em>{check}</em>
+        <em class="check">{checkTitle(check)}</em>
         {#each rows as [severity, name, message, file]}
           <span class="row"><i class="dot {severity}"></i><b>{name}</b><span class="message muted">{message}</span><span class="path faint">{file}</span></span>
         {/each}
@@ -295,6 +308,9 @@
     border-radius: var(--r-sm);
     color: var(--text-2);
   }
+  .side .row:not(.active) :global(svg) {
+    color: var(--text-3);
+  }
   .side .active {
     background: var(--sel);
     color: var(--sel-text);
@@ -336,7 +352,7 @@
     text-transform: uppercase;
     color: var(--text-2);
   }
-  .tree .row :global(svg) {
+  .tree .row > :global(svg) {
     rotate: 90deg;
   }
   .group {
@@ -354,6 +370,13 @@
   }
   .item .dot {
     margin-left: auto;
+  }
+  .item .layer-chip {
+    flex: none;
+  }
+  .item .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .preview > .overview {
     padding-inline: var(--s5);
@@ -377,14 +400,19 @@
     overflow: hidden;
     white-space: nowrap;
   }
+  /* the app's disabled primary: an empty prompt cannot be sent */
   .send {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--on-primary);
-    opacity: 0.5;
+    border-style: dashed;
+    box-shadow: none;
+    color: var(--text-3);
   }
   em {
     margin: var(--s5) 0 var(--s1);
+  }
+  em.check {
+    font-size: var(--t-sm);
+    text-transform: none;
+    letter-spacing: normal;
   }
   .overview b {
     flex: none;

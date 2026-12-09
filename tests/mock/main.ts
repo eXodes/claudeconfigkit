@@ -7,10 +7,24 @@ import { createMemoryHost } from "../support/memory-host";
 
 const H = "/Users/exo";
 const PLUGIN = `${H}/.claude/plugins/cache/acme/fmt/1.0.0`;
+const SYNCED = `${H}/.claude/plugins/synced/acct/stripe-uuid`;
 const j = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
+const home = homeFiles();
+const claudeJson = JSON.parse(home[`${H}/.claude.json`]);
 
 const host = createMemoryHost({
-  ...homeFiles(),
+  ...home,
+  // claude.ai connectors, a synced plugin and a synced skill, so every layer mark shows somewhere
+  [`${H}/.claude.json`]: j({
+    ...claudeJson,
+    claudeAiMcpEverConnected: ["claude.ai Gmail", "claude.ai Exa"],
+    mcpNeedsAuthNoticed: ["claude.ai Exa"],
+  }),
+  [`${SYNCED}/.claude-plugin/plugin.json`]: j({ name: "stripe", description: "Payments from claude.ai." }),
+  [`${SYNCED}/.mcp.json`]: j({ mcpServers: { stripe: { type: "http", url: "https://mcp.stripe.example" } } }),
+  [`${SYNCED}/skills/pay/SKILL.md`]: "---\nname: pay\ndescription: Take a payment\n---\nbody\n",
+  [`${H}/.claude/skills/synced/acct/pdf/SKILL.md`]: "---\nname: pdf\ndescription: Read and fill PDF files\n---\nbody\n",
+  [`${APP}/.claude/skills/release/SKILL.md`]: "---\nname: release\ndescription: Cut a release of this app\n---\nbody\n",
   [`${PLUGIN}/.claude-plugin/plugin.json`]: j({
     name: "fmt",
     version: "1.0.0",
