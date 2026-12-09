@@ -355,3 +355,35 @@ test("the Inspector lists the layers with the winner filled", () => {
   expect(inspectorRule("li.neutral .val")).not.toContain("line-through");
   expect(inspectorRule("li.unset .val")).toMatch(/font-style:\s*italic/);
 });
+
+const effectiveSrc = readFileSync("src/pages/Effective.svelte", "utf8");
+const effectiveRules = (match: (selector: string) => boolean, label: string) => {
+  const style = effectiveSrc.split("<style>")[1]?.replace(/\/\*[\s\S]*?\*\//g, "") ?? "";
+  const bodies = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, s]) => s.split(",").some((x) => match(x.trim()))).map(([, , body]) => body);
+  if (!bodies.length) throw new Error(`no Effective rule matches ${label}`);
+  return bodies.join("\n");
+};
+const effectiveRule = (sel: string) => effectiveRules((s) => s === sel, sel);
+
+test("the Effective table fills winners solid and hollows the beaten cells", () => {
+  const markup = effectiveSrc.split("<style>")[0];
+  expect(markup).toContain("cellState(");
+  expect(markup).toContain("layerMark(col).token");
+  expect(markup).toMatch(/<td class=\{state\}/);
+  expect(markup).not.toMatch(/class:winner|class:loser/);
+  expect(markup).toContain(", overridden");
+  expect(markup).toMatch(/<span class="dash" aria-hidden="true">/);
+  for (const sel of ["td.applies", "td.applies a", "td.beaten a", "td.neutral a", ".dash"]) expect(effectiveRule(sel), sel).not.toBe("");
+  const applies = effectiveRule("td.applies");
+  expect(applies).toMatch(/background:\s*var\(--hue\)/);
+  expect(applies).toMatch(/color:\s*var\(--on-layer\)/);
+  expect(effectiveRule("td.applies a")).toMatch(/color:\s*var\(--on-layer\)/);
+  expect(effectiveRule("td.applies a")).toMatch(/text-decoration:\s*underline/);
+  expect(effectiveRules((s) => /^td\.applies(\s|$)/.test(s), "applies")).not.toMatch(/var\(--text-[23]\)|muted/);
+  expect(effectiveRule("td.beaten a")).toContain("text-decoration: line-through");
+  expect(effectiveRules((s) => /^td\.beaten(\s|$)/.test(s), "beaten").replace(/text-decoration:[^;]*;/g, "")).not.toMatch(/background|--hue|var\(--on-layer\)/);
+  expect(effectiveRule("td.beaten")).toMatch(/box-shadow:[^;]*var\(--line\)/);
+  expect(effectiveRule("td.neutral a")).not.toContain("line-through");
+  expect(effectiveRule("td.neutral")).toMatch(/box-shadow:[^;]*var\(--line\)/);
+  expect(effectiveRule("td.applies a:focus-visible")).toMatch(/outline:[^;]*var\(--on-layer\)/);
+});

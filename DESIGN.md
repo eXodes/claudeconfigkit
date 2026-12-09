@@ -315,6 +315,7 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 - **Never colour alone.** Every mark is an icon, plus `title` and `aria-label` with the full layer name.
 - **Where it shows:** the inspector meta line, before the badges, and the inspector's override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the icon); Tree rows in mixed sections.
 - **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one. A single-source section shows none, and state words (`off`, `disabled`, `overridden`, a plugin name) stay as detail text.
+- **Winner cells on Effective.** The value that applies fills its cell solid with the column's layer hue and `--on-layer` text (link underlined, inset `--on-layer` focus ring). A beaten value is hollow with a `--line` outline and a struck value; Desktop beside a Claude Code layer is hollow, not struck. An empty cell is a faint `–`, `aria-hidden`. A beaten link's label ends ", overridden", an applying one ", applies".
 - **A new view that shows a value or file shows its mark.** Leave it out only when every item on screen comes from the same layer and the page already says which.
 
 ### Icons

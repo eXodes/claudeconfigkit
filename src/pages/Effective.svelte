@@ -2,7 +2,8 @@
   import { SvelteSet } from "svelte/reactivity";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { effective, type Column } from "../lib/views/effective";
+  import { cellState, effective, type Column } from "../lib/views/effective";
+  import { layerMark } from "../lib/views/layer";
   import { fullText, truncate, valueText } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
   import LayerMark from "../components/LayerMark.svelte";
@@ -68,11 +69,14 @@
             </th>
             {#each COLS as [col]}
               {@const cell = r.cells[col]}
-              <td class:winner={r.contributes.includes(col)} class:loser={!!r.winner && r.winner !== col && col !== "desktop"}>
+              {@const state = cellState(r, col)}
+              <td class={state} style="--hue: var({layerMark(col).token})">
                 {#if cell}
-                  <a href={href("home", cell.itemId)} title={fullText(cell.value)} aria-label="{r.key} in {col}{r.contributes.includes(col) ? ', applies' : ''}">
+                  <a href={href("home", cell.itemId)} title={fullText(cell.value)} aria-label="{r.key} in {col}{state === 'applies' ? ', applies' : state === 'beaten' ? ', overridden' : ''}">
                     {truncate(valueText(cell.value), 48)}
                   </a>
+                {:else}
+                  <span class="dash" aria-hidden="true">–</span>
                 {/if}
               </td>
             {/each}
@@ -187,15 +191,36 @@
   td a:hover {
     text-decoration: underline;
   }
-  td.winner {
-    background: var(--sel);
-    --text-2: var(--sel-text);
-    --text-3: var(--sel-text);
+  td.applies {
+    background: var(--hue);
+    color: var(--on-layer);
   }
-  td.winner a {
+  td.applies a {
+    color: var(--on-layer);
     font-weight: 600;
+    text-decoration: underline;
   }
-  td.loser a {
+  /* The default ring is ink on a layer fill; the on-layer colour stays visible on every hue. */
+  td.applies a:focus-visible {
+    --ring: var(--ring-inset);
+    outline: 1px solid var(--on-layer);
+    outline-offset: -1px;
+  }
+  td.beaten,
+  td.neutral {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  td.beaten a {
+    color: var(--text-2);
+    text-decoration: line-through;
+  }
+  td.beaten a:hover {
+    text-decoration: underline line-through;
+  }
+  td.neutral a {
+    color: var(--text);
+  }
+  .dash {
     color: var(--text-3);
   }
   .applied {
