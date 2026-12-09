@@ -192,10 +192,8 @@
     color: var(--text);
   }
   summary {
-    font-size: var(--t-xs);
+    font-size: var(--t-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--text-2);
   }
   .group summary {
@@ -207,8 +205,6 @@
   .plugin > summary {
     font-size: var(--t-md);
     font-weight: 500;
-    text-transform: none;
-    letter-spacing: normal;
   }
   .grp {
     margin: var(--s3) 0 0;
@@ -231,8 +227,6 @@
   .note {
     margin-left: var(--s2);
     font-weight: 500;
-    text-transform: none;
-    letter-spacing: normal;
     color: var(--warn);
   }
   .plugin .note {

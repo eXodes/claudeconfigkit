@@ -95,16 +95,13 @@
     margin-top: var(--s6);
   }
   h2 {
-    font-size: var(--t-xs);
+    font-size: var(--t-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: var(--text-2);
     margin: 0 0 var(--s2);
   }
   h2.check {
-    font-size: var(--t-sm);
-    text-transform: none;
-    letter-spacing: normal;
+    color: var(--text);
   }
   ul {
     list-style: none;

@@ -27,7 +27,7 @@ const walk = (doc: string) => {
 const cssName = (path: string): string | undefined => {
   const [group, a, b] = path.split(".");
   if (group === "colors") return a === "light" || a === "dark" ? `--${b}` : `--${a}-${b}`;
-  if (group === "typography" && a === "mono") return b === "fontFamily" ? "--mono" : undefined;
+  if (group === "typography" && (a === "mono" || a === "serif")) return b === "fontFamily" ? `--${a}` : undefined;
   if (group === "typography") return b === "fontSize" ? `--t-${a}` : undefined;
   if (group === "rounded") return `--r-${a}`;
   if (group === "spacing" && a === "layout") return b ? `--${b}` : undefined;
@@ -312,4 +312,16 @@ test("DESIGN.md keeps visual rules and points to the behaviour doc", () => {
 test("idle sidebar icons are fainter than the label", () => {
   const src = readFileSync("src/components/Sidebar.svelte", "utf8");
   expect(src).toMatch(/a:not\(\.active\) :global\(svg\)\s*\{[^}]*color: var\(--text-3\)/);
+});
+
+test("page title and Inspector item name use the serif, and no label is uppercase", () => {
+  expect(appCss).toMatch(/--serif: ui-serif, "New York", Georgia, serif;/);
+  const title = appCss.match(/\.page-head h1\s*{([^}]*)}/)?.[1] ?? "";
+  expect(title).toContain("font-family: var(--serif)");
+  expect(title).toContain("letter-spacing: -0.01em");
+  const inspector = readFileSync("src/components/Inspector.svelte", "utf8").match(/\n\s*h2\s*{([^}]*)}/)?.[1] ?? "";
+  expect(inspector).toContain("font-family: var(--serif)");
+  expect(inspector).toContain("letter-spacing: -0.01em");
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css)$/.test(f));
+  for (const file of files) expect(readFileSync(`src/${file}`, "utf8"), file).not.toMatch(/text-transform:\s*uppercase/);
 });

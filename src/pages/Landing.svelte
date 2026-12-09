@@ -349,9 +349,7 @@
   em {
     font-style: normal;
     font-weight: 600;
-    font-size: var(--t-xs);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: var(--t-sm);
     color: var(--text-2);
   }
   .tree .row > :global(svg) {
@@ -410,11 +408,6 @@
   }
   em {
     margin: var(--s5) 0 var(--s1);
-  }
-  em.check {
-    font-size: var(--t-sm);
-    text-transform: none;
-    letter-spacing: normal;
   }
   .overview b {
     flex: none;

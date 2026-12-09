@@ -227,16 +227,16 @@
   }
   h2 {
     margin: 0;
+    font-family: var(--serif);
     font-size: var(--t-xl);
     font-weight: 600;
+    letter-spacing: -0.01em;
     word-break: break-all;
   }
   h3 {
     margin: var(--s4) 0 0;
-    font-size: var(--t-xs);
+    font-size: var(--t-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--text-2);
   }
   .meta {

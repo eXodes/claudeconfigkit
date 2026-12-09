@@ -83,6 +83,7 @@
   --dur-slow: 260ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-emph: cubic-bezier(0.3, 0, 0.1, 1);
+  --serif: ui-serif, "New York", Georgia, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -492,8 +493,10 @@ pre {
   margin-bottom: var(--s4);
 }
 .page-head h1 {
+  font-family: var(--serif);
   font-size: var(--t-xl);
   font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .page-head > :last-child:not(:first-child) {
