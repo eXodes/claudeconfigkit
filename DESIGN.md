@@ -21,7 +21,7 @@ colors:
     side: "{colors.grey.100}"
     line: "{colors.grey.200}"
     hover: rgb(0 0 0 / 0.05)
-    sel: "color-mix(in srgb, {colors.light.text} 8%, transparent)"
+    sel: "color-mix(in srgb, {colors.light.text} 14%, transparent)"
     sel-text: "{colors.light.text}"
     link: "{colors.light.text}"
     focus: "{colors.light.text}"

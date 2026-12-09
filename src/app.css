@@ -19,7 +19,7 @@
   --line: var(--grey-200);
   --hover: rgb(0 0 0 / 0.05);
   /* Ink-based tokens follow --text and --bg, so the dark block need not repeat them. */
-  --sel: color-mix(in srgb, var(--text) 8%, transparent);
+  --sel: color-mix(in srgb, var(--text) 14%, transparent);
   --sel-text: var(--text);
   --link: var(--text);
   --focus: var(--text);

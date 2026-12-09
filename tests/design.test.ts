@@ -222,6 +222,22 @@ test("light local is at least 60 apart in RGB from warn and err", () => {
   }
 });
 
+test("a selected row stands apart from a hovered one and keeps AA text", () => {
+  for (const scheme of SCHEMES) {
+    const t = { ...tokens.light, ...tokens[scheme] };
+    const sel = t["--sel"].match(/^color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, transparent\)$/);
+    const hover = t["--hover"].match(/^rgb\(\d+ \d+ \d+ \/ ([\d.]+)\)$/);
+    expect(sel, `${scheme} --sel`).not.toBeNull();
+    expect(hover, `${scheme} --hover`).not.toBeNull();
+    const strength = Number(sel![2]) / 100;
+    expect(strength - Number(hover![1]), scheme).toBeGreaterThanOrEqual(0.06);
+    const ink = rgb(hex(scheme, sel![1]));
+    const bg = rgb(hex(scheme, "--bg"));
+    const tint = ink.map((v, i) => v * strength + bg[i] * (1 - strength));
+    expect(contrast(rgb(hex(scheme, "--sel-text")), tint), scheme).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test("primary text and every text token meet AA", () => {
   for (const scheme of SCHEMES) {
     expect(contrast(rgb(hex(scheme, "--on-primary")), rgb(hex(scheme, "--primary"))), `${scheme} primary`).toBeGreaterThanOrEqual(4.5);
