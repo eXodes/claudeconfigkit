@@ -192,19 +192,13 @@
     text-decoration: underline;
   }
   td.applies {
-    background: var(--hue);
-    color: var(--on-layer);
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    color: var(--text);
   }
   td.applies a {
-    color: var(--on-layer);
+    color: var(--text);
     font-weight: 600;
     text-decoration: underline;
-  }
-  /* The default ring is accent, which can vanish on a layer fill; the on-layer colour stays visible on every hue. */
-  td.applies a:focus-visible {
-    --ring: var(--ring-inset);
-    outline: 1px solid var(--on-layer);
-    outline-offset: -1px;
   }
   td.beaten,
   td.neutral {
@@ -220,7 +214,7 @@
   td.neutral a {
     color: var(--text);
   }
-  /* Forced colours drop the solid fill, so the winning cell needs a line of its own. */
+  /* Forced colours drop the tint, so the winning cell needs a line of its own. */
   @media (forced-colors: active) {
     td.applies {
       outline: 2px solid CanvasText;

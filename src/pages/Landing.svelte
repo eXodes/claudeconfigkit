@@ -405,7 +405,7 @@
   em {
     margin: var(--s4) 0 var(--s1);
   }
-  /* the Inspector Layers section: the layer that applies is solid, the ones it beat are hollow */
+  /* the Inspector Layers section: the layer that applies is tinted, the ones it beat are hollow */
   .layer {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);
@@ -440,13 +440,13 @@
     white-space: nowrap;
   }
   .layer.applies {
-    background: var(--hue);
-    color: var(--on-layer);
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    color: var(--text);
     box-shadow: none;
   }
   .layer.applies .band {
-    color: var(--on-layer);
-    background: rgb(0 0 0 / 0.2);
+    color: var(--hue);
+    background: color-mix(in srgb, var(--hue) 32%, var(--bg));
   }
   .layer.beaten code {
     text-decoration: line-through;
