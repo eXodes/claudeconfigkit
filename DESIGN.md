@@ -167,7 +167,24 @@ components:
 
 ## Overview
 
-A desktop tool for reading and editing config files. It should feel calm, warm and native: dense enough to scan, quiet enough that errors stand out.
+> Warm productivity, quiet by default. Cream surfaces, one terracotta accent, system type, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, so you can see where config comes from and what wins. Chrome recedes; the config is the content.
+
+**Audience.** People who maintain Claude Code and Claude Desktop config daily. They know the files; they come to see what applies, where it comes from, and to fix it.
+
+**Density.** Scan-friendly rows (`--row-h`, 28px), dense enough to see a small project's whole tree without scrolling. Never pad a row to make it feel lighter; remove what it does not need instead.
+
+### Principles
+
+When a case is not listed here, decide it with these, in this order.
+
+1. **Layers are the story.** Wherever a value or file shows, its layer mark shows too.
+2. **Work over chrome.** Navigation and tree recede; the selected item and its problems lead.
+3. **Structure felt, not seen.** Spacing and background before lines; elevation only for what floats or presses.
+4. **Text is the interface.** Paths, keys and commands are mono and copyable; labels are plain words.
+
+This file owns how things look. How views order, link and act lives in `@docs/ui-behaviour.md`.
+
+### Tokens
 
 The front matter above is the source of truth for tokens. `src/app.css` mirrors it as custom properties, and `tests/design.test.ts` fails when the two disagree. Change both together.
 
@@ -184,7 +201,7 @@ The front matter above is the source of truth for tokens. `src/app.css` mirrors 
 
 ## Colors
 
-Warm greys carry the surfaces. One terracotta accent marks selection, focus and the primary action.
+Warm greys carry the surfaces. One terracotta accent marks selection, focus and the primary action. Layer hues mark where config comes from, and nothing else.
 
 - **Use the semantic names** (`--bg`, `--panel`, `--text`, ...) in components, not the ramps. The ramps are for places that must not follow the colour scheme, such as the light-only landing page.
 - **Dark mode** follows `prefers-color-scheme` and never applies to the landing page.
@@ -193,32 +210,59 @@ Warm greys carry the surfaces. One terracotta accent marks selection, focus and 
 - **A disabled primary button** drops to a solid `panel` surface with `text-3`, never faded terracotta.
 - **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
 - **Status** uses `err`, `warn` and `ok`, with tints mixed from them in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
+- **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) are muted and warm-leaning, and stay visually apart from `err`, `warn` and `ok`. Each hue on its own 14% tint clears 4.5:1 on `bg` and `panel` in both schemes; `tests/design.test.ts` checks it. Use them only in a layer mark or a Map layer node, never for status or emphasis.
 - **Diffs** use `add` and `del` as line backgrounds.
 
 ## Typography
 
-The system font, so the app reads as native. `md` is body text, `xl` is the page title, `xs` is for badges and eyebrow labels. Paths, keys and code use `--mono`. Weight 600 is the only bold (`.badge` uses 500).
+The system font, so the app reads as native. Mono is the second voice: anything you could paste into a file (paths, keys, values, commands, URLs) is `--mono`. Weight 600 is the only bold (`.badge` uses 500).
+
+| Role | Token | Size |
+|---|---|---|
+| Page title | `xl` (`--t-xl`) | 20px, weight 600 |
+| Heading (section, inspector name, empty state) | `lg` (`--t-lg`) | 15px |
+| Body | `md` (`--t-md`) | 13px, line height 1.45 |
+| Label and meta (field labels, detail lines, editor) | `sm` (`--t-sm`) | 12px |
+| Eyebrow, badge, layer mark, tree detail text | `xs` (`--t-xs`) | 11px |
+| Code: paths, keys, values, commands, URLs | `mono` (`--mono`) | inherits the role's size |
+
+- Sentence case everywhere, including finding titles. Eyebrows are the one exception: tree section headings and Overview group labels are `xs`, weight 600, uppercase and slightly tracked, in `text-2`. Do not add a new kind of capitalised label.
+- Set a size with a `--t-*` token, never a pixel literal.
 
 ## Layout
 
-Spacing steps run from `s1` (4px) to `s8` (64px). Use a step, not a literal. Separate surfaces with background and spacing before reaching for a border.
+Three regions, left to right. Each region's size is a token in `spacing.layout`.
+
+| Region | Size | Token |
+|---|---|---|
+| Sidebar (navigation) | 200px wide | `--side-w` |
+| Top bar (window drag area and page actions) | 36px tall | `--bar-h` |
+| Tree (Home) | 280px by default, resizable from 200px to 600px, never more than half the main area | user preference |
+| Tree row | at least 28px tall | `--row-h` |
+| Inspector (Home, right of the tree) | takes the rest; 260px is its floor | `--inspector-min` |
+
+- **Minimum window width is 900px.** Every page must work there: nothing clips, nothing scrolls sideways except code and diffs.
+- **Spacing** steps run from `s1` (4px) to `s8` (64px). Use a step, not a literal.
+- **No size literals for regions or rows.** Use the layout tokens, so one change moves the whole app.
+- **Separate surfaces** with background and spacing before reaching for a border.
+- **Rows** are flush: no dividing lines, spacing separates them.
 
 ## Elevation & Depth
 
-Elevation is for cards, buttons and things that float.
+Elevation is for cards, buttons and things that float or press. Page backgrounds and layout regions stay flat.
 
 | Property | Value | Use |
 |---|---|---|
 | `--shadow-sm` | `0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04)` | Buttons, cards |
 | `--shadow-md` | `0 1px 3px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1)` | Popovers, floating panels |
 | `--shadow-lg` | `0 4px 8px rgb(0 0 0 / 0.1), 0 20px 40px rgb(0 0 0 / 0.18)` | Dialogs |
-| `--inset` | `inset 0 1px 2px rgb(0 0 0 / 0.05)` | Text fields |
+| `--inset` | `inset 0 1px 2px rgb(0 0 0 / 0.05)` | Text fields, a pressed button |
 | `--ring` | `0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | Focus glow, with a 1px solid accent edge, on every focusable element |
 | `--ring-inset` | `inset 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | The same glow drawn inside flush rows |
 
 ## Shapes
 
-`sm` for controls, `md` for cards, `lg` for dialogs, `full` for badges and pills.
+`sm` for controls and rows, `md` for cards, `lg` for dialogs, `full` for badges, layer marks and pills.
 
 ## Motion
 
@@ -235,9 +279,11 @@ Respect `prefers-reduced-motion`: changes become instant. It sets every step to 
 ## Voice & Content Strategy
 
 - Plain, short and specific. Name the file, key or server in question.
-- Sentence case for headings and buttons.
+- Sentence case for headings, buttons, labels and finding titles (eyebrows aside, see Typography).
+- No filler and no marketing words ("simply", "powerful", "seamless", "easily").
 - Buttons say what they do: "Install", "Discard", "Close".
 - Errors say what failed and why.
+- Labels are plain words; the thing itself (a path, a key, a command) is shown as it is, in mono.
 - An empty state has an icon, a heading and at most one action.
 
 ## Components
@@ -255,17 +301,47 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Dialog:** panel surface, `lg` radius, `--shadow-lg`.
 - **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
-- **Expandable table row:** click the row or its key button to open a full-width panel under it. Links in the row keep their own action.
-- **Tree row:** in a section whose rows come from more than one source, a layer chip leads the row (it never shrinks; the name truncates). Then the name, then its source or state as muted detail text (`global`, `plugin <name>`, `claude.ai`, `off`, `disabled`, `overridden`). The name is struck through when the row is off, disabled or overridden. In a project, rows that are on come before rows that are off, disabled or overridden; each half sorts by source (managed, global, claude.ai, plugin, then the project's own), then source word, then name. A row with something to open is a link to that item (an inherited file or hook row opens the original; an MCP server, plugin or skill row opens the project's on/off state, whose inspector links to the server definition, the deciding `enabledPlugins` entry or the skill's file; a plugin's skill, or a skill that lost a name clash, opens its file); a row with nothing to open is plain text. Selecting an item highlights every copy of it; the tree opens and scrolls to the first copy only when none is already in view.
-- **Inspector:** top to bottom: name, badges and one-line description; callouts; one definition list (where the item lives, then what the kind adds; the label column is as wide as its longest label); actions (destructive last, History and Ask Claude pushed to the end); the document text as Markdown; the raw value; extension settings. The raw value is a closed `<details>` labelled "Raw value" when the list gained detail rows or there is document text, else an open "Value" block. Commands and URLs are mono; a detail row's linked items wrap in one row. Env and header rows list names only, never values.
-- **State toggle:** the inspector of a project's plugin, server or skill offers the opposite of its state, for you only. A skill that is `name only` or `user only` says so in a badge and offers both; its inspector shows the skill's text. A checkbox above the buttons, "Apply to the whole project", off by default and cleared when another item opens, offers both Enable and Disable and writes the committed `.claude/settings.json`. A callout says why a button is missing; a state no project file can change has no checkbox.
-- **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not.
+- **Tree:** rows are `--row-h` tall with `sm` radius. Hover uses `hover`; the selected row uses `sel` with `sel-text`, and its detail text follows. Detail text is `xs` in `text-2`. A row that is off, disabled or overridden shows its name in `text-2`, struck through. When a row has a layer mark, the mark leads and never shrinks; the name truncates first.
+- **Inspector:** the meta line under the name shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label.
+- **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not tint.
+
+### Layer mark
+
+A small chip that says which layer a value or file comes from. `LayerMark.svelte` renders it from `layerMark()` in `src/lib/views/layer.ts`; it wraps no native element.
+
+| Layer | Mark | Label | Hue token |
+|---|---|---|---|
+| Managed settings | `M` | Managed | `--layer-managed` |
+| Claude Desktop | `D` | Claude Desktop | `--layer-desktop` |
+| Global (home folder) | `G` | Global | `--layer-global` |
+| Project, shared | `P` | Project | `--layer-project` |
+| Project, local | `L` | Project local | `--layer-local` |
+| Plugin | plug icon | Plugin | `--layer-plugin` |
+| claude.ai | cloud icon | claude.ai | `--layer-claude-ai` |
+
+- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`), `s2` side padding, `xs` mono at weight 600. Text or icon in the layer hue; background is the hue mixed 14% into `panel`. Icons draw at 12px.
+- **Never colour alone.** Every mark carries a letter or icon, plus `title` and `aria-label` with the full layer name.
+- **Where it shows:** the inspector meta line, before the badges, and the inspector's override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the letter); Tree rows in mixed sections.
+- **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one. A single-source section shows none, and state words (`off`, `disabled`, `overridden`, a plugin name) stay as detail text.
+- **A new view that shows a value or file shows its mark.** Leave it out only when every item on screen comes from the same layer and the page already says which.
+
+### Icons
+
+- One set, in `src/components/Icon.svelte`. Use icons only through it; never inline an icon's SVG in a component or load an icon font. A brand logo (GitHub on the landing page) is the one exception: inline and filled, in its own shape.
+- Drawn on a 16px grid (`viewBox="0 0 16 16"`), 1.5 stroke, round caps and joins, no fill, `currentColor`. They inherit the text colour; set colour on the parent.
+- Default size is 16px. Smaller only for dense spots: 12px in layer marks and small buttons, 10px for disclosure chevrons. Empty states use 32px.
+- One name per concept, one concept per name: `plug` is always a plugin, `cloud` is always claude.ai. A new concept gets a new name and path, not a reused one.
+- Decorative by default (`aria-hidden`). An icon that carries meaning alone needs a text label on its parent.
 
 ## Do's and Don'ts
 
-- Do use tokens for colour, spacing, radius, shadow and duration.
+- Do use tokens for colour, spacing, radius, shadow, duration and layout sizes.
 - Do keep focus rings visible and uncropped.
-- Do check light and dark for text contrast.
+- Do check light and dark for text contrast, and the 900px minimum width.
+- Do show a layer mark wherever a value or file shows.
+- Don't mark a layer by colour alone; the mark always carries a letter or icon and a label.
+- Don't use layout size literals (200px, 36px, 28px, 260px) in components; use `--side-w`, `--bar-h`, `--row-h` and `--inspector-min`.
+- Don't use layer hues for status, or status colours for layers.
 - Don't load remote fonts, images, scripts or styles.
 - Don't add elevation to page backgrounds or layout regions.
 - Don't render config values or model output as raw HTML.

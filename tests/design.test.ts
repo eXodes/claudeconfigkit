@@ -228,6 +228,22 @@ test("a disabled primary button is neutral, not faded terracotta", () => {
   }
 });
 
+test("DESIGN.md opens with the brief and the four principles", () => {
+  const doc = readFileSync("DESIGN.md", "utf8");
+  const overview = doc.match(/\n## Overview\n([\s\S]*?)\n## /)?.[1] ?? "";
+  expect(overview).toContain("Chrome recedes; the config is the content.");
+  for (const name of ["Layers are the story", "Work over chrome", "Structure felt, not seen", "Text is the interface"]) expect(overview).toContain(name);
+});
+
+test("DESIGN.md keeps visual rules and points to the behaviour doc", () => {
+  const doc = readFileSync("DESIGN.md", "utf8");
+  expect(doc).toContain("`@docs/ui-behaviour.md`");
+  expect(existsSync("docs/ui-behaviour.md")).toBe(true);
+  expect(doc).toContain("Layer mark");
+  expect(doc).toContain("Icons");
+  for (const moved of ["Tree row:", "State toggle:", "Expandable table row:"]) expect(doc).not.toContain(moved);
+});
+
 test("idle sidebar icons are fainter than the label", () => {
   const src = readFileSync("src/components/Sidebar.svelte", "utf8");
   expect(src).toMatch(/a:not\(\.active\) :global\(svg\)\s*\{[^}]*color: var\(--text-3\)/);
