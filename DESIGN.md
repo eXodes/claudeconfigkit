@@ -232,7 +232,7 @@ System stacks only, so the app reads as native: `--serif` (`ui-serif`, New York 
 | Badge, tree detail text, tree section group heading, Map node text | `xs` (`--t-xs`) | 11px |
 | Code: paths, keys, values, commands, URLs | `mono` (`--mono`) | inherits the role's size |
 
-- **The serif** is for the page title (`.page-head h1`) and the Inspector item name only. Nothing else uses it.
+- **The serif** is for the page title (`.page-head h1`, and the landing page hero) and the Inspector item name only. Nothing else uses it.
 - **Sentence case** everywhere, including finding titles. No uppercase or tracked labels. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`.
 - **Set a size** with a `--t-*` token, never a pixel literal.
 
