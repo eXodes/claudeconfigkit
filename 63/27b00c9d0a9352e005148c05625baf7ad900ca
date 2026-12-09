@@ -1,0 +1,39 @@
+docs/superpowers/specs/2026-12-09-design-language-design.md
+  s_1b3c04cb908fd5::t_deb7a2123c4350 148
+  s_1b3c04cb908fd5::t_1e63eb2876eed1 55-56,63,67-80
+  s_1b3c04cb908fd5::t_208d36073b414f 198
+  s_1b3c04cb908fd5::t_0e22c3aa7d553c 24-25,29-31
+  s_1b3c04cb908fd5::t_beec2437a6c406 115-117
+  s_1b3c04cb908fd5::t_3223a3cb805a3f 98-108,110-114,118,122-132,134,136-146
+  s_1b3c04cb908fd5::t_3c5977d84428e9 3
+  s_1b3c04cb908fd5::t_71519a5ec55d96 14-15
+  s_1b3c04cb908fd5::t_9d870806a8ed06 188-190
+  s_1b3c04cb908fd5::t_43b615de823874 86
+  s_1b3c04cb908fd5::t_8ac605c0269ece 207-213
+  s_1b3c04cb908fd5::t_e0f746f210b0d0 201-203
+  s_1b3c04cb908fd5::t_be94608eef99f5 109
+  s_1b3c04cb908fd5::t_f3c9c50a3b23a6 155,157
+  s_1b3c04cb908fd5::t_4e988ae008909f 96
+  s_1b3c04cb908fd5::t_1010f00b84386c 195
+  s_1b3c04cb908fd5::t_df89c811717ba7 160
+  s_1b3c04cb908fd5::t_1df70818b2cea5 196
+  s_1b3c04cb908fd5::t_eda26c60f0c46b 81
+  s_1b3c04cb908fd5::t_2835ee1eba5553 97
+  s_1b3c04cb908fd5::t_46595f9b0ef93e 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6327b00c9d0a9352e005148c05625baf7ad900ca",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
