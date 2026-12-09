@@ -209,6 +209,7 @@ test("layout sizes are tokens, not literals", () => {
     expect(src, f).not.toMatch(/font(-size)?:\s*\d+px/);
   }
   expect(appCss).toMatch(/\.badge\s*\{[^}]*border-radius: var\(--r-full\)/);
+  expect(readFileSync("src/pages/Home.svelte", "utf8")).toMatch(/grid-template-columns:[^;]*minmax\(var\(--inspector-min\), 1fr\)/);
 });
 
 test("a disabled primary button is neutral, not faded terracotta", () => {

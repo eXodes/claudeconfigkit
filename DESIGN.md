@@ -219,14 +219,14 @@ The system font, so the app reads as native. Mono is the second voice: anything 
 
 | Role | Token | Size |
 |---|---|---|
-| Page title | `xl` (`--t-xl`) | 20px, weight 600 |
-| Heading (section, inspector name, empty state) | `lg` (`--t-lg`) | 15px |
+| Page title, inspector item name | `xl` (`--t-xl`) | 20px, weight 600 |
+| Heading (empty state, dialog title) | `lg` (`--t-lg`) | 15px |
 | Body | `md` (`--t-md`) | 13px, line height 1.45 |
 | Label and meta (field labels, detail lines, editor) | `sm` (`--t-sm`) | 12px |
 | Eyebrow, badge, layer mark, tree detail text | `xs` (`--t-xs`) | 11px |
 | Code: paths, keys, values, commands, URLs | `mono` (`--mono`) | inherits the role's size |
 
-- Sentence case everywhere, including finding titles. Eyebrows are the one exception: tree section headings and Overview group labels are `xs`, weight 600, uppercase and slightly tracked, in `text-2`. Do not add a new kind of capitalised label.
+- Sentence case everywhere, including finding titles. Eyebrows are the one exception: tree section headings, Overview group labels and Inspector section labels are `xs`, weight 600, uppercase and slightly tracked, in `text-2`. Do not add a new kind of capitalised label.
 - Set a size with a `--t-*` token, never a pixel literal.
 
 ## Layout
