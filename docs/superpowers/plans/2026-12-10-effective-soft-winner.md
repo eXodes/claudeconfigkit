@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Soften the winning-layer fill everywhere it appears, show every layer's full value in the expanded Effective row, and slide that row open and closed.
+**Goal:** Soften the winning-layer fill everywhere it appears, show the full effective value in the expanded Effective row with each line coloured by the layer that owns it (overridden lines struck), and slide that row open and closed.
 
-**Architecture:** The winner becomes a CSS `color-mix` tint of `--hue` into `--bg` with `--text` on it (no new token). The detail row becomes a grid whose columns mirror the table, built from existing `cellState`, `fullText` and `LABELS`. Disclosure uses Svelte's `slide` with `dur("base")`, as `src/components/Inspector.svelte` does.
+**Architecture:** The winner becomes a CSS `color-mix` tint of `--hue` into `--bg` with `--text` on it (no new token). Task 2 shipped a per-layer grid under the table columns; Task 3 replaces it with one block of owned lines, computed by a provenance walk (`ownedLines`) beside `resolve` in `src/lib/views/effective.ts`. Disclosure uses Svelte's `slide` with `dur("base")`, as `src/components/Inspector.svelte` does.
 
 **Tech Stack:** Svelte 5, TypeScript, vitest (source-level CSS assertions in `tests/design.test.ts`).
 
@@ -91,3 +91,62 @@
 - [ ] **Step 7: Look at it.** `npx vite`, open `/tests/mock/`, Effective page, light and dark, at 900px: expand the merged, long-value and hook rows; check the slide, the wrap, the focus ring on a tinted cell, and instant open with reduced motion emulated.
 
 - [ ] **Step 8: Commit** `git add -A && git commit -m "feat(effective): show every layer's full value in the expanded row"`
+
+---
+
+### Task 3: One merged block with per-line owners (replaces Task 2's grid)
+
+Tasks 1 and 2 are shipped on this branch. This task removes Task 2's per-layer grid (it wasted space: most layers do not set most keys) and keeps its slide, sr state text idea, panel padding rule and tests' intent. Chosen from the mockup: option B, overridden lines struck.
+
+**Files:**
+- Modify: `src/lib/views/effective.ts` (add `OwnedLine`, `ownedLines`)
+- Test: `tests/views/effective.test.ts` (reuses its `item`, `row`, `setting` helpers)
+- Modify: `src/pages/Effective.svelte` (detail markup and styles)
+- Modify: `tests/ui/effective.svelte.test.ts`, `tests/design.test.ts` (detail-row assertions), `tests/mock/main.ts` (cases)
+- Modify: `DESIGN.md` (Expandable row, Winner treatment table), `docs/ui-behaviour.md` (Expandable row)
+
+**Interfaces:**
+- Consumes: `Row`, `Column`, `CODE`, `stable()`, `cellState()` from `src/lib/views/effective.ts`; `fullText` from `src/lib/views/format.ts`; `LayerMark` (`layer`, `size`, `decorative`) and `layerMark(col).token`; `dur`, `slide`.
+- Produces: `export type OwnedLine = { text: string; layer?: Column; lost?: boolean }` and `export function ownedLines(r: Row): OwnedLine[]`. `layer` unset means structure. Order: for a conflict, lost lines (lowest precedence first) then the winning line; all-mode stacks layers lowest precedence first.
+
+- [ ] **Step 1: Failing tests for `ownedLines` in `tests/views/effective.test.ts`**, new `describe("ownedLines")`, one `it` each, asserting the `{ text, layer, lost }` list:
+  - override: global `"a"`, local `"b"` on `model` gives `[{text:'a', layer:'global', lost:true}, {text:'b', layer:'project-local'}]`.
+  - same value in two layers: no lost line.
+  - merge: `permissions` from the Task 2 mockup (global allow `["npm","notes"]` and deny `["rm"]` and `defaultMode:"default"`; shared allow `["diff"]` and deny `[".env"]`; local allow `["audit"]` and `defaultMode:"acceptEdits"`): structural lines have no `layer`; each array element owned by the layer that set it; `"defaultMode": "default"` lost in global directly above `"defaultMode": "acceptEdits"` owned by local.
+  - an array element equal in two layers: one line, owned by the higher layer, none lost.
+  - a key set only by a lower layer inside a merged object: owned by that layer.
+  - all mode (hook in global and local): lines of global then local, each owned, none lost.
+  - Desktop-only key: owned by `desktop`. Desktop plus a Claude Code layer: no Desktop line.
+  - managed override (`r.managed`, override mode): every layer's lines lost.
+  - values `false`, `0`, `null` and `""` each give one line (`false`, `0`, `null`, `""`).
+  - invariant, over each merge-mode fixture above: `JSON.parse(lines.filter(l => !l.lost).map(l => l.text).join("\n"))` equals `r.result`.
+
+- [ ] **Step 2: Run `npx vitest run tests/views/effective.test.ts -t ownedLines`; expect FAIL (`ownedLines` not exported).**
+
+- [ ] **Step 3: Implement `ownedLines(r: Row): OwnedLine[]`** in `src/lib/views/effective.ts` per the spec's Data section. Walk with a tagged-node approach: build from the layers' values in `CODE` order (lowest precedence first) a node tree (`scalar | object | array` carrying `layer`), then render to lines with the same two-space indentation `JSON.stringify(v, null, 2)` produces (including trailing commas on all but the last entry). Reuse `stable()` and `isObj()`; do not copy `layer()`. A conflict that is not both-objects or both-arrays follows `layer()`'s "higher wins" rule.
+
+- [ ] **Step 4: Run the tests from Step 1; expect PASS.**
+
+- [ ] **Step 5: Failing UI tests in `tests/ui/effective.svelte.test.ts`.** Replace the grid assertions: opening a row shows `.detail .key` with the full key and one `.lines` container; each line is `.line` with class `owned` or `lost` and `style` carrying the owner's `--hue`; a lost line's text is struck (class assertion); the first line of a run has a `LayerMark` (an element with the layer label) and the run's sr text says "overridden" or "applies"; later lines of the run have an empty gutter; a hook row shows both layers' lines; a managed-override row shows lost lines and the note; a 200-character unbroken value stays inside the container (no `.page` horizontal overflow assertion in happy-dom, so assert the wrap classes); `false` renders as a line. Keep the existing toggle, link-click and key-button tests.
+
+- [ ] **Step 6: Failing design assertions in `tests/design.test.ts`** (rename the detail-row test accordingly): the markup uses `ownedLines(`, `transition:slide={{ duration: dur("base") }}` and `LayerMark`; `.line.owned` uses the 18% `color-mix` tint and `--text`; `.line.lost` has `line-through`, a `--line` outline and `--text-2`; `.lines` has `max-height`, `overflow-wrap: anywhere`; forced-colours coverage includes `.line.owned` (3px `CanvasText` left border); no literal `ms`; the old `.block` and `.grid` selectors are gone.
+
+- [ ] **Step 7: Run both files; expect FAIL.**
+
+- [ ] **Step 8: Replace the detail markup in `src/pages/Effective.svelte`.** Keep `<div class="panel" transition:slide=...>` with `padding: var(--s2) 0` and keep the managed note. Inside: the key `<pre>` (full key, wraps), then `<div class="lines" tabindex="0">` of `{#each ownedLines(r) as l, i}` rows: a gutter cell (a non-decorative `LayerMark` plus the sr ", overridden" or ", applies" on the first line of a run of the same `layer` and `lost`, empty otherwise) and a `<code>` text cell; structural lines have no `layer`, no tint, no gutter content. Delete the grid, the `.block` styles and the `.sr` rule only if still unused (it is still needed for the sr text). Never use `{@html}`.
+
+- [ ] **Step 9: Extend `tests/mock/main.ts`** with the mockup's `setting:permissions` across global, shared and local, a hook in two layers, a managed-overridden `model`, and a 200-character unbroken value.
+
+- [ ] **Step 10: Docs.** `DESIGN.md` Expandable row and Winner treatment (add a detail-line row: owned = tint, lost = hollow, struck, `--text-2`), `docs/ui-behaviour.md` Expandable row (what is shown, what is lost, all-mode stacking, Desktop and managed rules).
+
+- [ ] **Step 11: Run the gates**: `npm run check`, `npx vitest run`, `npx vite build`; expect 0/0, all pass, build ok.
+
+- [ ] **Step 12: Look at it with the visual companion's mockup beside the real page.** `npx vite`, open `/tests/mock/#/effective`, expand the permissions, hook, managed and long-value rows in light and dark (dark by replaying the `prefers-color-scheme: dark` rules, since there is no toggle), check the slide, the wrap, the gutter runs, and focus ring on the scroll container. Compare against `.superpowers/brainstorm/*/content/merged-value.html` option B.
+
+- [ ] **Step 13: Commit** `git add -A && git commit -m "feat(effective): show the merged value with each line coloured by its owner"`
+
+## Task 3 review focus
+- A key set by three layers where the middle one is overridden by the top: the middle's lost lines sit between, in its colour.
+- An array whose elements are objects (hooks arrays): equal objects collapse by `stable()`, distinct ones keep their own owner and their nested lines inherit it.
+- Trailing commas stay valid after lost lines are removed (the non-lost text parses to `r.result`).
+- A merged container with a lost scalar conflict inside it keeps the container's braces plain.
