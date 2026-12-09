@@ -411,6 +411,14 @@ it("lists a row per user plugin state under Global, opening the state", () => {
   ]);
 });
 
+it("tags global plugin rows from claude.ai or built in, like a project row", () => {
+  const st = (id: string, off = false) => mk("global", "plugin-state", id, { value: { enabled: !off }, ...(off && { disabled: true }) });
+  const list = [plugin("s@synced", true, { source: "synced" }), plugin("cc-plugin-b@builtin", true, { source: "builtin" }), plugin("o@synced", false, { source: "synced" })];
+  const items = [st("s@synced"), st("cc-plugin-b@builtin"), st("o@synced", true)];
+  const g = treeSections(items, [], [], {}, list).find((x) => x.key === "layer:global")!.groups[0];
+  expect(g.items.map((r) => [r.name, r.detail])).toEqual([["s", "claude.ai"], ["b", "built-in"], ["o", "off · claude.ai"]]);
+});
+
 it("resolves a global plugin state to the managed entry, else settings.json", () => {
   const state = mk("global", "plugin-state", "a@m");
   const user = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.json" });
