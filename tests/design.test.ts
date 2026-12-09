@@ -488,30 +488,33 @@ const forcedRule = (file: string, sel: string) => {
 };
 
 test("an applying layer row and Effective cell keep an outline in forced colours", () => {
-  for (const [file, sel] of [["src/components/Inspector.svelte", "li.applies"], ["src/pages/Effective.svelte", "td.applies"], ["src/pages/Effective.svelte", ".block.applies"]]) {
+  for (const [file, sel] of [["src/components/Inspector.svelte", "li.applies"], ["src/pages/Effective.svelte", "td.applies"]]) {
     const body = forcedRule(file, sel);
     expect(body, file).toMatch(/outline:\s*2px solid CanvasText/);
     expect(body, file).toMatch(/outline-offset:\s*-2px/);
   }
 });
 
-test("the Effective detail row markup loops every layer and uses slide with dur", () => {
+test("the Effective detail row shows owned lines in one block and slides with dur", () => {
   const [markup, style] = effectiveSrc.split("<style>");
   expect(markup).toContain('transition:slide={{ duration: dur("base") }}');
   expect(markup).toMatch(/import \{[^}]*\bslide\b[^}]*\} from "svelte\/transition"/);
   expect(markup).toMatch(/import \{[^}]*\bdur\b[^}]*\} from "\.\.\/lib\/motion"/);
   const detail = markup.split("{#if open.has(r.key)}")[1] ?? "";
-  expect(detail).toMatch(/\{#each COLS as/);
-  expect(detail).toContain("fullText(");
-  expect(detail).toContain("r.cells[col]");
-  expect(markup.split("all {r.contributes.length} apply").length - 1).toBeGreaterThanOrEqual(2);
-  expect(effectiveRule(".detail pre")).toMatch(/overflow-wrap:\s*anywhere/);
+  expect(detail).toContain("ownedLines(");
+  expect(detail).toContain("<LayerMark");
+  expect(detail).not.toContain("{@html");
   expect(effectiveRule(".panel")).toMatch(/padding:\s*var\(--s2\) 0;/);
-  expect(effectiveRule(".detail pre")).toMatch(/max-height/);
-  expect(effectiveRule(".detail pre")).toMatch(/background:\s*none/);
-  expect(effectiveRule(".detail pre")).toMatch(/padding:\s*0;/);
-  expect(effectiveRule(".block.applies")).toMatch(/font-weight:\s*600/);
-  expect(effectiveRule(".block.applies")).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
-  expect(effectiveRules((x) => /^\.block\.beaten(\s|$)/.test(x), "beaten block")).toContain("line-through");
+  expect(effectiveRule(".lines")).toMatch(/max-height/);
+  expect(effectiveRule(".lines")).toMatch(/overflow-wrap:\s*anywhere/);
+  const owned = effectiveRule(".line.owned");
+  expect(owned).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
+  expect(owned).toMatch(/color:\s*var\(--text\)/);
+  const lost = effectiveRules((x) => /^\.line\.lost(\s|$)/.test(x), "lost line");
+  expect(lost).toContain("line-through");
+  expect(lost).toMatch(/box-shadow:[^;]*var\(--line\)/);
+  expect(lost).toMatch(/color:\s*var\(--text-2\)/);
+  expect(forcedRule("src/pages/Effective.svelte", ".line.owned")).toMatch(/border-left:\s*3px solid CanvasText/);
+  expect(style).not.toMatch(/(^|[\s,{])\.(block|grid)\b/);
   expect(style).not.toMatch(/[\d.]m?s\b/);
 });

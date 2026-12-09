@@ -2,7 +2,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { cellState, effective, type Column } from "../lib/views/effective";
+  import { cellState, effective, ownedLines, type Column } from "../lib/views/effective";
   import { layerMark } from "../lib/views/layer";
   import { fullText, truncate, valueText } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
@@ -97,38 +97,27 @@
             </td>
           </tr>
           {#if open.has(r.key)}
+            {@const lines = ownedLines(r)}
             <tr>
               <td class="detail" colspan={COLS.length + 2}>
                 <div class="panel" transition:slide={{ duration: dur("base") }}>
-                  <div class="grid">
-                    <div class="block key">
-                      <h2>Key</h2>
-                      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                      <pre tabindex="0">{r.key}</pre>
+                  <pre class="key">{r.key}</pre>
+                  {#if lines.length}
+                    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                    <div class="lines" tabindex="0">
+                      {#each lines as l, i}
+                        {@const prev = lines[i - 1]}
+                        <div class="line" class:owned={l.layer && !l.lost} class:lost={l.lost} style={l.layer ? `--hue: var(${layerMark(l.layer).token})` : undefined}>
+                          <span class="gutter">
+                            {#if l.layer && (prev?.layer !== l.layer || !prev.lost !== !l.lost)}
+                              <LayerMark layer={l.layer} /><span class="sr">{l.lost ? ", overridden" : ", applies"}</span>
+                            {/if}
+                          </span>
+                          <code>{l.text}</code>
+                        </div>
+                      {/each}
                     </div>
-                    {#each COLS as [col, label]}
-                      {@const cell = r.cells[col]}
-                      {@const state = cellState(r, col)}
-                      <div class="block {state}" style="--hue: var({layerMark(col).token})">
-                        <h2>{label}{#if state === "applies"}<span class="sr">, applies</span>{:else if state === "beaten"}<span class="sr">, overridden</span>{/if}</h2>
-                        {#if cell}
-                          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                          <pre tabindex="0">{fullText(cell.value)}</pre>
-                        {:else}
-                          <span class="dash" aria-hidden="true">–</span>
-                        {/if}
-                      </div>
-                    {/each}
-                    <div class="block">
-                      <h2>Effective</h2>
-                      {#if r.result !== undefined}
-                        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                        <pre tabindex="0">{fullText(r.result)}</pre>
-                      {:else if r.contributes.length}
-                        <span class="value">all {r.contributes.length} apply</span>
-                      {/if}
-                    </div>
-                  </div>
+                  {/if}
                   {#if r.managed}
                     <p class="muted">A managed policy sets this key.{r.contributes.length ? " Its entries are not shown." : ""}</p>
                   {/if}
@@ -203,40 +192,52 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: 16% repeat(5, minmax(0, 1fr));
-  }
-  .block {
-    min-width: 0;
-    padding: var(--s2);
-    border-radius: var(--r-sm);
-  }
-  .detail h2 {
-    margin: 0 0 var(--s1);
-    font-size: var(--t-sm);
-    color: var(--text-2);
-  }
-  .detail pre {
-    max-height: 20rem;
-    margin: 0;
+  .key {
+    margin: 0 var(--s2) var(--s2);
     padding: 0;
     background: none;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: var(--t-sm);
   }
-  .block.applies {
+  .lines {
+    max-height: 20rem;
+    overflow: auto;
+    font: var(--t-sm) var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* The cell clips overflow, so the ring sits inside the block. */
+  .lines:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: var(--s7) minmax(0, 1fr);
+    align-items: baseline;
+  }
+  /* Copying a selection yields the value text only. */
+  .gutter {
+    display: flex;
+    justify-content: flex-end;
+    padding-right: var(--s1);
+    user-select: none;
+  }
+  .line code {
+    padding: 0 var(--s2);
+    background: none;
+    font: inherit;
+  }
+  .line.owned {
     background: color-mix(in srgb, var(--hue) 18%, var(--bg));
     color: var(--text);
-    font-weight: 600;
   }
-  .block.beaten,
-  .block.neutral {
+  .line.lost {
     box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .block.beaten pre {
     color: var(--text-2);
+  }
+  .line.lost code {
     text-decoration: line-through;
   }
   /* The link truncates itself, so the cell never crops its focus ring. */
@@ -276,10 +277,12 @@
   }
   /* Forced colours drop the tint, so the winning cell needs a line of its own. */
   @media (forced-colors: active) {
-    td.applies,
-    .block.applies {
+    td.applies {
       outline: 2px solid CanvasText;
       outline-offset: -2px;
+    }
+    .line.owned {
+      border-left: 3px solid CanvasText;
     }
   }
   .dash {

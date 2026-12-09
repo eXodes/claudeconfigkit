@@ -34,89 +34,107 @@ const click = (el: Element) => {
   (el as HTMLElement).click();
   flushSync();
 };
-const blocks = () => [...document.querySelectorAll(".detail .block")].map((b) => [b.querySelector("h2")!.firstChild!.textContent, b.querySelector("pre")?.textContent ?? b.querySelector(".value, .dash")?.textContent]);
-const block = (label: string) => [...document.querySelectorAll(".detail .block")].find((b) => b.querySelector("h2")!.firstChild!.textContent === label)!;
+const add = (...its: Item[]) => {
+  app.items = [...app.items, ...its];
+  flushSync();
+};
+const lines = () => [...document.querySelectorAll(".detail .lines .line")];
+const texts = () => lines().map((l) => l.querySelector("code")!.textContent);
+const line = (text: string) => lines().find((l) => l.querySelector("code")!.textContent === text)!;
+const gutter = (l: Element) => l.querySelector(".gutter")!;
 
-it("the key button opens and closes the full merged value", () => {
-  expect(blocks()).toEqual([]);
+it("the key button opens and closes the full key and one block of the merged value", () => {
+  expect(document.querySelector(".detail")).toBeNull();
   expect(toggle("setting:permissions").getAttribute("aria-expanded")).toBe("false");
   click(toggle("setting:permissions"));
-  expect(block("Effective").querySelector("pre")!.textContent).toBe(JSON.stringify({ allow: ["A", "B"] }, null, 2));
+  expect(document.querySelector(".detail .key")!.textContent).toBe("setting:permissions");
+  expect(document.querySelectorAll(".detail .lines")).toHaveLength(1);
+  expect(texts().join("\n")).toBe(JSON.stringify({ allow: ["A", "B"] }, null, 2));
   expect(toggle("setting:permissions").getAttribute("aria-expanded")).toBe("true");
   click(toggle("setting:permissions"));
-  expect(blocks()).toEqual([]);
+  expect(document.querySelector(".detail")).toBeNull();
 });
 
 it("clicking anywhere on the row opens it, but a source link does not", () => {
   const link = rowOf("setting:permissions").querySelector("a")!;
   link.addEventListener("click", (e) => e.preventDefault());
   click(link);
-  expect(blocks()).toEqual([]);
+  expect(document.querySelector(".detail")).toBeNull();
   click(rowOf("setting:permissions").lastElementChild!);
-  expect(blocks()).toHaveLength(6);
+  expect(lines()).toHaveLength(6);
 });
 
-it("every layer shows its own full value under its column, with its state", () => {
+it("each line is tinted by the layer that owns it, and structure stays plain", () => {
   click(toggle("setting:permissions"));
-  expect(blocks().map(([h]) => h)).toEqual(["Key", "Desktop", "Global", "Project shared", "Project local", "Effective"]);
-  expect(block("Key").querySelector("pre")!.textContent).toBe("setting:permissions");
-  expect(block("Global").className).toContain("applies");
-  expect(block("Global").querySelector("pre")!.textContent).toBe(JSON.stringify({ allow: ["A"] }, null, 2));
-  expect(block("Project shared").querySelector("pre")!.textContent).toBe(JSON.stringify({ allow: ["B"] }, null, 2));
-  expect(block("Desktop").className).toContain("empty");
-  expect(block("Desktop").querySelector("pre")).toBeNull();
+  const a = line('    "A",');
+  expect(a.classList).toContain("owned");
+  expect(a.getAttribute("style")).toContain("--layer-global");
+  expect(line('    "B"').getAttribute("style")).toContain("--layer-project");
+  for (const t of ["{", '  "allow": [', "  ]", "}"]) {
+    expect(line(t).classList, t).not.toContain("owned");
+    expect(line(t).classList, t).not.toContain("lost");
+    expect(gutter(line(t)).textContent, t).toBe("");
+  }
 });
 
-it("block headings say which layer applies or is overridden", () => {
+it("the first line of a run carries the layer mark and says it applies; the rest of the run has an empty gutter", () => {
+  add(item({ kind: "setting", name: "env", value: { X: "1", Y: "2" } }));
+  click(toggle("setting:env"));
+  const [first, ...rest] = lines();
+  expect(first.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Global");
+  expect(first.querySelector(".sr")!.textContent).toBe(", applies");
+  expect(rest).toHaveLength(3);
+  for (const l of rest) expect(gutter(l).childElementCount).toBe(0);
+});
+
+it("a row a managed policy overrides strikes every layer's value and keeps the note", () => {
   click(toggle("setting:model"));
-  expect(block("Global").querySelector("h2")!.textContent).toContain("overridden");
-  click(toggle("setting:model"));
-  click(toggle("setting:permissions"));
-  expect(block("Global").querySelector("h2")!.textContent).toContain("applies");
-});
-
-it("a beaten layer keeps its full value and is marked beaten", () => {
-  click(toggle("setting:model"));
-  expect(block("Global").className).toContain("beaten");
-  expect(block("Global").querySelector("pre")!.textContent).toBe("mine");
-});
-
-it("a hook row says how many apply and never renders an empty value block", () => {
-  click(toggle("hook:Stop"));
-  expect(block("Effective").querySelector("pre")).toBeNull();
-  expect(block("Effective").textContent).toContain("all 2 apply");
-  expect(block("Global").querySelector("pre")!.textContent).toBe("one");
-  expect(block("Project shared").querySelector("pre")!.textContent).toBe("two");
-  expect([...document.querySelectorAll(".detail pre")].every((p) => p.textContent)).toBe(true);
-});
-
-it("a Desktop-only key shows its value under Desktop and nowhere else", () => {
-  app.items = [...app.items, item({ kind: "setting", name: "only", value: "d", layer: "desktop" })];
-  flushSync();
-  click(toggle("setting:only"));
-  expect(block("Desktop").querySelector("pre")!.textContent).toBe("d");
-  expect(block("Global").querySelector("pre")).toBeNull();
-});
-
-it("a long unbroken value is shown whole", () => {
-  const long = "x".repeat(200);
-  app.items = [...app.items, item({ kind: "setting", name: "long", value: long })];
-  flushSync();
-  click(toggle("setting:long"));
-  expect(block("Global").querySelector("pre")!.textContent).toBe(long);
-});
-
-it("a row a managed policy overrides has no effective value block, only the managed note", () => {
-  click(toggle("setting:model"));
-  expect(block("Effective").querySelector("pre")).toBeNull();
+  const mine = line("mine");
+  expect(mine.classList).toContain("lost");
+  expect(mine.classList).not.toContain("owned");
+  expect(mine.querySelector(".sr")!.textContent).toBe(", overridden");
   expect(document.querySelector(".detail")!.textContent).toContain("A managed policy sets this key");
   expect(document.querySelector(".detail")!.textContent).not.toContain("Its entries are not shown");
+  expect(document.querySelector(".detail")!.textContent).not.toContain("theirs");
 });
 
-it("a managed row says a policy sets it, without showing the managed value", () => {
-  click(toggle("setting:model"));
-  expect(document.querySelector(".detail")!.textContent).toContain("A managed policy sets this key");
-  expect(document.querySelector(".detail")!.textContent).not.toContain("theirs");
+it("an overridden value sits struck above the value that beat it", () => {
+  add(item({ kind: "setting", name: "theme", value: "dark" }), item({ kind: "setting", name: "theme", value: "light", ...shared }));
+  click(toggle("setting:theme"));
+  expect(texts()).toEqual(["dark", "light"]);
+  expect(line("dark").classList).toContain("lost");
+  expect(line("light").classList).toContain("owned");
+  expect(line("light").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Project");
+});
+
+it("a hook row stacks every layer's lines, each owned", () => {
+  click(toggle("hook:Stop"));
+  expect(texts()).toEqual(["one", "two"]);
+  for (const t of ["one", "two"]) {
+    expect(line(t).classList).toContain("owned");
+    expect(line(t).querySelector(".sr")!.textContent).toBe(", applies");
+  }
+});
+
+it("a Desktop-only key is owned by Desktop", () => {
+  add(item({ kind: "setting", name: "only", value: "d", layer: "desktop" }));
+  click(toggle("setting:only"));
+  expect(texts()).toEqual(["d"]);
+  expect(line("d").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Claude Desktop");
+});
+
+it("a long unbroken value is one whole line inside the scrolling block", () => {
+  const long = "x".repeat(200);
+  add(item({ kind: "setting", name: "long", value: long }));
+  click(toggle("setting:long"));
+  expect(texts()).toEqual([long]);
+  expect(line(long).closest(".lines")!.getAttribute("tabindex")).toBe("0");
+});
+
+it("false is still a line", () => {
+  add(item({ kind: "setting", name: "flag", value: false }));
+  click(toggle("setting:flag"));
+  expect(texts()).toEqual(["false"]);
 });
 
 it("several rows stay open at once", () => {

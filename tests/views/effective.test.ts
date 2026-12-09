@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellState, effective } from "../../src/lib/views/effective";
+import { cellState, effective, ownedLines, type OwnedLine } from "../../src/lib/views/effective";
 import type { Item } from "../../src/lib/scan/model";
 
 let n = 0;
@@ -125,5 +125,150 @@ describe("cellState", () => {
   });
   it("an absent cell is empty", () => {
     expect(cellState(cell("model", { value: "a" }), "project-local")).toBe("empty");
+  });
+});
+
+describe("ownedLines", () => {
+  const rowOf = (key: string, ...its: Item[]) => row(effective(its, "/p"), key);
+  const text = (lines: OwnedLine[]) => lines.filter((l) => !l.lost).map((l) => l.text).join("\n");
+  const perms = () =>
+    rowOf(
+      "setting:permissions",
+      item({ kind: "setting", name: "permissions", value: { allow: ["npm", "notes"], deny: ["rm"], defaultMode: "default" } }),
+      item({ kind: "setting", name: "permissions", value: { allow: ["diff"], deny: [".env"] }, ...shared }),
+      item({ kind: "setting", name: "permissions", value: { allow: ["audit"], defaultMode: "acceptEdits" }, ...local }),
+    );
+  const twin = () => setting("permissions", { allow: ["A", "B"] }, { allow: ["B", "C"] }, shared);
+  const lowerOnly = () => setting("env", { X: "1", Y: "1" }, { Y: "2" });
+  const nested = () =>
+    rowOf(
+      "setting:hooks",
+      item({ kind: "setting", name: "hooks", value: { Stop: [{ type: "command", command: "a" }, { type: "command", command: "b" }] } }),
+      item({ kind: "setting", name: "hooks", value: { Stop: [{ command: "a", type: "command" }, { type: "command", command: "c" }] }, ...local }),
+    );
+  const shapes = () => rowOf(
+    "setting:env",
+    item({ kind: "setting", name: "env", value: { X: { a: 1 }, Y: [] } }),
+    item({ kind: "setting", name: "env", value: { X: "s", Y: [], Z: {} }, ...local }),
+  );
+
+  it("an override shows the beaten value struck above the winner", () => {
+    expect(ownedLines(setting("model", "a", "b"))).toEqual([
+      { text: "a", layer: "global", lost: true },
+      { text: "b", layer: "project-local" },
+    ]);
+  });
+  it("the same value in two layers loses nothing", () => {
+    expect(ownedLines(setting("model", "a", "a"))).toEqual([{ text: "a", layer: "project-local" }]);
+  });
+  it("a merged object owns each element by the layer that set it and strikes a beaten key", () => {
+    expect(ownedLines(perms())).toEqual([
+      { text: "{" },
+      { text: '  "allow": [' },
+      { text: '    "npm",', layer: "global" },
+      { text: '    "notes",', layer: "global" },
+      { text: '    "diff",', layer: "project-shared" },
+      { text: '    "audit"', layer: "project-local" },
+      { text: "  ]," },
+      { text: '  "deny": [' },
+      { text: '    "rm",', layer: "global" },
+      { text: '    ".env"', layer: "project-shared" },
+      { text: "  ]," },
+      { text: '  "defaultMode": "default"', layer: "global", lost: true },
+      { text: '  "defaultMode": "acceptEdits"', layer: "project-local" },
+      { text: "}" },
+    ]);
+  });
+  it("an element two layers share is one line owned by the higher layer", () => {
+    expect(ownedLines(twin())).toEqual([
+      { text: "{" },
+      { text: '  "allow": [' },
+      { text: '    "A",', layer: "global" },
+      { text: '    "B",', layer: "project-shared" },
+      { text: '    "C"', layer: "project-shared" },
+      { text: "  ]" },
+      { text: "}" },
+    ]);
+  });
+  it("a key only a lower layer sets keeps that layer as owner", () => {
+    expect(ownedLines(lowerOnly())).toEqual([
+      { text: "{" },
+      { text: '  "X": "1",', layer: "global" },
+      { text: '  "Y": "1"', layer: "global", lost: true },
+      { text: '  "Y": "2"', layer: "project-local" },
+      { text: "}" },
+    ]);
+  });
+  it("equal objects in an array collapse and distinct ones keep their owner down every nested line", () => {
+    const lines = ownedLines(nested());
+    expect(lines.filter((l) => l.layer === "project-local").map((l) => l.text)).toEqual([
+      "    {", '      "command": "a",', '      "type": "command"', "    },",
+      "    {", '      "type": "command",', '      "command": "c"', "    }",
+    ]);
+    expect(lines.filter((l) => l.layer === "global").map((l) => l.text)).toEqual(["    {", '      "type": "command",', '      "command": "b"', "    },"]);
+    expect(lines.some((l) => l.lost)).toBe(false);
+  });
+  it("a middle layer beaten by the top sits between in its own colour", () => {
+    const r = rowOf(
+      "setting:env",
+      item({ kind: "setting", name: "env", value: { X: "1" } }),
+      item({ kind: "setting", name: "env", value: { X: "2" }, ...shared }),
+      item({ kind: "setting", name: "env", value: { X: "3" }, ...local }),
+    );
+    expect(ownedLines(r)).toEqual([
+      { text: "{" },
+      { text: '  "X": "1"', layer: "global", lost: true },
+      { text: '  "X": "2"', layer: "project-shared", lost: true },
+      { text: '  "X": "3"', layer: "project-local" },
+      { text: "}" },
+    ]);
+  });
+  it("a beaten nested object is struck whole and empty containers stay plain", () => {
+    expect(ownedLines(shapes())).toEqual([
+      { text: "{" },
+      { text: '  "X": {', layer: "global", lost: true },
+      { text: '    "a": 1', layer: "global", lost: true },
+      { text: "  },", layer: "global", lost: true },
+      { text: '  "X": "s",', layer: "project-local" },
+      { text: '  "Y": [],' },
+      { text: '  "Z": {}', layer: "project-local" },
+      { text: "}" },
+    ]);
+  });
+  it("every layer of an all-mode row stacks lowest first, none lost", () => {
+    const r = rowOf("hook:Stop", item({ kind: "hook", name: "Stop", value: { a: 1 } }), item({ kind: "hook", name: "Stop", value: "two", ...local }));
+    expect(ownedLines(r)).toEqual([
+      { text: "{", layer: "global" },
+      { text: '  "a": 1', layer: "global" },
+      { text: "}", layer: "global" },
+      { text: "two", layer: "project-local" },
+    ]);
+  });
+  it("a Desktop-only key is owned by Desktop, and Desktop never shows beside Claude Code", () => {
+    expect(ownedLines(rowOf("mcp:d", item({ kind: "mcp", name: "d", layer: "desktop", value: 1 })))).toEqual([{ text: "1", layer: "desktop" }]);
+    const both = rowOf("mcp:fs", item({ kind: "mcp", name: "fs", layer: "desktop", value: 1 }), item({ kind: "mcp", name: "fs", value: 2 }));
+    expect(ownedLines(both)).toEqual([{ text: "2", layer: "global" }]);
+  });
+  it("a managed override strikes every layer", () => {
+    const r = rowOf(
+      "setting:model",
+      item({ kind: "setting", name: "model", value: "m", layer: "managed" }),
+      item({ kind: "setting", name: "model", value: "a" }),
+      item({ kind: "setting", name: "model", value: "b", ...local }),
+    );
+    expect(ownedLines(r)).toEqual([
+      { text: "a", layer: "global", lost: true },
+      { text: "b", layer: "project-local", lost: true },
+    ]);
+  });
+  it("false, 0, null and an empty string are each one line", () => {
+    for (const [v, t] of [[false, "false"], [0, "0"], [null, "null"], ["", '""']] as const)
+      expect(ownedLines(rowOf("setting:v", item({ kind: "setting", name: "v", value: v }))), t).toEqual([{ text: t, layer: "global" }]);
+  });
+  it("the lines that are not lost parse back to the merged result", () => {
+    for (const r of [perms(), twin(), lowerOnly(), nested(), shapes()]) {
+      expect(r.mode).toBe("merge");
+      expect(JSON.parse(text(ownedLines(r)))).toEqual(r.result);
+    }
   });
 });

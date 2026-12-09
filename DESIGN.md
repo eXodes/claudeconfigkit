@@ -328,7 +328,7 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
 - **Tree:** rows are `--row-h` tall with `sm` radius. Hover uses `hover`; the selected row uses `sel` with `sel-text`, and its detail text follows. Detail text is `xs` in `text-2`. A row that is off, disabled or overridden shows its name in `text-2`, struck through. When a row has a layer mark, the mark leads and never shrinks; the name truncates first.
 - **Inspector:** the name is the serif title; the meta line under it shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label, up to 7rem.
-- **Expandable row:** a table row opens a full-width panel under it that slides on `base`. The `<tr>` is not animated and the padding sits on the inner panel, so a closed row has no height. On Effective the panel is a grid with the table's column split (key 16%, then one block per layer and the effective result); a block takes the cell's state fill or outline and holds a wrapping mono `<pre>` with a max height.
+- **Expandable row:** a table row opens a full-width panel under it that slides on `base`. The `<tr>` is not animated and the padding sits on the inner panel, so a closed row has no height. On Effective the panel holds the full key (mono, wraps), then one scrollable block (`tabindex="0"`, max height 20rem) of the value, one row per line of JSON: a gutter, then the mono text, wrapping anywhere. Each line takes its owner's detail-line state (see Winner treatment); braces and openers of a merged container stay plain. The gutter shows the owner's layer mark on the first line of each run of the same layer and state, empty below it, and is not selectable, so a copy yields the text only.
 - **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not tint.
 
 ### Layer mark
@@ -355,16 +355,16 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 
 Where several layers set one value, the Inspector "Layers" section and the Effective table show which one applies. Which rows and cells get which state is in `@docs/ui-behaviour.md`; this is how each state looks.
 
-| State | Inspector layer row | Effective cell |
-|---|---|---|
-| Applies | Soft tint: the layer hue (`--hue`) mixed 18% into `bg`; name and value in `--text`; the band holds the icon in the hue on a stronger 32% mix; the name is followed by a bold "applies" | Same 18% tint; the value link is `--text`, weight 600, underlined |
-| Beaten | Hollow: 1px `line` outline, no fill; name in `text-2`; mono value in `text-2`, struck through | Hollow `line` outline; value in `text-2`, struck through |
-| Neutral (Desktop beside a Claude Code layer) | Hollow, value in `text`, not struck | Hollow, value in `text`, not struck |
-| Not set / empty | Hollow; "not set" in italic sans, `text-2` | A faint `–` in `text-3`, `aria-hidden` |
+| State | Inspector layer row | Effective cell | Effective detail line |
+|---|---|---|---|
+| Applies | Soft tint: the layer hue (`--hue`) mixed 18% into `bg`; name and value in `--text`; the band holds the icon in the hue on a stronger 32% mix; the name is followed by a bold "applies" | Same 18% tint; the value link is `--text`, weight 600, underlined | Same 18% tint, text in `--text` |
+| Beaten | Hollow: 1px `line` outline, no fill; name in `text-2`; mono value in `text-2`, struck through | Hollow `line` outline; value in `text-2`, struck through | Hollow `line` outline; text in `text-2`, struck through; sits just above the line that beat it |
+| Neutral (Desktop beside a Claude Code layer) | Hollow, value in `text`, not struck | Hollow, value in `text`, not struck | Not shown |
+| Not set / empty | Hollow; "not set" in italic sans, `text-2` | A faint `–` in `text-3`, `aria-hidden` | No line |
 
 - **Anatomy of a layer row:** `[band] [name] [value]`, at least `--row-h` tall with `sm` radius, at `sm` size. The band holds the layer icon at 16px in the hue, on the hue mixed 14% into `bg`. The value is mono, right-aligned and truncates.
 - **Not colour alone.** A fill always sits with the layer icon and name, and the Inspector row says "applies". Screen readers hear ", applies" or ", overridden" after the layer.
-- **Forced colours** drop the tint, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px.
+- **Forced colours** drop the tint, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px, and an owned detail line a 3px `CanvasText` left border; a lost line keeps its strike-through.
 - **Hollow outlines** are decoration only, so their low contrast is fine: layer identity comes from the icon and the name.
 
 ### Icons

@@ -1,5 +1,6 @@
 import type { Item, Kind } from "../scan/model";
 import { isManaged } from "../scan/plugins";
+import { fullText } from "./format";
 
 export type Column = "desktop" | "global" | "project-shared" | "project-local";
 export type Row = {
@@ -69,6 +70,69 @@ export function cellState(r: Row, col: Column): CellState {
   if (!r.cells[col]) return "empty";
   if (r.contributes.includes(col)) return "applies";
   return col === "desktop" ? "neutral" : "beaten";
+}
+
+/** One line of a row's pretty-printed value; no `layer` means structure of a merged container. */
+export type OwnedLine = { text: string; layer?: Column; lost?: boolean };
+
+// A whole value from one layer is a leaf; it opens into a container only when another layer merges into it.
+// `lost` holds the values this node beat, rendered struck just above it.
+type Node = { lost: Node[]; layer?: Column; v?: unknown; kids?: Map<string, Node>; arr?: boolean };
+
+const leaf = (v: unknown, layer: Column, lost: Node[] = []): Node => ({ v, layer, lost });
+
+function open(n: Node): Node {
+  if (n.kids) return n;
+  const arr = Array.isArray(n.v);
+  const entries: [string, unknown][] = arr ? (n.v as unknown[]).map((x) => [stable(x), x]) : Object.entries(n.v as object);
+  return { lost: n.lost, arr, kids: new Map(entries.map(([k, x]) => [k, leaf(x, n.layer!)])) };
+}
+
+const beat = (n: Node, v: unknown, layer: Column): Node =>
+  !n.kids && stable(n.v) === stable(v) ? leaf(v, layer, n.lost) : leaf(v, layer, [n]);
+
+// Mirrors `layer()`: arrays union by `stable()` keeping first position and the higher owner, objects recurse, else higher wins.
+function merge(n: Node, v: unknown, layer: Column): Node {
+  if (Array.isArray(v) && (n.kids ? n.arr : Array.isArray(n.v))) {
+    const o = open(n);
+    for (const x of v) o.kids!.set(stable(x), leaf(x, layer));
+    return o;
+  }
+  if (isObj(v) && (n.kids ? !n.arr : isObj(n.v))) {
+    const o = open(n);
+    for (const [k, x] of Object.entries(v)) {
+      const old = o.kids!.get(k);
+      o.kids!.set(k, old ? merge(old, x, layer) : leaf(x, layer));
+    }
+    return o;
+  }
+  return beat(n, v, layer);
+}
+
+function render(n: Node, pad: string, head: string, comma: string, lost: boolean): OwnedLine[] {
+  const line = (text: string, layer?: Column): OwnedLine => ({ text, ...(layer && { layer }), ...(lost && { lost }) });
+  const out = n.lost.flatMap((b) => render(b, pad, head, comma, true));
+  if (n.kids) {
+    const [o, c] = n.arr ? "[]" : "{}";
+    if (!n.kids.size) return [...out, line(pad + head + o + c + comma)];
+    const kids = [...n.kids].flatMap(([k, kid], i, all) =>
+      render(kid, pad + "  ", n.arr ? "" : `${JSON.stringify(k)}: `, i < all.length - 1 ? "," : "", lost),
+    );
+    return [...out, line(pad + head + o), ...kids, line(pad + c + comma)];
+  }
+  // a top-level string shows raw like the table does; an empty one would be an empty row, so it shows quoted
+  const text = !pad && n.v !== "" ? fullText(n.v) : (JSON.stringify(n.v, null, 2) ?? "undefined");
+  const lines = text.split("\n");
+  return [...out, ...lines.map((t, i) => line((i ? pad : pad + head) + t + (i === lines.length - 1 ? comma : ""), n.layer))];
+}
+
+export function ownedLines(r: Row): OwnedLine[] {
+  const top = (n: Node, lost = false) => render(n, "", "", "", lost);
+  const nodes = CODE.filter((c) => r.cells[c]).reverse().map((c) => leaf(r.cells[c]!.value, c));
+  if (!nodes.length) return r.cells.desktop && !r.managed ? top(leaf(r.cells.desktop.value, "desktop")) : [];
+  if (r.mode === "all") return nodes.flatMap((n) => top(n));
+  if (r.managed && r.mode === "override") return nodes.flatMap((n) => top(n, true));
+  return top(nodes.reduce((acc, n) => (r.mode === "merge" ? merge : beat)(acc, n.v, n.layer!)));
 }
 
 export function effective(items: Item[], project: string): Row[] {
