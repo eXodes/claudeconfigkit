@@ -1,6 +1,6 @@
 # Design language: layer identity and a stronger DESIGN.md — design
 
-Date: 2026-12-09 · Status: draft, awaiting approval · Amended 2026-12-09 after owner review of the open PR: a second pass ("Strata") replaces the warm palette and letter marks.
+Date: 2026-12-09 · Status: draft, awaiting approval · Amended 2026-12-09 after owner review of the open PR: a second pass ("Strata") adds serif titles, icon marks and the solid-winner treatment; its cool palette was tried and reverted, so the warm palette stays.
 
 ## Intent
 
@@ -11,7 +11,7 @@ Two design passes have shipped: the 2026-12-04 revamp (warm tokens) and the 2026
 
 Success: a screenshot is recognizable as this app, every place a value or file shows says which layer it comes from, and a builder (human or Claude) can decide an unlisted UI case from `DESIGN.md` alone.
 
-**Second pass.** The first pass (chips, calmer nav, layout tokens, doc rewrite) kept the cream and terracotta palette, the system sans and the existing surfaces, so the app still looks much the same at a glance. The owner asked for a bolder change. Cream plus terracotta is also a look many generated UIs share, so it does not make the app distinctive. The second pass changes the palette, adds a serif for titles and makes layer precedence the visual centre of the Inspector and Effective views: the layer that wins a value is a solid block in its own colour, and layers it beat are hollow with struck values. Layer marks become icons instead of letters.
+**Second pass.** The first pass (chips, calmer nav, layout tokens, doc rewrite) kept the cream and terracotta palette, the system sans and the existing surfaces, so the app still looks much the same at a glance. The owner asked for a bolder change. The second pass adds a serif for titles and makes layer precedence the visual centre of the Inspector and Effective views: the layer that wins a value is a solid block in its own colour, and layers it beat are hollow with struck values. Layer marks become icons instead of letters. A first draft of this pass also moved to a cool chalk-and-ink palette with no accent colour; the owner tried it and preferred the previous warm tone, so the warm cream greys and the terracotta accent stay (decision recorded below).
 
 ## Goals
 
@@ -22,13 +22,13 @@ Success: a screenshot is recognizable as this app, every place a value or file s
 - Behaviour rules live outside `DESIGN.md`, in `docs/ui-behaviour.md`.
 - Landing preview and README screenshot match the new look.
 - The winner of a value is visible at a glance in the Inspector and Effective views (solid block versus hollow, struck rows).
-- A palette and type voice that no longer read as the generic cream-and-terracotta default.
+- A type voice (serif titles, sentence-case labels) and a layer-first visual centre that make the app recognizable while the warm palette stays.
 
 ## Non-goals
 
 - Remote or bundled fonts. Type stays on system stacks (`ui-serif`, `system-ui`, `ui-monospace`).
 - Restructuring the layout of pages other than Inspector and Effective. Tree, Map, Timeline, Home, Ask and Preferences take the new palette, type and icons through tokens only; the winner treatment and band layout are not spread to them in this pass.
-- Token names stay unless the palette swap makes a name false (for example `accent` for a colour that is no longer an accent). A rename is allowed then, and `DESIGN.md`, `src/app.css` and the drift test change together.
+- A new palette. The warm cream greys and the terracotta accent stay (a cool palette was tried and reverted). Token names stay.
 - New pages, new checks or new write paths.
 - Changes to `src/lib/write.ts`, `src/lib/actions.ts`, `src/lib/history/`, `src/lib/claude/redact.ts`, `src/lib/claude/tools.ts`, `src/lib/platform/host.ts` or the `index.html` manifest.
 - Dark mode for the landing page. It stays light-only.
@@ -53,7 +53,16 @@ Success: a screenshot is recognizable as this app, every place a value or file s
 | Approach | Trade-off | Outcome |
 |---|---|---|
 | **Layer identity** | Identity comes from the product itself, so it serves the core task. First pass kept the warm palette and changed little at a glance. | **Picked by owner**, then extended by the second pass |
-| New visual identity (own accent, retuned greys, new type scale) | Most distinct, but the largest diff, and it risks feeling foreign next to Claude Desktop. | Rejected in the first pass; **reopened by the owner** and combined with layer identity as "Strata" |
+| New visual identity (own accent, retuned greys, new type scale) | Most distinct, but the largest diff, and it risks feeling foreign next to Claude Desktop. | Rejected in the first pass; **reopened by the owner** and tried as a cool chalk-and-ink palette with no accent in "Strata"; the owner then preferred the previous warm tone, so the palette part was reverted and the rest of Strata (serif, icons, winner treatment) kept |
+
+Palette decision (owner, after trying the cool palette):
+
+| Option | Trade-off | Outcome |
+|---|---|---|
+| **Cream greys and terracotta** (the previous palette) | Familiar, warm, matches the owner's preference; terracotta marks selection, focus, links and the primary button. | **Picked by owner** |
+| Cream greys, ink accent | Warm surfaces without an accent colour. | Rejected |
+| Cream greys, terracotta only on the primary button | A middle path. | Rejected |
+| Cool chalk and ink, no accent | The look first tried in the second pass. | Rejected by the owner |
 | Documentation and hierarchy only | Smallest change, but the look stays close to today's generic feel. | Rejected |
 
 Layer mark form:
@@ -83,7 +92,7 @@ Winner treatment (owner chose "A" after seeing both):
 
 ### Brief
 
-> Stratified and quiet. Cool chalk surfaces and ink text; the only strong colour is the colour of a layer. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a solid block while the layers it beat are hollow. Chrome recedes; the config is the content.
+> Stratified and quiet. Warm cream surfaces and dark brown-black text; terracotta marks selection, focus and the primary action, and the other strong colours are the colours of the layers. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a solid block while the layers it beat are hollow. Chrome recedes; the config is the content.
 
 Audience: people who maintain Claude Code and Claude Desktop config daily. Density: scan-friendly rows (28px), dense enough to see a project's whole tree without scrolling for a small project.
 
@@ -93,20 +102,22 @@ Audience: people who maintain Claude Code and Claude Desktop config daily. Densi
 2. **Work over chrome.** Navigation and tree recede; the selected item and its problems lead.
 3. **Structure felt, not seen.** Spacing and background before lines; elevation only for what floats or presses.
 4. **Text is the interface.** Paths, keys and commands are mono and copyable; labels are plain words.
-5. **The winner is solid.** Where several layers set the same value, the one that applies is a solid block in its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill (ink-filled primary buttons and the selection tint are not layer colours).
+5. **The winner is solid.** Where several layers set the same value, the one that applies is a solid block in its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill (the terracotta primary button and the accent selection tint are not layer colours).
 
-### Strata palette and type
+### Palette and type
 
-Named values the owner saw in the mockups. The builder derives the full ramps and semantic tokens from them and verifies contrast.
+**Palette: the previous warm palette is restored.** The owner tried the cool chalk-and-ink palette and preferred the earlier tone. Restore, from the commit before the cool palette (`ec0952f`, `git show ec0952f:src/app.css` and `git show ec0952f:DESIGN.md`):
 
-| Name | Light | Dark | Role |
-|---|---|---|---|
-| paper | `#F0F2EE` | `#14181F` | page background (`bg`); panel and side surfaces are builder-derived steps of it |
-| ink | `#14181F` | `#ECEEF1` | text; primary buttons fill with ink and use paper as their text colour |
-| graphite | `#566070` | `#98A2B3` | secondary text |
-| line | `#D8DCD5` | `#2B323D` | hairlines and hollow-row outlines |
+- the warm `grey-*` ramp and the terracotta `accent-*` ramp, with their original values;
+- the semantic tokens `bg`, `panel`, `side`, `line`, `hover`, `text`, `text-2`, `text-3`, `accent`, `primary`, `on-primary`, `sel`, `sel-text`, `link` in light and dark, as they were (selection is the accent tint with accent text, which also stands apart from the neutral hover);
+- the focus ring on `--accent` (the drift test's rules that name `--accent` return to their original form), links in `--link`, primary buttons in `--primary`;
+- `err`, `warn`, `ok` and their tints unchanged.
 
-There is no separate accent colour. The `accent-*` ramp and the `--accent` property are deleted; users move to ink or to the cool `grey-*` ramp, which stays complete (the light-only landing page reads the raw ramps). Focus ring and selection tint are ink-based (ring: solid ink edge plus soft glow at about 20% ink; selection: ink at about 14% over the surface, so a selected row stands apart from the 5% hover). Links are ink, underlined. The landing page's primary button is ink. `tests/design.test.ts` rules that name `--accent` (focus outline, no per-component outlines) change to the new focus token in the same commit. `err`, `warn` and `ok` keep their roles. Light `local` amber (`#9F5409`) is nearly the same colour as `warn` (`#93600a`): `warn` keeps its value because it is a status colour, and `local` moves to a hue the builder verifies by eye as clearly different from both `warn` and `err`, with white text on it at least 4.5:1. Tests assert `local` differs from `warn` and `err`.
+Kept from the second pass: `--on-layer` (`#fff` light, the dark paper colour in dark), the seven `--layer-*` tokens, the `--serif` token, the contrast helpers and tests, the rule that secondary text inside a selected surface uses `--sel-text`, and the disabled-primary treatment (solid panel surface, dashed border, `--text-3` text).
+
+The `--focus` token added by the cool palette is deleted again; the focus ring uses `--accent`.
+
+**Layer hues are re-tuned for cream.** The hue values chosen for the cool palette (`#5B3FD0` managed, `#7A4A8C` desktop, `#0E7C86` global, `#2D6AE3` project, `#5E7A1E` plugin, `#3A6E8F` claude-ai, local deep rust-brown) were checked against a cool paper. The builder re-verifies them on the warm paper and panel and adjusts only what fails or looks wrong. Limits are unchanged: icon on its 14% tint at least 3:1, text on a solid fill at least 4.5:1, all seven apart from each other. New limit: no layer hue may read as the terracotta accent or as `err`/`warn`/`ok`. In particular light `local` (today a rust-brown) is close to the terracotta accent (`#a84f32`), so `local` moves to a clearly different hue (a plum, teal-green or slate-blue family, whichever is not already used by another layer), verified by eye on cream and by a test (RGB distance from `accent-600`, `warn` and `err` at least 60). The seven hues must stay visually apart from each other.
 
 Type, system stacks only: titles in `ui-serif` (New York on macOS; fallback `Georgia, serif`) at weight 600 with slightly negative tracking, body in `system-ui`, values, keys and paths in `ui-monospace`. The serif is used for the page title and the Inspector item name only. A new `--serif` custom property holds the stack. All caps labels are not used; the existing uppercase eyebrows become sentence case.
 
@@ -185,7 +196,7 @@ The `.preview` mock in `src/pages/Landing.svelte` shows chips and the dimmer nav
 ## Verification
 
 - Gates: `npm run check`, `npx vitest run`, `npx vite build`.
-- Unit: `layerMark` covers all seven marks (icon, label, token; no letters); tree rows carry the expected `layer`; the drift test fails when one layer token is changed and passes when reverted; the contrast tests pass in both schemes (icon on tint, text on solid layer fill, ink and graphite text on paper and panel, primary button text on ink, `local` and `warn` not equal).
+- Unit: `layerMark` covers all seven marks (icon, label, token; no letters); tree rows carry the expected `layer`; the drift test fails when one layer token is changed and passes when reverted; the contrast tests pass in both schemes (icon on tint, text on solid layer fill, `text-2` and `text-3` on bg, panel and side, primary button text on `primary`, light `local` at least 60 away in RGB from `accent-600`, `warn` and `err`).
 - A view-model helper (builder names it, pure and tested) turns a setting item into its Layers rows: one per layer in precedence order, which row applies, "not set" rows for Managed, Global, Project and Project local; Effective already has the winning column per row.
 - Visual: `npx vite`, open `/tests/mock/`, check light, dark and 900px on tree, inspector, Effective, Map, Timeline and Home. `tests/mock/main.ts` must include a setting set in several layers (so one row applies and others are beaten), plus managed, Desktop, plugin and claude.ai items so every mark shows. The solid winner row and hollow rows must stay legible at 900px width.
 
@@ -209,5 +220,5 @@ Final hue values within the limits above, the derived grey and surface ramps, ch
 ## Second-pass additions to the earlier design
 
 - Typography role table in `DESIGN.md` gains the serif role (page title, Inspector item name); `xl` and `lg` sizes stay.
-- `DESIGN.md` brief, principles (now five) and Colors section are rewritten for Strata; the Layer mark and Icons entries list the seven icons.
+- `DESIGN.md` brief (warm cream, terracotta accent), principles (now five) and Colors section are rewritten for the second pass; the Layer mark and Icons entries list the seven icons.
 - Landing preview and `docs/screenshot.png` are redrawn in the new palette, type and icons. The landing page stays light-only and uses ramps, so the ramps it reads must exist after the palette swap.
