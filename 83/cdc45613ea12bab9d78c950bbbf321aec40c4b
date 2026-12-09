@@ -1,0 +1,20 @@
+tests/design.test.ts
+  s_1b3c04cb908fd5::t_0ec3fac4394cc8 351-355
+  s_1b3c04cb908fd5::t_7ff295639e7147 329-330,333-335,337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83cdc45613ea12bab9d78c950bbbf321aec40c4b",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
