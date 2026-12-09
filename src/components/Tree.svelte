@@ -5,10 +5,12 @@
   import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
   import { treeSections, type Row, type Section } from "../lib/views/tree";
+  import { mixesLayers } from "../lib/views/layer";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
   import { dur } from "../lib/motion";
   import Icon from "./Icon.svelte";
+  import LayerMark from "./LayerMark.svelte";
 
   let {
     items,
@@ -91,7 +93,8 @@
   }
 </script>
 
-{#snippet label(r: Row)}
+{#snippet label(r: Row, chip: boolean)}
+  {#if chip && r.layer}<LayerMark layer={r.layer} />{/if}
   <span class="name">{r.name}</span>
   {#if r.detail}<span class="detail">{r.detail}</span>{/if}
 {/snippet}
@@ -103,6 +106,7 @@
       {#each s.sections as c (c.key)}{@render section(c)}{/each}
     {:else}
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
+      {@const mixed = mixesLayers(s.groups.flatMap((g) => g.items))}
       {#each s.groups as g (g.label)}
         <details {@attach follow} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>
@@ -114,11 +118,11 @@
                   <!-- a state row also stands for the project's own definition or entry behind it -->
                   {@const sel = r.item.id === selected || (!!r.def?.project && r.def.id === selected)}
                   <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
-                    {@render label(r)}
+                    {@render label(r, mixed)}
                     {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
                   </a>
                 {:else}
-                  <span class="row" class:off={r.off}>{@render label(r)}</span>
+                  <span class="row" class:off={r.off}>{@render label(r, mixed)}</span>
                 {/if}
               </li>
             {/each}
@@ -274,6 +278,10 @@
   .row.off .name {
     color: var(--text-2);
     text-decoration: line-through;
+  }
+  a :global(.layer-chip),
+  .row :global(.layer-chip) {
+    flex: none;
   }
   .name {
     overflow: hidden;

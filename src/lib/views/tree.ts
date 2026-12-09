@@ -3,8 +3,9 @@ import { SYNCED_SKILL, type Item, type Kind } from "../scan/model";
 import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 import { SKILL_MODES, skillMode, skillSettings } from "../scan/skill-state";
+import type { LayerKey } from "./layer";
 
-export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean };
+export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean; layer?: LayerKey };
 export type Group = { label: string; items: Row[] };
 export type Section = { key: string; label: string; note?: string; group?: string; off?: boolean; sections?: Section[]; groups: Group[] };
 
@@ -35,11 +36,13 @@ const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
 
 const SOURCE = { managed: 0, global: 1, claudeAi: 2, plugin: 3, own: 4 };
 const ORIGIN: Record<Origin, number> = { managed: SOURCE.managed, user: SOURCE.global, connector: SOURCE.claudeAi, plugin: SOURCE.plugin, local: SOURCE.own, project: SOURCE.own };
-type Sourced = { rank: number; from: string; row: Row };
+const RANK_LAYER: LayerKey[] = ["managed", "global", "claude-ai", "plugin", "project-shared"];
+const ORIGIN_LAYER: Record<Origin, LayerKey> = { managed: "managed", user: "global", connector: "claude-ai", plugin: "plugin", local: "project-local", project: "project-shared" };
+type Sourced = { rank: number; from: string; layer: LayerKey; row: Row };
 const bySource = (list: Sourced[]): Row[] =>
   list
     .sort((a, b) => Number(a.row.off) - Number(b.row.off) || a.rank - b.rank || a.from.localeCompare(b.from) || a.row.name.localeCompare(b.row.name))
-    .map((x) => x.row);
+    .map((x) => ({ ...x.row, layer: x.layer }));
 
 const dupes = (list: Item[]) => new Set(list.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
 
@@ -47,8 +50,9 @@ const row = (i: Item, dup: Set<string>): Row => ({
   key: i.id,
   name: i.name,
   item: i,
-  detail: join(i.detail ?? (dup.has(i.name) ? baseName(i.file) : ""), i.layer === "project-local" ? "local" : "", i.disabled ? "disabled" : "", i.error ? "error" : ""),
+  detail: join(i.detail ?? (dup.has(i.name) ? baseName(i.file) : ""), i.disabled ? "disabled" : "", i.error ? "error" : ""),
   off: !!i.disabled,
+  layer: i.layer,
 });
 
 function skillRow(r: Row, settings: Item[], project?: string): Row {
@@ -138,10 +142,10 @@ function fileRows(items: Item[], project: string, kind: Kind, on: Map<string, Pl
   };
   const dup = dupes(own);
   return bySource([
-    ...own.map((i) => ({ rank: SOURCE.own, from: i.layer === "project-local" ? "local" : "", row: mark(row(i, beaten(i) ? new Set() : dup), beaten(i)) })),
+    ...own.map((i) => ({ rank: SOURCE.own, from: i.layer === "project-local" ? "local" : "", layer: i.layer, row: mark(row(i, beaten(i) ? new Set() : dup), beaten(i)) })),
     ...inherited.map((i) => {
       const [rank, from] = source(i);
-      return { rank, from, row: mark({ key: i.id, name: i.name, item: i, detail: join(from, i.error ? "error" : ""), off: false }, beaten(i)) };
+      return { rank, from, layer: RANK_LAYER[rank], row: mark({ key: i.id, name: i.name, item: i, detail: join(from, i.error ? "error" : ""), off: false }, beaten(i)) };
     }),
   ]);
 }
@@ -154,8 +158,8 @@ function mcpRows(items: Item[], project: string): Row[] {
       const from = origin === "connector" ? "claude.ai" : origin;
       const won: Row = { key: s.id, name: s.name, item: s, def: definitionOf(items, s), detail: join(from, s.disabled ? "disabled" : ""), off: !!s.disabled };
       const lost = origin === "local" && items.find((i) => i.kind === "mcp" && i.name === s.name && i.file === `${project}/.mcp.json`);
-      const own = { rank: ORIGIN[origin], from, row: won };
-      return lost ? [own, { rank: SOURCE.own, from: "project", row: { key: lost.id, name: lost.name, item: lost, detail: "overridden", off: true } }] : [own];
+      const own = { rank: ORIGIN[origin], from, layer: ORIGIN_LAYER[origin], row: won };
+      return lost ? [own, { rank: SOURCE.own, from: "project", layer: "project-shared" as const, row: { key: lost.id, name: lost.name, item: lost, detail: "overridden", off: true } }] : [own];
     }),
   );
 }
@@ -175,7 +179,7 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
         // install is offered on an entry that turns the plugin on, so link that one
         const wants = entries.filter((i) => i.name === id && i.project === project && i.value === true);
         const item = wants.find((i) => i.layer === "project-local") ?? wants[0] ?? entry;
-        return [{ rank: SOURCE.own, from: "not installed", row: { key, name: id, item, detail: "not installed", off: true } }];
+        return [{ rank: SOURCE.own, from: "not installed", layer: "project-shared", row: { key, name: id, item, detail: "not installed", off: true } }];
       }
       const on = pluginOn(plugin, items, project);
       const by = entry && isManaged(entry) ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
@@ -184,7 +188,7 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
       const name = plugin.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id);
       const rank = by === "managed" ? SOURCE.managed : by === "this project" ? SOURCE.own : synced && by === "default" ? SOURCE.claudeAi : SOURCE.global;
       const item = items.find((i) => i.kind === "plugin-state" && i.project === project && i.name === id);
-      return [{ rank, from: who, row: { key, name, item, def: entry, detail: on ? who : join("off", who), off: !on } }];
+      return [{ rank, from: who, layer: RANK_LAYER[rank], row: { key, name, item, def: entry, detail: on ? who : join("off", who), off: !on } }];
     }),
   );
 }

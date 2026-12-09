@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { definitionOf, treeSections } from "../../src/lib/views/tree";
-import type { Item } from "../../src/lib/scan/model";
+import { mixesLayers } from "../../src/lib/views/layer";
+import { SYNCED_SKILL, type Item } from "../../src/lib/scan/model";
 import type { Plugin } from "../../src/lib/scan/plugins";
 
 const item = (project: string, name = "model"): Item => ({
@@ -126,7 +127,7 @@ it("describes each row with its file on a name clash, its scope and its state", 
   const b: Item = { ...item("/a/app"), id: "2", disabled: true, error: "x" };
   const [g] = treeSections([a, b], ["/a/app"], [])[0].groups;
   expect(g.items.map((r) => [r.key, r.name, r.detail, r.off])).toEqual([
-    ["1", "model", "settings.local.json · local", false],
+    ["1", "model", "settings.local.json", false],
     ["2", "model", "settings.json · disabled · error", true],
   ]);
 });
@@ -392,4 +393,37 @@ it("defines a skill state by the clash winner: managed, then global, then the pr
   expect(definitionOf([plug, own, global], state)).toBe(global);
   expect(definitionOf([plug, own], state)).toBe(own);
   expect(definitionOf([plug], state)).toBeUndefined();
+});
+
+const layersOf = (items: Item[], plugins: Plugin[] = []) =>
+  Object.fromEntries(groups(items, plugins).map((g) => [g.label, g.items.map((r) => [r.name, r.layer])]));
+
+it("gives each project row the layer it comes from", () => {
+  const g = layersOf([
+    mk("project-shared", "agent", "shared"), mk("project-local", "agent", "local"),
+    mk("global", "agent", "glob"), mk("managed", "agent", "man"),
+    mk("plugin", "agent", "plug", { fromPlugin: "on@m" }), mk("plugin", "agent", "sync", { fromPlugin: "s@synced" }),
+    mk("global", "skill", `${SYNCED_SKILL}pdf`),
+  ], [plugin("on@m"), plugin("s@synced", true, { source: "synced" })]);
+  expect(Object.fromEntries(g.Agents)).toEqual({ shared: "project-shared", local: "project-local", glob: "global", man: "managed", plug: "plugin", sync: "claude-ai" });
+  expect(g.Skills).toEqual([[`${SYNCED_SKILL}pdf`, "claude-ai"]]);
+});
+
+it("gives MCP rows the layer of their origin", () => {
+  const origins = ["managed", "user", "connector", "plugin", "local", "project"];
+  const g = layersOf(origins.map((o) => state(o, o)));
+  expect(g["MCP servers"]).toEqual([["managed", "managed"], ["user", "global"], ["connector", "claude-ai"], ["plugin", "plugin"], ["local", "project-local"], ["project", "project-shared"]]);
+});
+
+it("gives plugin rows the layer of who decided them", () => {
+  const items = [mk("managed", "plugin", "m@m", { value: false }), mk("project-shared", "plugin", "here@m", { value: true }), mk("global", "plugin", "g@m", { file: "/h/.claude/settings.json" })];
+  const g = layersOf(items, [plugin("m@m"), plugin("here@m"), plugin("g@m"), plugin("s@synced", true, { source: "synced" })]);
+  expect(Object.fromEntries(g.Plugins)).toEqual({ m: "managed", g: "global", s: "claude-ai", here: "project-shared" });
+});
+
+it("keeps a synced skill on its stored layer outside a project", () => {
+  const s = treeSections([mk("global", "skill", `${SYNCED_SKILL}pdf`), mk("global", "skill", "lean")], [], []);
+  const rows = s[0].groups.flatMap((g) => g.items);
+  expect(rows.map((r) => r.layer)).toEqual(["global", "global"]);
+  expect(mixesLayers(rows)).toBe(false);
 });
