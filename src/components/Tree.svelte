@@ -269,10 +269,9 @@
   }
   a.sel {
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
     color: var(--sel-text);
-  }
-  a.sel .detail {
-    color: inherit;
   }
   a.off .name,
   .row.off .name {

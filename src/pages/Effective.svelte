@@ -189,6 +189,8 @@
   }
   td.winner {
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
   }
   td.winner a {
     font-weight: 600;

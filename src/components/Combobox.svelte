@@ -128,6 +128,8 @@
   }
   li[aria-selected="true"] {
     background: var(--sel);
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
     color: var(--sel-text);
   }
 </style>

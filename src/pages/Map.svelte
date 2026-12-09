@@ -255,6 +255,12 @@
   .node.pinned rect {
     fill: var(--sel);
   }
+  .node:hover,
+  .node:focus-visible,
+  .node.pinned {
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
+  }
   /* SVG takes no box-shadow; the drop shadow is the same glow. */
   .node:focus-visible rect {
     stroke: var(--focus);

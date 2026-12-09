@@ -198,6 +198,7 @@ Cool greys carry the surfaces. There is no accent colour: ink marks selection, f
 - **Ink is the action colour.** Filled buttons use `primary` (ink) with `on-primary` (paper); links are ink and underlined; the focus ring is a 1px `focus` edge with a 20% glow.
 - **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded ink; the dashed border keeps it apart from an enabled plain button.
 - **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
+- **A `sel` surface carries only `sel-text`.** `text-2` and `text-3` fall below 4.5:1 on the tint, so every selected surface sets `--text-2` and `--text-3` to `var(--sel-text)` for everything inside it; `tests/design.test.ts` checks each one.
 - **Status** uses `err`, `warn` and `ok`, with tints mixed from them in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
 - **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from `err`, `warn` and `ok`. Each hue on its own 14% tint clears 3:1 on `bg` and `panel` in both schemes, and `on-layer` text on a solid hue clears 4.5:1; `tests/design.test.ts` checks both. Use them only in a layer mark or a Map layer node, never for status or emphasis.
 - **Diffs** use `add` and `del` as line backgrounds.

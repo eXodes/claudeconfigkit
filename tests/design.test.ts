@@ -241,10 +241,31 @@ test("a selected row stands apart from a hovered one and keeps AA text", () => {
 test("primary text and every text token meet AA", () => {
   for (const scheme of SCHEMES) {
     expect(contrast(rgb(hex(scheme, "--on-primary")), rgb(hex(scheme, "--primary"))), `${scheme} primary`).toBeGreaterThanOrEqual(4.5);
+    // --sel is not a surface here: only --sel-text sits on it, which the selection test measures,
+    // and every selected surface rebinds --text-2 and --text-3 to it (next test).
     for (const text of ["--text", "--text-2", "--text-3", "--link"])
       for (const base of ["--bg", "--panel", "--side"])
         expect(contrast(rgb(hex(scheme, text)), rgb(hex(scheme, base))), `${scheme} ${text} on ${base}`).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test("secondary text inside a selected surface takes the selected text colour", () => {
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".svelte"));
+  let surfaces = 0;
+  for (const file of files) {
+    const style = readFileSync(`src/${file}`, "utf8").split("<style>")[1]?.replace(/\/\*[\s\S]*?\*\//g, "") ?? "";
+    const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sels: sel.split(",").map((s) => s.trim()), body }));
+    const rebinds = rules.filter((r) => /--text-2:\s*var\(--sel-text\)/.test(r.body) && /--text-3:\s*var\(--sel-text\)/.test(r.body)).flatMap((r) => r.sels);
+    for (const rule of rules.filter((r) => /(background|fill):\s*var\(--sel\)/.test(r.body))) {
+      expect(rule.body, file).not.toMatch(/(^|[^-])color:\s*var\(--text-[23]\)/);
+      // An SVG rect paints the fill, but its text siblings live in the parent group.
+      for (const sel of rule.sels.map((s) => s.replace(/ rect$/, ""))) {
+        surfaces++;
+        expect(rebinds, `${file} ${sel}`).toContain(sel);
+      }
+    }
+  }
+  expect(surfaces).toBeGreaterThan(0);
 });
 
 test("layout sizes are tokens, not literals", () => {
