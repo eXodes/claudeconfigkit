@@ -126,11 +126,11 @@ test("the README shows the screenshot", () => {
 });
 
 test("every focusable element shares one ring, and no component draws its own", () => {
-  expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--focus\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
+  expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--accent\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
   for (const file of readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".svelte"))) {
     const css = readFileSync(`src/${file}`, "utf8");
     expect(css, file).not.toMatch(/outline-offset:\s*-?2px/);
-    if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--focus)/);
+    if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--accent)/);
   }
 });
 
@@ -188,9 +188,14 @@ const hex = (scheme: "light" | "dark", name: string): string => {
 };
 const SCHEMES = ["light", "dark"] as const;
 
-test("the accent colour is gone", () => {
-  expect(appCss).not.toContain("--accent");
-  expect(Object.keys(front).filter((p) => p.startsWith("colors.accent") || p.endsWith(".accent"))).toEqual([]);
+test("the warm palette and the terracotta accent are in place", () => {
+  for (const step of ["100", "200", "400", "500", "600", "700"]) expect(appCss).toContain(`--accent-${step}:`);
+  expect(front["colors.light.accent"]).toBe("{colors.accent.500}");
+  expect(front["colors.dark.accent"]).toBe("{colors.accent.400}");
+  expect(css.light).toMatchObject({ "--grey-50": "#faf9f5", "--bg": "var(--grey-50)", "--sel": "var(--accent-100)", "--sel-text": "var(--accent-700)" });
+  const sources = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css)$/.test(f));
+  for (const file of sources) expect(readFileSync(`src/${file}`, "utf8"), file).not.toContain("--focus");
+  expect(Object.keys(front).filter((p) => p.endsWith(".focus"))).toEqual([]);
 });
 
 test("layer icons meet 3:1 on their tint", () => {
@@ -213,35 +218,28 @@ test("text on a solid layer fill meets AA", () => {
       expect(contrast(rgb(hex(scheme, "--on-layer")), rgb(hex(scheme, name))), `${scheme} ${name}`).toBeGreaterThanOrEqual(4.5);
 });
 
-// 60 is most of the 69 that separates warn from err, so local reads as a third colour rather than a shade of either.
-test("light local is at least 60 apart in RGB from warn and err", () => {
-  const local = rgb(hex("light", "--layer-local"));
-  for (const state of ["--warn", "--err"]) {
-    const other = rgb(hex("light", state));
-    expect(Math.hypot(...local.map((v, i) => v - other[i])), state).toBeGreaterThanOrEqual(60);
-  }
-});
+const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
 
-// err sits near 3 degrees; a local hue near it reads as an error tint at chip size, so it stays a rust brown.
-test("light local is a rust brown, at least 18 degrees round from red", () => {
-  const [r, g, b] = rgb(hex("light", "--layer-local"));
-  expect(r).toBeGreaterThan(Math.max(g, b));
-  expect(((g - b) / (r - Math.min(g, b))) * 60).toBeGreaterThanOrEqual(18);
+// 60 is most of the 69 that separates warn from err, so local reads as a third colour, not a shade of the accent or a status.
+test("local is at least 60 apart in RGB from the accent, warn and err", () => {
+  const against = { light: ["--accent-600", "--warn", "--err"], dark: ["--accent", "--warn", "--err"] };
+  for (const scheme of SCHEMES) {
+    const local = rgb(hex(scheme, "--layer-local"));
+    for (const other of against[scheme]) expect(distance(local, rgb(hex(scheme, other))), `${scheme} ${other}`).toBeGreaterThanOrEqual(60);
+  }
 });
 
 test("a selected row stands apart from a hovered one and keeps AA text", () => {
   for (const scheme of SCHEMES) {
     const t = { ...tokens.light, ...tokens[scheme] };
-    const sel = t["--sel"].match(/^color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, transparent\)$/);
-    const hover = t["--hover"].match(/^rgb\(\d+ \d+ \d+ \/ ([\d.]+)\)$/);
-    expect(sel, `${scheme} --sel`).not.toBeNull();
+    const hover = t["--hover"].match(/^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/);
     expect(hover, `${scheme} --hover`).not.toBeNull();
-    const strength = Number(sel![2]) / 100;
-    expect(strength - Number(hover![1]), scheme).toBeGreaterThanOrEqual(0.06);
-    const ink = rgb(hex(scheme, sel![1]));
+    const alpha = Number(hover![4]);
     const bg = rgb(hex(scheme, "--bg"));
-    const tint = ink.map((v, i) => v * strength + bg[i] * (1 - strength));
-    expect(contrast(rgb(hex(scheme, "--sel-text")), tint), scheme).toBeGreaterThanOrEqual(4.5);
+    const hovered = bg.map((v, i) => Number(hover![i + 1]) * alpha + v * (1 - alpha));
+    const sel = rgb(hex(scheme, "--sel"));
+    expect(distance(sel, hovered), scheme).toBeGreaterThanOrEqual(12);
+    expect(contrast(rgb(hex(scheme, "--sel-text")), sel), scheme).toBeGreaterThanOrEqual(4.5);
   }
 });
 
@@ -309,13 +307,16 @@ test("DESIGN.md opens with the brief and the five principles", () => {
     expect(overview).toContain(name);
 });
 
-test("DESIGN.md describes Strata type and icons, and no accent", () => {
+test("DESIGN.md describes Strata type and icons on the warm palette", () => {
   const doc = readFileSync("DESIGN.md", "utf8");
   expect(doc).toContain("--serif");
   expect(doc).toMatch(/[Ss]entence case/);
   for (const icon of ["shield", "monitor", "globe", "folder", "folder-dashed", "plug", "cloud"]) expect(doc).toContain(`\`${icon}\``);
   expect(doc).toContain("Winner treatment");
-  for (const gone of ["terracotta", "--accent", "Warm productivity"]) expect(doc).not.toContain(gone);
+  const colors = doc.match(/\n## Colors\n([\s\S]*?)\n## /)?.[1] ?? "";
+  expect(colors).toContain("terracotta");
+  expect(colors).toContain("--accent");
+  for (const gone of [/no accent/i, /\bchalk\b/i, /\bcool\b/i, /\bink\b/i, /--focus/]) expect(doc).not.toMatch(gone);
 });
 
 test("DESIGN.md Motion names the easing the progress fill really uses", () => {

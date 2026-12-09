@@ -214,7 +214,7 @@
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   .edge.overrides {
-    stroke: var(--text);
+    stroke: var(--accent);
     stroke-dasharray: 6 3;
   }
   .edge.inherits {
@@ -243,7 +243,7 @@
       stroke var(--dur-fast) var(--ease-out);
   }
   .node.layer rect {
-    stroke: var(--hue, var(--text-2));
+    stroke: var(--hue, var(--accent-500));
   }
   .node.project rect {
     stroke: var(--text);
@@ -264,9 +264,9 @@
   }
   /* SVG takes no box-shadow; the drop shadow is the same glow. */
   .node:focus-visible rect {
-    stroke: var(--focus);
+    stroke: var(--accent);
     stroke-width: 2;
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--focus) 20%, transparent));
+    filter: drop-shadow(0 0 3px var(--accent));
   }
   .dim {
     opacity: 0.15;
@@ -312,7 +312,7 @@
     vertical-align: middle;
   }
   .sw.overrides {
-    border-top: 2px dashed var(--text);
+    border-top: 2px dashed var(--accent);
   }
   .sw.inherits {
     border-top: 1px solid var(--text-3);

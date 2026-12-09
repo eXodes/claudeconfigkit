@@ -162,7 +162,7 @@
   }
   tbody th button:focus-visible {
     --ring: var(--ring-inset);
-    outline: 1px solid var(--focus);
+    outline: 1px solid var(--accent);
     outline-offset: -1px;
   }
   .detail {
@@ -200,7 +200,7 @@
     font-weight: 600;
     text-decoration: underline;
   }
-  /* The default ring is ink on a layer fill; the on-layer colour stays visible on every hue. */
+  /* The default ring is accent, which can vanish on a layer fill; the on-layer colour stays visible on every hue. */
   td.applies a:focus-visible {
     --ring: var(--ring-inset);
     outline: 1px solid var(--on-layer);

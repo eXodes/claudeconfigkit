@@ -1,35 +1,42 @@
 ---
 version: alpha
 name: ClaudeConfigKit
-description: Cool, quiet desktop UI for reading and editing Claude config files.
+description: Warm, quiet desktop UI for reading and editing Claude config files.
 colors:
   grey:
-    "50": "#f0f2ee"
-    "100": "#e7eae4"
-    "200": "#d8dcd5"
-    "300": "#bcc2c9"
-    "400": "#98a2b3"
-    "500": "#858e9e"
-    "550": "#5f6878"
-    "600": "#566070"
-    "700": "#2b323d"
-    "800": "#1c212a"
-    "900": "#14181f"
+    "50": "#faf9f5"
+    "100": "#f2f0e9"
+    "200": "#e3dfd3"
+    "300": "#cfc9b8"
+    "400": "#a39e93"
+    "500": "#969084"
+    "550": "#716c61"
+    "600": "#57534a"
+    "700": "#3b3934"
+    "800": "#2a2926"
+    "900": "#1f1e1c"
+  accent:
+    "100": "#f4e3db"
+    "200": "#ebc5b4"
+    "400": "#d9774f"
+    "500": "#c96442"
+    "600": "#a84f32"
+    "700": "#4a3328"
   light:
     bg: "{colors.grey.50}"
     panel: "#fff"
     side: "{colors.grey.100}"
     line: "{colors.grey.200}"
     hover: rgb(0 0 0 / 0.05)
-    sel: "color-mix(in srgb, {colors.light.text} 14%, transparent)"
-    sel-text: "{colors.light.text}"
-    link: "{colors.light.text}"
-    focus: "{colors.light.text}"
+    sel: "{colors.accent.100}"
+    sel-text: "{colors.accent.700}"
+    link: "{colors.accent.600}"
     text: "{colors.grey.900}"
     text-2: "{colors.grey.600}"
     text-3: "{colors.grey.550}"
-    primary: "{colors.light.text}"
-    on-primary: "{colors.light.bg}"
+    accent: "{colors.accent.500}"
+    primary: "{colors.accent.600}"
+    on-primary: "#fff"
     err: "#b3261e"
     warn: "#93600a"
     ok: "#2a6e37"
@@ -39,7 +46,7 @@ colors:
     layer-desktop: "#7a4a8c"
     layer-global: "#0e7c86"
     layer-project: "#2d6ae3"
-    layer-local: "#653313"
+    layer-local: "#b0287a"
     layer-plugin: "#5e7a1e"
     layer-claude-ai: "#3a6e8f"
     on-layer: "#fff"
@@ -49,9 +56,15 @@ colors:
     side: "{colors.grey.800}"
     line: "{colors.grey.700}"
     hover: rgb(255 255 255 / 0.06)
-    text: "#eceef1"
-    text-2: "{colors.grey.400}"
+    sel: "{colors.accent.700}"
+    sel-text: "{colors.dark.text}"
+    link: "{colors.accent.400}"
+    text: "{colors.grey.100}"
+    text-2: "{colors.grey.300}"
     text-3: "{colors.grey.500}"
+    accent: "{colors.accent.400}"
+    primary: "{colors.accent.400}"
+    on-primary: "{colors.grey.900}"
     err: "#f28b82"
     warn: "#e2b55c"
     ok: "#7cc68a"
@@ -61,7 +74,7 @@ colors:
     layer-desktop: "#d3a0e6"
     layer-global: "#4fc3cf"
     layer-project: "#7ea8ff"
-    layer-local: "#f0a55a"
+    layer-local: "#f27ac8"
     layer-plugin: "#b4d467"
     layer-claude-ai: "#8cc4e8"
     on-layer: "{colors.grey.900}"
@@ -158,7 +171,7 @@ components:
 
 ## Overview
 
-> Stratified and quiet. Cool chalk surfaces and ink text; the only strong colour is the colour of a layer. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a solid block while the layers it beat are hollow. Chrome recedes; the config is the content.
+> Stratified and quiet. Warm cream surfaces and dark brown-black text; terracotta marks selection, focus, links and the primary action, and the other strong colours are the colours of the layers. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a solid block while the layers it beat are hollow. Chrome recedes; the config is the content.
 
 **Audience.** People who maintain Claude Code and Claude Desktop config daily. They know the files; they come to see what applies, where it comes from, and to fix it.
 
@@ -172,7 +185,7 @@ When a case is not listed here, decide it with these, in this order.
 2. **Work over chrome.** Navigation and tree recede; the selected item and its problems lead.
 3. **Structure felt, not seen.** Spacing and background before lines; elevation only for what floats or presses.
 4. **Text is the interface.** Paths, keys and commands are mono and copyable; labels are plain words.
-5. **The winner is solid.** Where several layers set the same value, the one that applies is a solid block in its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill. Ink-filled primary buttons and the selection tint are not layer colours.
+5. **The winner is solid.** Where several layers set the same value, the one that applies is a solid block in its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill. The terracotta primary button and the accent selection tint are not layer colours.
 
 This file owns how things look. How views order, link and act lives in `@docs/ui-behaviour.md`.
 
@@ -182,8 +195,8 @@ The front matter above is the source of truth for tokens. `src/app.css` mirrors 
 
 | Token path | CSS custom property |
 |---|---|
-| `colors.grey.N` | `--grey-N` |
-| `colors.light.X` / `colors.dark.X` | `--X` in `:root` / in the dark block (for example `--focus`, `--on-layer`, `--layer-global`) |
+| `colors.grey.N`, `colors.accent.N` | `--grey-N`, `--accent-N` |
+| `colors.light.X` / `colors.dark.X` | `--X` in `:root` / in the dark block (for example `--accent`, `--on-layer`, `--layer-global`) |
 | `typography.xs` to `typography.xl`, `fontSize` | `--t-xs` to `--t-xl` |
 | `typography.serif.fontFamily`, `typography.mono.fontFamily` | `--serif`, `--mono` |
 | `rounded.X`, `spacing.sN` | `--r-X`, `--sN` |
@@ -191,31 +204,36 @@ The front matter above is the source of truth for tokens. `src/app.css` mirrors 
 | `motion.X.duration` | `--dur-X` |
 | `motion.base.timingFunction`, `motion.slow.timingFunction` | `--ease-out`, `--ease-emph` (`fast` repeats `base`) |
 
-Ink-based tokens (`sel`, `sel-text`, `link`, `focus`, `primary`, `on-primary`) point at `text` and `bg`, so the dark block does not repeat them. A few properties are derived in CSS and carry no token: `--primary-hover`, the status tints, the shadows, `--inset`, `--ring` and `--ring-inset`.
+A token the dark block does not redefine keeps its light value. A few properties are derived in CSS and carry no token: `--primary-hover`, the status tints, the shadows, `--inset`, `--ring` and `--ring-inset`.
 
 ## Colors
 
-The Strata palette: cool paper surfaces, ink text, graphite for secondary text and a pale line. There is no accent colour. Ink marks selection, focus, links and the primary action; layer hues mark where config comes from, and nothing else.
+Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) marks selection, focus, links and the primary action. Layer hues mark where config comes from, and nothing else.
 
 | Name | Light | Dark | Tokens |
 |---|---|---|---|
-| Paper | `#f0f2ee` | `#14181f` | `bg`; `panel` (`#fff` light, `grey-800` dark) and `side` (`grey-100` light, `grey-800` dark) are steps of it |
-| Ink | `#14181f` | `#eceef1` | `text`, and through it `primary`, `link`, `focus`, `sel-text` |
-| Graphite | `#566070` | `#98a2b3` | `text-2` |
-| Faint | `#5f6878` | `#858e9e` | `text-3` |
-| Line | `#d8dcd5` | `#2b323d` | `line`: hairlines and hollow outlines |
+| Cream | `#faf9f5` (`grey-50`) | `#1f1e1c` (`grey-900`) | `bg`; `panel` (`#fff` light, `grey-800` dark) and `side` (`grey-100` light, `grey-800` dark) are steps of it |
+| Text | `#1f1e1c` (`grey-900`) | `#f2f0e9` (`grey-100`) | `text`; dark `sel-text` |
+| Secondary | `#57534a` (`grey-600`) | `#cfc9b8` (`grey-300`) | `text-2` |
+| Faint | `#716c61` (`grey-550`) | `#969084` (`grey-500`) | `text-3` |
+| Line | `#e3dfd3` (`grey-200`) | `#3b3934` (`grey-700`) | `line`: hairlines and hollow outlines |
+| Terracotta | `#c96442` (`accent-500`) | `#d9774f` (`accent-400`) | `accent`: focus ring, selected tab, progress fill, Map override edges |
+| Terracotta, deep | `#a84f32` (`accent-600`) | `#d9774f` (`accent-400`) | `primary`, `link` |
+| Selection | `#f4e3db` (`accent-100`) with `#4a3328` (`accent-700`) text | `#4a3328` (`accent-700`) with `text` | `sel`, `sel-text` |
 
-- **Use the semantic names** (`--bg`, `--panel`, `--text`, ...) in components, not the ramps. The `grey-*` ramp is for places that must not follow the colour scheme, such as the light-only landing page.
+- **Use the semantic names** (`--bg`, `--panel`, `--text`, ...) in components, not the ramps. The `grey-*` and `accent-*` ramps are for places that must not follow the colour scheme, such as the light-only landing page.
 - **Dark mode** follows `prefers-color-scheme` and never applies to the landing page.
 - **Contrast** is WCAG AA for text in both schemes. `text-3` is the faintest text allowed on `bg`, `panel` and `side`; `tests/design.test.ts` checks every text token on all three.
-- **Ink is the action colour.** Primary buttons fill with `primary` (ink) and use `on-primary` (paper) for text. Links are ink and underlined, since ink matches body text. The focus ring is a 1px `focus` edge with a 20% ink glow.
-- **Selection** is `sel`, ink at 14% over the surface. It sits at least 6 points above `hover` (5% black in light, 6% white in dark), so a selected row stands apart from a hovered one.
-- **A `sel` surface carries only `sel-text`.** `text-2` and `text-3` fall below 4.5:1 on the tint, so every selected surface sets `--text-2` and `--text-3` to `var(--sel-text)` for everything inside it; `tests/design.test.ts` checks each one.
-- **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded ink. The dashed border keeps it apart from an enabled plain button.
+- **`accent` is not a text background.** White on `accent-500` is only 3.9:1, so a filled button uses `primary` with `on-primary` (white on `accent-600` in light, `grey-900` on `accent-400` in dark), which clears 4.5:1.
+- **Links** are `link`, the deep terracotta, with an underline on hover.
+- **Focus** is a 1px `--accent` edge with a 35% terracotta glow (see Focus ring).
+- **Selection** is `sel`, the pale accent tint in light and the deep one in dark, with `sel-text`. Laid over `bg`, it sits at least 12 apart in RGB from the neutral `hover` (5% black in light, 6% white in dark), so a selected row stands apart from a hovered one.
+- **A `sel` surface carries only `sel-text`.** `text-2` and `text-3` are not measured on the tint, so every selected surface sets `--text-2` and `--text-3` to `var(--sel-text)` for everything inside it; `tests/design.test.ts` checks each one.
+- **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded terracotta. The dashed border keeps it apart from an enabled plain button.
 - **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
 - **Status** uses `err`, `warn` and `ok`, with 8% tints mixed from them into `bg` in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
-- **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from each other and from `err`, `warn` and `ok`. Light `local` sits at least 60 apart in RGB from `warn` and `err`. Use the hues only in a layer mark, a Map layer node or a winner fill, never for status or emphasis.
-- **`on-layer`** is the text colour on a solid layer fill: `#fff` in light, dark paper (`grey-900`) in dark.
+- **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from each other, from the terracotta accent and from `err`, `warn` and `ok`. `local` is a berry plum, at least 60 apart in RGB from the accent (`accent-600` in light, `accent` in dark), `warn` and `err`. Use the hues only in a layer mark, a Map layer node or a winner fill, never for status or emphasis.
+- **`on-layer`** is the text colour on a solid layer fill: `#fff` in light, the dark background (`grey-900`) in dark.
 - **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it), and `on-layer` text on a solid hue clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
 - **Diffs** use `add` and `del` as line backgrounds.
 
@@ -264,8 +282,8 @@ Elevation is for cards, buttons and things that float or press. Page backgrounds
 | `--shadow-md` | `0 1px 3px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1)` | Popovers, floating panels |
 | `--shadow-lg` | `0 4px 8px rgb(0 0 0 / 0.1), 0 20px 40px rgb(0 0 0 / 0.18)` | Dialogs |
 | `--inset` | `inset 0 1px 2px rgb(0 0 0 / 0.05)` | Text fields, a pressed button |
-| `--ring` | `0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent)` | Focus glow, with a 1px solid `--focus` edge, on every focusable element |
-| `--ring-inset` | `inset 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent)` | The same glow drawn inside flush rows |
+| `--ring` | `0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | Focus glow, with a 1px solid `--accent` edge, on every focusable element |
+| `--ring-inset` | `inset 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)` | The same glow drawn inside flush rows |
 
 ## Shapes
 
@@ -299,15 +317,15 @@ Respect `prefers-reduced-motion`: changes become instant. It sets every step to 
 
 Style native elements globally. Do not wrap one in a component to style it.
 
-- **Button:** `panel` surface, `line` border, `sm` radius, `--shadow-sm`; it sinks 1px with `--inset` when pressed. `primary` fills with ink and `on-primary` text, for the one main action. A disabled primary is neutral (see Colors); other disabled buttons fade to 50%. `danger` (`err` text) for destructive actions.
-- **Focus ring:** one rule for every focusable element: a 1px `--focus` outline at offset 0 plus the `--ring` glow. Fields draw the edge on their own border; flush rows, summaries and tabs draw it inside with `--ring-inset`; a primary button or checkbox moves the edge 1px out so it does not vanish into the ink fill. No component draws its own ring, except over a layer fill, where the edge uses `--on-layer`.
-- **Progress:** native `<progress>`, pill track in `line`, ink fill that glides between values and shimmers while waiting.
-- **Input, textarea, select:** `panel` surface, `--inset` cue, `focus` border on focus, `err` border and ring when `aria-invalid`.
+- **Button:** `panel` surface, `line` border, `sm` radius, `--shadow-sm`; it sinks 1px with `--inset` when pressed. `primary` fills with deep terracotta and `on-primary` text, for the one main action. A disabled primary is neutral (see Colors); other disabled buttons fade to 50%. `danger` (`err` text) for destructive actions.
+- **Focus ring:** one rule for every focusable element: a 1px `--accent` outline at offset 0 plus the `--ring` glow. Fields draw the edge on their own border; flush rows, summaries and tabs draw it inside with `--ring-inset`; a primary button or checkbox moves the edge 1px out so it does not vanish into the terracotta fill. No component draws its own ring, except over a layer fill, where the edge uses `--on-layer`.
+- **Progress:** native `<progress>`, pill track in `line`, `accent` fill that glides between values and shimmers while waiting.
+- **Input, textarea, select:** `panel` surface, `--inset` cue, `accent` border on focus, `err` border and ring when `aria-invalid`.
 - **Combobox:** `Combobox.svelte`, for free text with suggestions. It is the one custom form control, since `<datalist>` filters by the current text and cannot be styled. Looks like a select (same chevron); the list floats under the field on `panel` with a `line` border, `sm` radius and `--shadow-md`, and the highlighted option uses `sel` with `sel-text`. Use a native `<select>` when only listed values are valid.
 - **Checkbox and radio:** 16px, `text-3` border, filled with `primary` and an `on-primary` mark when checked. Forced colours get the platform control.
 - **Badge:** `.badge`, a pill at `xs`, weight 500, `text-2` on `hover`. `err` and `warn` badges take the status colour on its tint.
 - **Callout:** `.callout`, a 3px left rule in the text colour on `panel`, `sm` radius. `err`, `warn` and `ok` callouts take the status colour for text and rule, on its tint.
-- **Tab:** text only in `text-2`; the selected tab is `text` with a 2px ink underline.
+- **Tab:** text only in `text-2`; the selected tab is `text` with a 2px `accent` underline.
 - **Dialog:** `panel` surface, `line` border, `lg` radius, `--shadow-lg`; it fades and scales in on `slow`.
 - **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
@@ -366,7 +384,7 @@ Where several layers set one value, the Inspector "Layers" section and the Effec
 - Do show a layer mark wherever a value or file shows.
 - Do keep the layer-hue fill for the value that applies.
 - Don't mark a layer by colour alone; the mark always is an icon with a label.
-- Don't add an accent colour; ink is the action colour.
+- Don't add a second accent colour; terracotta is the only one, and it never marks a layer.
 - Don't use uppercase or tracked labels, or the serif outside page titles and the Inspector item name.
 - Don't use layout size literals (200px, 36px, 28px, 260px) in components; use `--side-w`, `--bar-h`, `--row-h` and `--inspector-min`.
 - Don't use layer hues for status, or status colours for layers.

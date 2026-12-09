@@ -237,13 +237,13 @@
     padding: var(--s2) var(--s5);
     border: 0;
     border-radius: var(--r-md);
-    background: var(--grey-900);
-    color: var(--grey-50);
+    background: var(--accent-600);
+    color: #fff;
     cursor: pointer;
   }
   button:hover:not(:disabled),
   .cta a:hover {
-    background: color-mix(in srgb, var(--grey-900) 85%, #fff);
+    background: color-mix(in srgb, var(--accent-600) 85%, #000);
   }
   button:disabled {
     cursor: default;
@@ -256,8 +256,8 @@
   }
   .note.error {
     margin-top: var(--s2);
-    border-color: var(--err);
-    color: var(--err);
+    border-color: var(--accent-200);
+    color: #8a3b1f;
   }
   /* Wider than the text column: the three panes of the app do not fit in it. */
   .preview {
