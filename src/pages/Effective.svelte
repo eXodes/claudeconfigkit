@@ -5,6 +5,7 @@
   import { effective, type Column } from "../lib/views/effective";
   import { fullText, truncate, valueText } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
+  import LayerMark from "../components/LayerMark.svelte";
 
   const COLS: [Column, string][] = [
     ["desktop", "Desktop"],
@@ -53,7 +54,7 @@
       <thead>
         <tr>
           <th>Key</th>
-          {#each COLS as [, label]}<th>{label}</th>{/each}
+          {#each COLS as [col, label]}<th><LayerMark layer={col} /> {label}</th>{/each}
           <th>Effective</th>
         </tr>
       </thead>

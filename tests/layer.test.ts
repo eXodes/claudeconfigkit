@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { layerMark, mixesLayers, type LayerKey } from "../src/lib/views/layer";
+import { layerMark, markFor, mixesLayers, type LayerKey } from "../src/lib/views/layer";
+import type { Item } from "../src/lib/scan/model";
 
 describe("layerMark", () => {
   const letters: [LayerKey, string, string, string][] = [
@@ -36,5 +37,22 @@ describe("mixesLayers", () => {
 
   it("ignores undefined layers", () => {
     expect(mixesLayers([{ layer: "global" }, {}])).toBe(false);
+  });
+});
+
+describe("markFor", () => {
+  const item = (o: Partial<Item>): Item => ({ id: "x", kind: "setting", name: "n", layer: "global", file: "/a", value: 1, readonly: false, ...o });
+
+  it("returns the layer of the first item in the file", () => {
+    const items = [item({ file: "/a", layer: "global" }), item({ file: "/b", layer: "project-local" })];
+    expect(markFor(items, "/b")).toBe("project-local");
+  });
+
+  it("returns claude-ai for a synced skill", () => {
+    expect(markFor([item({ file: "/s", kind: "skill", name: "anthropic-skills:pdf", readonly: true })], "/s")).toBe("claude-ai");
+  });
+
+  it("is undefined for an unknown file", () => {
+    expect(markFor([item({})], "/gone")).toBeUndefined();
   });
 });

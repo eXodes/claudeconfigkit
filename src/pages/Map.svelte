@@ -7,6 +7,7 @@
   import { representative } from "../lib/views/nodeItem";
   import { truncate } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
+  import { layerMark, type LayerKey } from "../lib/views/layer";
 
   const MIN_W = 320;
   const HEADERS = ["Sources", "Plugins", "MCP servers"];
@@ -122,12 +123,14 @@
       {/each}
       {#each g.nodes as n (n.id)}
         {@const p = lay.pos[n.id]}
+        {@const m = n.group === "layer" ? layerMark(n.id.slice("layer:".length) as LayerKey) : undefined}
         <g
           transform="translate({p.x} {p.y - (ROW_H - 4) / 2})"
           class="node {n.group}"
           class:dim={dimmed(n.id)}
           class:pinned={pinned === n.id}
           class:off={n.state === "off"}
+          style={m ? `--hue: var(${m.token})` : undefined}
           role="button"
           tabindex="0"
           aria-pressed={pinned === n.id}
@@ -138,9 +141,10 @@
           onclick={() => toggle(n)}
           onkeydown={(e) => key(e, n)}
         >
-          <title>{n.state === "off" && n.reason ? `${n.label}: ${n.reason}` : n.label}</title>
+          <title>{n.state === "off" && n.reason ? `${n.label}: ${n.reason}` : m && m.label !== n.label ? `${n.label} (${m.label})` : n.label}</title>
           <rect width={lay.colW} height={ROW_H - 4} rx="4" />
-          <text class="label" x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
+          {#if m?.letter}<text class="mark" x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{m.letter}</text>{/if}
+          <text class="label" x={m?.letter ? 24 : 8} y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (m?.letter ? 3 : 0) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
           {#if n.warn}
             <text class="flag" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">⚠</text>
           {:else if n.state === "off"}
@@ -238,7 +242,7 @@
       stroke var(--dur-fast) var(--ease-out);
   }
   .node.layer rect {
-    stroke: var(--accent-500);
+    stroke: var(--hue, var(--accent-500));
   }
   .node.project rect {
     stroke: var(--text);
@@ -275,6 +279,10 @@
   text.head {
     fill: var(--text-2);
     font-weight: 600;
+  }
+  text.mark {
+    fill: var(--hue);
+    font-weight: 700;
   }
   text.flag {
     fill: var(--warn);

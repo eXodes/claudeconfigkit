@@ -11,7 +11,9 @@
   import type { Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
+  import { itemLayer } from "../lib/views/layer";
   import Icon from "./Icon.svelte";
+  import LayerMark from "./LayerMark.svelte";
   import Markdown from "./Markdown.svelte";
 
   let { item, onedit }: { item: Item; onedit: () => void } = $props();
@@ -107,7 +109,7 @@
   <header>
     <h2>{item.name}</h2>
     <p class="meta">
-      <span class="badge">{LAYER[item.layer] ?? item.layer}</span>
+      <LayerMark layer={itemLayer(item)} />
       <span class="badge">{item.kind}</span>
       {#if item.disabled}<span class="badge warn">disabled</span>{:else if mode !== "on"}<span class="badge">{SKILL_MODES[mode]}</span>{/if}
     </p>
@@ -147,7 +149,7 @@
       <dt class="faint">Overridden by</dt>
       <dd>
         {#each overrides as o}
-          <a href={href("home", o.itemId)}>{LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
+          <a href={href("home", o.itemId)}><LayerMark layer={o.layer} /> {LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
         {/each}
       </dd>
     {/if}
