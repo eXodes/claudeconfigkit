@@ -21,7 +21,7 @@
   }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; plugins?: Plugin[]; selected?: string } = $props();
 
   const mac = navigator.platform.startsWith("Mac");
-  let expanded = $state(true);
+  let expanded = $state(false);
 
   // An attachment, not `open={expanded}`: that binding shares an effect with the label text,
   // so every refresh of items would reset sections the user toggled by hand.

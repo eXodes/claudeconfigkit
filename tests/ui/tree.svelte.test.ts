@@ -23,16 +23,24 @@ function setup() {
   return { props, toggle, all };
 }
 
-it("collapse and expand all drive every section and group", () => {
+it("starts collapsed; expand and collapse all drive every section and group", () => {
   const { toggle, all } = setup();
   expect(all().length).toBeGreaterThan(1);
+  expect(all().every((d) => !d.open)).toBe(true);
+  expect(toggle.textContent!.trim()).toBe("Expand all");
+  toggle.click();
+  flushSync();
   expect(all().every((d) => d.open)).toBe(true);
   toggle.click();
   flushSync();
   expect(all().every((d) => !d.open)).toBe(true);
-  toggle.click();
+});
+
+it("opens the way to an item already selected when the tree appears", async () => {
+  cmp = mount(Tree, { target: document.body, props: { items: [item(1)], findings: [], projects: ["/a/app"], missing: [], selected: "/a/app:model" } });
   flushSync();
-  expect(all().every((d) => d.open)).toBe(true);
+  await new Promise((r) => setTimeout(r));
+  expect([...document.querySelectorAll("details")].every((d) => d.open)).toBe(true);
 });
 
 it("says a plugin has no components, and does not repeat its id on its items", () => {
@@ -65,9 +73,7 @@ it("shows one Plugins heading with collapsible Installed and Built-in sections",
 });
 
 it("keeps a manually opened group when items refresh", () => {
-  const { props, toggle, all } = setup();
-  toggle.click();
-  flushSync();
+  const { props, all } = setup();
   const group = document.querySelector<HTMLDetailsElement>("details.group")!;
   group.open = true;
   props.items = [item(2)];
@@ -79,8 +85,6 @@ it("keeps a manually opened group when items refresh", () => {
 it("opens the way to a newly selected item and leaves it alone on a refresh", async () => {
   const props = $state({ items: [item(1)], findings: [], projects: ["/a/app"], missing: [] as string[], selected: undefined as string | undefined });
   cmp = mount(Tree, { target: document.body, props });
-  flushSync();
-  document.querySelector<HTMLButtonElement>("button.toggle")!.click();
   flushSync();
   const settle = () => new Promise((r) => setTimeout(r));
 
@@ -100,6 +104,8 @@ it("leaves other copies closed when one copy of the selected item is already vis
   const skill: Item = { id: "s", kind: "skill", name: "lean", layer: "global", file: "/h/.claude/skills/lean/SKILL.md", value: {}, readonly: false };
   const props = $state({ items: [skill], findings: [], projects: ["/a/app"], missing: [] as string[], selected: undefined as string | undefined });
   cmp = mount(Tree, { target: document.body, props });
+  flushSync();
+  document.querySelector<HTMLButtonElement>("button.toggle")!.click();
   flushSync();
   const global = document.querySelector<HTMLDetailsElement>(".tree > details")!;
   global.open = false;
