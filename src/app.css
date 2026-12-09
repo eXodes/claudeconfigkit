@@ -1,42 +1,36 @@
 /* lazy: global classes; scope per component if names collide */
 
 :root {
-  --grey-50: #faf9f5;
-  --grey-100: #f2f0e9;
-  --grey-200: #e3dfd3;
-  --grey-300: #cfc9b8;
-  --grey-400: #a39e93;
-  --grey-500: #969084;
-  --grey-550: #716c61;
-  --grey-600: #57534a;
-  --grey-700: #3b3934;
-  --grey-800: #2a2926;
-  --grey-900: #1f1e1c;
-
-  --accent-100: #f4e3db;
-  --accent-200: #ebc5b4;
-  --accent-400: #d9774f;
-  --accent-500: #c96442;
-  --accent-600: #a84f32;
-  --accent-700: #4a3328;
+  --grey-50: #f0f2ee;
+  --grey-100: #e7eae4;
+  --grey-200: #d8dcd5;
+  --grey-300: #bcc2c9;
+  --grey-400: #98a2b3;
+  --grey-500: #858e9e;
+  --grey-550: #5f6878;
+  --grey-600: #566070;
+  --grey-700: #2b323d;
+  --grey-800: #1c212a;
+  --grey-900: #14181f;
 
   --bg: var(--grey-50);
   --panel: #fff;
   --side: var(--grey-100);
   --line: var(--grey-200);
   --hover: rgb(0 0 0 / 0.05);
-  --sel: var(--accent-100);
-  --sel-text: var(--accent-700);
-  --link: var(--accent-600);
+  /* Ink-based tokens follow --text and --bg, so the dark block need not repeat them. */
+  --sel: color-mix(in srgb, var(--text) 8%, transparent);
+  --sel-text: var(--text);
+  --link: var(--text);
+  --focus: var(--text);
   --text: var(--grey-900);
   --text-2: var(--grey-600);
   /* text-3 steps clear 4.5:1 on bg, panel and side in their scheme */
   --text-3: var(--grey-550);
-  --accent: var(--accent-500);
-  /* accent-500 with white text is only 3.9:1; these pairs clear 4.5:1 in both schemes */
-  --primary: var(--accent-600);
-  --on-primary: #fff;
-  --primary-hover: color-mix(in srgb, var(--primary) 85%, #000);
+  --primary: var(--text);
+  --on-primary: var(--bg);
+  /* Ink is near black in light and near white in dark: hover moves it toward the middle. */
+  --primary-hover: color-mix(in srgb, var(--primary) 85%, #fff);
   --err: #b3261e;
   --warn: #93600a;
   --ok: #2a6e37;
@@ -46,13 +40,14 @@
   --ok-bg: color-mix(in srgb, var(--ok) 8%, var(--bg));
   --add: #e3f2e6;
   --del: #fbe6e3;
-  --layer-managed: #8a3b6e;
-  --layer-desktop: #2a625d;
-  --layer-global: #5a4fa0;
-  --layer-project: #285a86;
-  --layer-local: #96472a;
-  --layer-plugin: #5c5e25;
-  --layer-claude-ai: #7d4a56;
+  --layer-managed: #5b3fd0;
+  --layer-desktop: #7a4a8c;
+  --layer-global: #0e7c86;
+  --layer-project: #2d6ae3;
+  --layer-local: #733223;
+  --layer-plugin: #5e7a1e;
+  --layer-claude-ai: #3a6e8f;
+  --on-layer: #fff;
 
   --s1: 4px;
   --s2: 8px;
@@ -81,8 +76,8 @@
   --shadow-md: 0 1px 3px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.1), 0 20px 40px rgb(0 0 0 / 0.18);
   --inset: inset 0 1px 2px rgb(0 0 0 / 0.05);
-  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
-  --ring-inset: inset 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent);
+  --ring-inset: inset 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent);
   --dur-fast: 120ms;
   --dur-base: 180ms;
   --dur-slow: 260ms;
@@ -98,28 +93,23 @@
     --side: var(--grey-800);
     --line: var(--grey-700);
     --hover: rgb(255 255 255 / 0.06);
-    --sel: var(--accent-700);
-    --sel-text: var(--text);
-    --link: var(--accent-400);
-    --text: var(--grey-100);
-    --text-2: var(--grey-300);
+    --text: #eceef1;
+    --text-2: var(--grey-400);
     --text-3: var(--grey-500);
-    --accent: var(--accent-400);
-    --primary: var(--accent-400);
-    --on-primary: var(--grey-900);
-    --primary-hover: color-mix(in srgb, var(--primary) 85%, #fff);
+    --primary-hover: color-mix(in srgb, var(--primary) 85%, #000);
     --err: #f28b82;
     --warn: #e2b55c;
     --ok: #7cc68a;
     --add: #1f3a26;
     --del: #46231f;
-    --layer-managed: #e2a0ca;
-    --layer-desktop: #86c6be;
-    --layer-global: #b0a7ea;
-    --layer-project: #96c3e6;
-    --layer-local: #e6a888;
-    --layer-plugin: #c4c783;
-    --layer-claude-ai: #d6aab4;
+    --layer-managed: #a594ff;
+    --layer-desktop: #d3a0e6;
+    --layer-global: #4fc3cf;
+    --layer-project: #7ea8ff;
+    --layer-local: #f0a55a;
+    --layer-plugin: #b4d467;
+    --layer-claude-ai: #8cc4e8;
+    --on-layer: var(--grey-900);
   }
 }
 
@@ -142,11 +132,11 @@ body {
 /* One ring for everything. The solid edge carries the contrast and survives forced colours;
    !important because flat buttons clear box-shadow. */
 :focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--focus);
   outline-offset: 0;
   box-shadow: var(--ring) !important;
 }
-/* An edge flush on an accent fill would vanish into it. */
+/* An edge flush on an ink fill would vanish into it. */
 :is(button.primary, input[type="checkbox"], input[type="radio"]):focus-visible {
   outline-offset: 1px;
 }
@@ -220,7 +210,7 @@ select {
 /* The edge sits on the field's own border. */
 :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible {
   outline-offset: -1px;
-  border-color: var(--accent);
+  border-color: var(--focus);
 }
 :where(input:not([type="checkbox"], [type="radio"]), textarea, select):disabled {
   opacity: 0.5;
@@ -241,7 +231,7 @@ select {
   appearance: none;
   padding-right: var(--s6);
   /* The stroke is the --grey-500 value: a data URI cannot use the variable. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23969084' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23858e9e' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right var(--s2) center;
 }
@@ -578,12 +568,10 @@ pre {
   border: 0;
   background: none;
   color: var(--link);
-  text-decoration: none;
+  /* Ink links match body text, so the underline is all that marks them. */
+  text-decoration: underline;
   cursor: pointer;
   box-shadow: none;
-}
-.link-btn:hover:not(:disabled) {
-  text-decoration: underline;
 }
 
 .fields {
@@ -643,7 +631,7 @@ pre {
 }
 .tabs [role="tab"][aria-selected="true"] {
   color: var(--text);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--text);
 }
 
 progress {
@@ -660,7 +648,7 @@ progress::-webkit-progress-bar {
 }
 progress::-webkit-progress-value {
   border-radius: var(--r-full);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent) var(--accent) no-repeat;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 40%, transparent), transparent) var(--text) no-repeat;
   background-size: 40% 100%;
   transition: inline-size var(--dur-slow) var(--ease-out);
   /* a long step still looks alive; a zero duration under reduced motion stops it */
@@ -717,5 +705,5 @@ progress::-webkit-progress-value {
   background: var(--warn);
 }
 .dot.info {
-  background: var(--accent);
+  background: var(--text);
 }

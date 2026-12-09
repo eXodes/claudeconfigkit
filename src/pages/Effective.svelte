@@ -158,7 +158,7 @@
   }
   tbody th button:focus-visible {
     --ring: var(--ring-inset);
-    outline: 1px solid var(--accent);
+    outline: 1px solid var(--focus);
     outline-offset: -1px;
   }
   .detail {

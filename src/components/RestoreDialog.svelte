@@ -105,7 +105,7 @@
   .dialog {
     margin: 0 0 var(--s4);
     padding: var(--s3) var(--s4) var(--s4);
-    border: 1px solid var(--accent);
+    border: 1px solid var(--text-2);
     border-radius: var(--r-md);
     background: var(--panel);
     box-shadow: var(--shadow-md);

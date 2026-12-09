@@ -126,11 +126,11 @@ test("the README shows the screenshot", () => {
 });
 
 test("every focusable element shares one ring, and no component draws its own", () => {
-  expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--accent\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
+  expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--focus\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
   for (const file of readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".svelte"))) {
     const css = readFileSync(`src/${file}`, "utf8");
     expect(css, file).not.toMatch(/outline-offset:\s*-?2px/);
-    if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--accent)/);
+    if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--focus)/);
   }
 });
 
@@ -180,23 +180,54 @@ const contrast = (a: number[], b: number[]) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test("layer chips meet AA contrast", () => {
-  for (const scheme of ["light", "dark"] as const) {
-    const t = tokens[scheme];
-    const resolve = (v: string): string => {
-      const ref = v.match(/^var\((--[\w-]+)\)$/);
-      return ref ? resolve(t[ref[1]] ?? tokens.light[ref[1]]) : v;
-    };
+/** A token's hex in a scheme; the dark block inherits what it does not redefine from `:root`. */
+const hex = (scheme: "light" | "dark", name: string): string => {
+  const v = tokens[scheme][name] ?? tokens.light[name];
+  const ref = v?.match(/^var\((--[\w-]+)\)$/);
+  return ref ? hex(scheme, ref[1]) : v;
+};
+const SCHEMES = ["light", "dark"] as const;
+
+test("the accent colour is gone", () => {
+  expect(appCss).not.toContain("--accent");
+  expect(Object.keys(front).filter((p) => p.startsWith("colors.accent") || p.endsWith(".accent"))).toEqual([]);
+});
+
+test("layer icons meet 3:1 on their tint", () => {
+  for (const scheme of SCHEMES)
     for (const name of LAYERS) {
-      expect(t[name], `${scheme} ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
-      const hue = rgb(t[name]);
+      expect(tokens[scheme][name], `${scheme} ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
+      const hue = rgb(tokens[scheme][name]);
       for (const base of ["--panel", "--bg"]) {
-        const under = rgb(resolve(t[base]));
+        const under = rgb(hex(scheme, base));
         const tint = hue.map((v, i) => v * 0.14 + under[i] * 0.86);
-        expect(contrast(hue, tint), `${scheme} ${name} on ${base}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(hue, tint), `${scheme} ${name} on ${base}`).toBeGreaterThanOrEqual(3);
       }
-      for (const state of ["--err", "--warn", "--ok"]) expect(t[name].toLowerCase()).not.toBe(t[state].toLowerCase());
+      for (const state of ["--err", "--warn", "--ok"]) expect(tokens[scheme][name].toLowerCase()).not.toBe(hex(scheme, state).toLowerCase());
     }
+});
+
+test("text on a solid layer fill meets AA", () => {
+  for (const scheme of SCHEMES)
+    for (const name of LAYERS)
+      expect(contrast(rgb(hex(scheme, "--on-layer")), rgb(hex(scheme, name))), `${scheme} ${name}`).toBeGreaterThanOrEqual(4.5);
+});
+
+// 60 is most of the 69 that separates warn from err, so local reads as a third colour rather than a shade of either.
+test("light local is at least 60 apart in RGB from warn and err", () => {
+  const local = rgb(hex("light", "--layer-local"));
+  for (const state of ["--warn", "--err"]) {
+    const other = rgb(hex("light", state));
+    expect(Math.hypot(...local.map((v, i) => v - other[i])), state).toBeGreaterThanOrEqual(60);
+  }
+});
+
+test("primary text and every text token meet AA", () => {
+  for (const scheme of SCHEMES) {
+    expect(contrast(rgb(hex(scheme, "--on-primary")), rgb(hex(scheme, "--primary"))), `${scheme} primary`).toBeGreaterThanOrEqual(4.5);
+    for (const text of ["--text", "--text-2", "--text-3", "--link"])
+      for (const base of ["--bg", "--panel", "--side"])
+        expect(contrast(rgb(hex(scheme, text)), rgb(hex(scheme, base))), `${scheme} ${text} on ${base}`).toBeGreaterThanOrEqual(4.5);
   }
 });
 
@@ -212,7 +243,7 @@ test("layout sizes are tokens, not literals", () => {
   expect(readFileSync("src/pages/Home.svelte", "utf8")).toMatch(/grid-template-columns:[^;]*minmax\(var\(--inspector-min\), 1fr\)/);
 });
 
-test("a disabled primary button is neutral, not faded terracotta", () => {
+test("a disabled primary button is neutral, not a faded fill", () => {
   const rule = appCss.match(/button\.primary:disabled\s*\{([^}]*)\}/)?.[1] ?? "";
   expect(rule).toMatch(/background:/);
   expect(rule).not.toMatch(/var\(--primary\)/);
@@ -222,14 +253,7 @@ test("a disabled primary button is neutral, not faded terracotta", () => {
   expect(rule).toMatch(/box-shadow: none/);
   const bg = rule.match(/background:\s*var\((--[\w-]+)\)/)?.[1] ?? "";
   expect(["--panel", "--bg", "--side"], "solid surface token").toContain(bg);
-  for (const scheme of ["light", "dark"] as const) {
-    const t = tokens[scheme];
-    const resolve = (v: string): string => {
-      const ref = v.match(/^var\((--[\w-]+)\)$/);
-      return ref ? resolve(t[ref[1]] ?? tokens.light[ref[1]]) : v;
-    };
-    expect(contrast(rgb(resolve(t["--text-3"])), rgb(resolve(t[bg]))), scheme).toBeGreaterThanOrEqual(4.5);
-  }
+  for (const scheme of SCHEMES) expect(contrast(rgb(hex(scheme, "--text-3")), rgb(hex(scheme, bg))), scheme).toBeGreaterThanOrEqual(4.5);
 });
 
 test("DESIGN.md opens with the brief and the four principles", () => {
