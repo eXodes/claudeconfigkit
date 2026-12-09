@@ -421,6 +421,17 @@ it("gives plugin rows the layer of who decided them", () => {
   expect(Object.fromEntries(g.Plugins)).toEqual({ m: "managed", g: "global", s: "claude-ai", here: "project-shared" });
 });
 
+it("gives plugin rows decided by settings.local.json the local layer", () => {
+  const items = [mk("project-local", "plugin", "loc@m", { value: true }), mk("project-local", "plugin", "gone@m", { value: true })];
+  const g = layersOf(items, [plugin("loc@m")]);
+  expect(Object.fromEntries(g.Plugins)).toEqual({ loc: "project-local", "gone@m": "project-local" });
+});
+
+it("gives a not-installed plugin row the layer of the entry that wants it", () => {
+  const g = layersOf([mk("project-shared", "plugin", "gone@m", { value: true })], []);
+  expect(Object.fromEntries(g.Plugins)).toEqual({ "gone@m": "project-shared" });
+});
+
 it("keeps a synced skill on its stored layer outside a project", () => {
   const s = treeSections([mk("global", "skill", `${SYNCED_SKILL}pdf`), mk("global", "skill", "lean")], [], []);
   const rows = s[0].groups.flatMap((g) => g.items);

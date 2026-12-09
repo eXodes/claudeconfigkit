@@ -54,7 +54,7 @@
       <thead>
         <tr>
           <th>Key</th>
-          {#each COLS as [col, label]}<th title={label}><LayerMark layer={col} /> {label}</th>{/each}
+          {#each COLS as [col, label]}<th title={label}><LayerMark layer={col} decorative /> {label}</th>{/each}
           <th>Effective</th>
         </tr>
       </thead>

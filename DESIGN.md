@@ -215,7 +215,7 @@ Warm greys carry the surfaces. One terracotta accent marks selection, focus and 
 
 ## Typography
 
-The system font, so the app reads as native. Mono is the second voice: anything you could paste into a file (paths, keys, values, commands, URLs) is `--mono`. Weight 600 is the only bold (`.badge` uses 500).
+The system font, so the app reads as native. Mono is the second voice: anything you could paste into a file (paths, keys, values, commands, URLs) is `--mono`. Weight 600 is the only bold (`.badge` and tree group labels use 500).
 
 | Role | Token | Size |
 |---|---|---|
@@ -329,7 +329,7 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 
 - One set, in `src/components/Icon.svelte`. Use icons only through it; never inline an icon's SVG in a component or load an icon font. A brand logo (GitHub on the landing page) is the one exception: inline and filled, in its own shape.
 - Drawn on a 16px grid (`viewBox="0 0 16 16"`), 1.5 stroke, round caps and joins, no fill, `currentColor`. They inherit the text colour; set colour on the parent.
-- Default size is 16px. Smaller only for dense spots: 12px in layer marks and small buttons, 10px for disclosure chevrons. Empty states use 32px.
+- Default size is 16px. Smaller only for dense spots: 12px in layer marks and small buttons (the Tree expand/collapse toggle), 14px for the file diff chevron, 20px for the Overview "All clear" check, 10px for the landing preview chevrons. Empty states use 32px.
 - One name per concept, one concept per name: `plug` is always a plugin, `cloud` is always claude.ai. A new concept gets a new name and path, not a reused one.
 - Decorative by default (`aria-hidden`). An icon that carries meaning alone needs a text label on its parent.
 

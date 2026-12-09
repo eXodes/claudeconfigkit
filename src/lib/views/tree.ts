@@ -189,7 +189,7 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
         // install is offered on an entry that turns the plugin on, so link that one
         const wants = entries.filter((i) => i.name === id && i.project === project && i.value === true);
         const item = wants.find((i) => i.layer === "project-local") ?? wants[0] ?? entry;
-        return [{ rank: SOURCE.own, from: "not installed", layer: "project-shared", row: { key, name: id, item, detail: "not installed", off: true } }];
+        return [{ rank: SOURCE.own, from: "not installed", layer: item?.layer === "project-local" ? "project-local" : "project-shared", row: { key, name: id, item, detail: "not installed", off: true } }];
       }
       const on = pluginOn(plugin, items, project);
       const by = entry && isManaged(entry) ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
@@ -198,7 +198,7 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
       const name = plugin.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id);
       const rank = by === "managed" ? SOURCE.managed : by === "this project" ? SOURCE.own : synced && by === "default" ? SOURCE.claudeAi : SOURCE.global;
       const item = items.find((i) => i.kind === "plugin-state" && i.project === project && i.name === id);
-      return [{ rank, from: who, layer: RANK_LAYER[rank], row: { key, name, item, def: entry, detail: on ? who : join("off", who), off: !on } }];
+      return [{ rank, from: who, layer: rank === SOURCE.own && entry?.layer === "project-local" ? "project-local" : RANK_LAYER[rank], row: { key, name, item, def: entry, detail: on ? who : join("off", who), off: !on } }];
     }),
   );
 }

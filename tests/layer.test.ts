@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { layerMark, markFor, mixesLayers, type LayerKey } from "../src/lib/views/layer";
+import { itemLayer, layerMark, markFor, mixesLayers, type LayerKey } from "../src/lib/views/layer";
 import type { Item } from "../src/lib/scan/model";
 
 describe("layerMark", () => {
@@ -54,5 +55,25 @@ describe("markFor", () => {
 
   it("is undefined for an unknown file", () => {
     expect(markFor([item({})], "/gone")).toBeUndefined();
+  });
+});
+
+describe("itemLayer", () => {
+  const item = (o: Partial<Item>): Item => ({ id: "x", kind: "mcp", name: "n", layer: "global", file: "/a", value: 1, readonly: false, ...o });
+
+  it("returns claude-ai for a claude.ai connector", () => {
+    expect(itemLayer(item({ keyPath: ["claudeAiMcpEverConnected", "0"] }))).toBe("claude-ai");
+  });
+
+  it("keeps the stored layer for other MCP servers", () => {
+    expect(itemLayer(item({ keyPath: ["mcpServers", "db"] }))).toBe("global");
+  });
+});
+
+describe("LayerMark decorative", () => {
+  const src = readFileSync("src/components/LayerMark.svelte", "utf8");
+  it("can hide itself from assistive tech", () => {
+    expect(src).toContain("decorative");
+    expect(src).toContain('aria-hidden="true"');
   });
 });

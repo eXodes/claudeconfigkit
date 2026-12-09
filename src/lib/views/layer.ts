@@ -20,7 +20,8 @@ export const layerMark = (key: LayerKey): Mark => ({ key, ...MARKS[key] });
 export const mixesLayers = (rows: { layer?: LayerKey }[]): boolean =>
   new Set(rows.map((r) => r.layer).filter(Boolean)).size > 1;
 
-export const itemLayer = (i: Item): LayerKey => (i.kind === "skill" && i.name.startsWith(SYNCED_SKILL) ? "claude-ai" : i.layer);
+export const itemLayer = (i: Item): LayerKey =>
+  (i.kind === "skill" && i.name.startsWith(SYNCED_SKILL)) || i.keyPath?.[0] === "claudeAiMcpEverConnected" ? "claude-ai" : i.layer;
 
 export const markFor = (items: Item[], file: string): LayerKey | undefined => {
   const i = items.find((x) => x.file === file);

@@ -16,7 +16,7 @@ export const CHECKS: Check[] = [invalidJson, hookMissingScript, mcpDuplicate, se
 
 export const checkTitle = (id: string): string => CHECKS.find((c) => c.id === id)?.title ?? id;
 
-const cmp =(a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export async function runChecks(items: Item[], host: Host, disabled: string[]): Promise<Finding[]> {
   const off = new Set(disabled);

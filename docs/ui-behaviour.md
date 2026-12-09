@@ -9,6 +9,7 @@ How the main views order, link and act. `DESIGN.md` owns how things look; this f
 - A row shows its name, then its source or state as muted detail text: `global`, `plugin <name>`, `claude.ai`, `off`, `disabled`, `overridden`.
 - In a section whose rows come from more than one source, every row carries a layer mark, and the mark says the source. A section with a single source shows no marks.
 - Without a mark, a project-local row says `local` in its detail text. With a mark, the word leaves, since the mark carries it.
+- A built-in or default plugin (not synced) shows the `G` mark, with detail text `built-in` or `default`.
 - A row that is off, disabled or overridden shows its name struck through.
 
 ### Sort order

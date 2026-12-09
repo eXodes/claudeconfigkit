@@ -282,7 +282,7 @@
   }
   text.mark {
     fill: var(--hue);
-    font-weight: 700;
+    font-weight: 600;
   }
   text.flag {
     fill: var(--warn);

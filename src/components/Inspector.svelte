@@ -12,6 +12,7 @@
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
   import { itemLayer } from "../lib/views/layer";
+  import { checkTitle } from "../lib/checks";
   import Icon from "./Icon.svelte";
   import LayerMark from "./LayerMark.svelte";
   import Markdown from "./Markdown.svelte";
@@ -119,7 +120,7 @@
   {#if item.error}<p class="callout err">{item.error}</p>{/if}
   {#if locked}<p class="callout">{locked}</p>{/if}
   {#each findings as f}
-    <p class="callout {f.severity === 'error' ? 'err' : f.severity === 'warning' ? 'warn' : ''}"><b>{f.check}</b> {f.message}</p>
+    <p class="callout {f.severity === 'error' ? 'err' : f.severity === 'warning' ? 'warn' : ''}"><b>{checkTitle(f.check)}</b> {f.message}</p>
   {/each}
 
   <dl>
@@ -135,7 +136,7 @@
     {/if}
     {#if definition}
       <dt class="faint">Defined in</dt>
-      <dd><a href={href("home", definition.id)}>{definition.file}</a></dd>
+      <dd><LayerMark layer={itemLayer(definition)} /> <a href={href("home", definition.id)}>{definition.file}</a></dd>
     {/if}
     {#if customEnv.length}
       <dt class="faint">Custom variables</dt>
@@ -149,7 +150,7 @@
       <dt class="faint">Overridden by</dt>
       <dd>
         {#each overrides as o}
-          <a href={href("home", o.itemId)}><LayerMark layer={o.layer} /> {LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
+          <a href={href("home", o.itemId)}><LayerMark layer={o.layer} decorative /> {LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
         {/each}
       </dd>
     {/if}
