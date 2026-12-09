@@ -325,3 +325,26 @@ test("page title and Inspector item name use the serif, and no label is uppercas
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css)$/.test(f));
   for (const file of files) expect(readFileSync(`src/${file}`, "utf8"), file).not.toMatch(/text-transform:\s*uppercase/);
 });
+
+const inspectorRule = (sel: string) => {
+  const src = readFileSync("src/components/Inspector.svelte", "utf8");
+  const style = src.split("<style>")[1]?.replace(/\/\*[\s\S]*?\*\//g, "") ?? "";
+  return [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, s]) => s.split(",").some((x) => x.trim() === sel)).map(([, , body]) => body).join("\n");
+};
+
+test("the Inspector lists the layers with the winner filled", () => {
+  const markup = readFileSync("src/components/Inspector.svelte", "utf8").split("<style>")[0];
+  expect(markup).toContain("layerRows(");
+  expect(markup).toContain(">Layers<");
+  expect(markup).toContain("applies");
+  expect(markup).toMatch(/<li class=\{row\.state\}/);
+  for (const sel of ["li.applies", "li.beaten .val", "li.neutral .val", "li.unset .val"]) expect(inspectorRule(sel), sel).not.toBe("");
+  const applies = inspectorRule("li.applies");
+  expect(applies).toMatch(/background:\s*var\(--hue\)/);
+  expect(applies).toMatch(/color:\s*var\(--on-layer\)/);
+  expect(applies).not.toMatch(/var\(--text-[23]\)/);
+  expect(inspectorRule("li.beaten .val")).toContain("text-decoration: line-through");
+  expect(inspectorRule("li.beaten")).not.toMatch(/background:\s*var\(--hue\)/);
+  expect(inspectorRule("li.neutral") + inspectorRule("li.neutral .val")).not.toContain("line-through");
+  expect(inspectorRule("li.unset .val")).toMatch(/font-style:\s*italic/);
+});
