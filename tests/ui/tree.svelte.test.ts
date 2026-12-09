@@ -220,3 +220,14 @@ it("shows a plugin with no enabledPlugins entry as text, not a link", () => {
   expect(row.querySelector(".name")!.textContent).toBe("a");
   expect(document.querySelector(".group a")).toBeNull();
 });
+
+it("marks a global plugin state row for its global entry, but not a project's row", async () => {
+  const base = { name: "g@m", readonly: false, file: "/h/.claude/settings.json" };
+  const entry: Item = { ...base, id: "entry", kind: "plugin", layer: "global", value: true };
+  const global: Item = { ...base, id: "gs", kind: "plugin-state", layer: "global", value: { enabled: true } };
+  const mine: Item = { ...base, id: "ps", kind: "plugin-state", layer: "project-local", project: "/a/app", file: "/a/app/.claude/settings.local.json", value: { enabled: true } };
+  cmp = mount(Tree, { target: document.body, props: { items: [entry, global, mine], findings: [], projects: ["/a/app"], missing: [], plugins: [{ id: "g@m", source: "marketplace", enabled: true }], selected: "entry" } });
+  flushSync();
+  await settle();
+  expect([...document.querySelectorAll("a.sel")].map((a) => a.getAttribute("href"))).toEqual([expect.stringContaining("gs")]);
+});

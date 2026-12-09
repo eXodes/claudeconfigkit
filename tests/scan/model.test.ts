@@ -616,6 +616,11 @@ describe("global plugin state", () => {
     ]);
   });
 
+  it("still emits a state when settings.json is invalid JSON", async () => {
+    const st = await globals({ [GS]: '{ "model": ' }, [plugin("a@m", true)]);
+    expect(st.map((i) => i.name)).toEqual(["a@m"]);
+  });
+
   it("is locked when managed settings name the plugin", async () => {
     const managed = { "/Library/Application Support/ClaudeCode/managed-settings.json": JSON.stringify({ enabledPlugins: { "c@m": true } }) };
     const [c] = await globals(managed, [plugin("c@m", true)]);

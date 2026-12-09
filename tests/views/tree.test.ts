@@ -407,8 +407,17 @@ it("lists a row per user plugin state under Global, opening the state", () => {
     ["a", "", false, on, entry],
     ["b", "off", true, off, undefined],
     ["c", "", false, bare, undefined],
+    ["a@m", "", false, local, undefined],
     ["ghost@m", "", false, stray, undefined],
   ]);
+});
+
+it("points a Global state row at the managed entry when one exists", () => {
+  const state = mk("global", "plugin-state", "a@m");
+  const user = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.json" });
+  const remote = mk("global", "plugin", "a@m", { file: "/h/.claude/remote-settings.json" });
+  const g = treeSections([state, user, remote], [], []).find((x) => x.key === "layer:global")!.groups.find((x) => x.label === "Plugins")!;
+  expect(g.items.map((r) => [r.item, r.def])).toEqual([[state, remote], [user, undefined]]);
 });
 
 it("tags global plugin rows from claude.ai or built in, like a project row", () => {

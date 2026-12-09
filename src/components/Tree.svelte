@@ -111,8 +111,8 @@
               <li>
                 {#if r.item}
                   {@const found = worst(r)}
-                  <!-- a state row also stands for the project's own definition or entry behind it -->
-                  {@const sel = r.item.id === selected || (!!r.def?.project && r.def.id === selected)}
+                  <!-- a state row also stands for the definition or entry behind it: a project's own, or the global entry behind a Global state -->
+                  {@const sel = r.item.id === selected || (!!r.def && r.def.id === selected && (!!r.def.project || !r.item.project))}
                   <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
                     {@render label(r)}
                     {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}

@@ -64,14 +64,14 @@ const byKind = (list: Item[], all: Item[] = [], plugins: Plugin[] = []): Group[]
   const settings = skillSettings(all);
   return KINDS.map(([k, label]) => {
     const states = k === "plugin" ? list.filter((i) => i.kind === "plugin-state") : [];
-    const covered = new Set(states.map((i) => i.name));
-    const of = list.filter((i) => i.kind === k && !covered.has(i.name));
-    const dup = dupes(of);
     const opens = states.map((s): Row => {
       const p = plugins.find((x) => x.id === s.name);
       const tag = join(p?.source === "builtin" ? "built-in" : "", p?.source === "synced" ? "claude.ai" : "");
       return { key: s.id, name: pluginName(s.name, p), item: s, def: pluginEntry(all, s.name), detail: s.disabled ? join("off", tag) : tag, off: !!s.disabled };
     });
+    const covered = new Set(opens.flatMap((r) => (r.def ? [r.def.id] : [])));
+    const of = list.filter((i) => i.kind === k && !covered.has(i.id));
+    const dup = dupes(of);
     return { label, items: [...opens, ...of.map((i) => skillRow(row(i, dup), settings))] };
   }).filter((g) => g.items.length);
 };
