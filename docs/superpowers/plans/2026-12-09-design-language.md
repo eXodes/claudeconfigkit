@@ -178,3 +178,156 @@
 - **Spec coverage:** brief and principles, typography roles, layout, Layer mark and Icons, do's and don'ts, behaviour doc (Task 7); layer tokens and contrast (Task 2); mark helper, icons, component (Task 3); tree rule and claude.ai handling (Task 4); Inspector, Effective, Timeline, Map (Task 5); sidebar, check titles, disabled primary (Task 6); layout tokens (Task 1); landing, screenshot, mock, visual check (Task 8).
 - **Types:** `LayerKey`, `Mark`, `layerMark`, `mixesLayers`, `markFor`, `checkTitle` are defined in Tasks 3, 5 and 6 and used with those names after.
 - **Proportion:** each task carries only signatures, values and assertions the spec pins.
+
+---
+
+# Part 2: Strata (second pass)
+
+Tasks 1 to 8 are built and on the open PR. The owner reviewed it and asked for a bolder look, so the spec was amended in place (see its "Strata" sections and "Second-pass additions"). Tasks 9 to 16 implement that, in order, on the same branch. The earlier global constraints still apply, except where the spec amendment replaces them: the warm palette no longer stays, token names may change where the palette swap makes one false, and letters M D G P L are removed.
+
+## Part 2 Global Constraints
+
+- System font stacks only: titles `ui-serif, "New York", Georgia, serif` (weight 600, slight negative tracking, page title and Inspector item name only), body `system-ui`, code `ui-monospace`. No bundled or remote font.
+- Named palette values (light / dark): paper `#F0F2EE` / `#14181F`; ink `#14181F` / `#ECEEF1`; graphite `#566070` / `#98A2B3`; line `#D8DCD5` / `#2B323D`.
+- Layer hues (light / dark): managed `#5B3FD0` / `#A594FF`; desktop `#7A4A8C` / `#D3A0E6`; global `#0E7C86` / `#4FC3CF`; project `#2D6AE3` / `#7EA8FF`; local `#9F5409` (light moves, see Task 9) / `#F0A55A`; plugin `#5E7A1E` / `#B4D467`; claude-ai `#3A6E8F` / `#8CC4E8`.
+- Contrast: icon on its 14% tint at least 3:1; text on a solid layer fill at least 4.5:1; `--on-layer` is `#fff` in light and `#14181F` in dark; `--text-2` and `--text-3` stay AA on bg, panel and side.
+- No accent colour: delete the `accent-*` ramp and `--accent`. Focus ring and selection are ink-based; links are underlined ink; primary buttons fill with ink.
+- `err`, `warn`, `ok` keep their values; light `local` must differ clearly from both `warn` (`#93600a`) and `err` (`#b3261e`); tests assert it.
+- A layer is never shown by colour alone: icon plus name text (or `title`/`aria-label`), and "applies" text on the applying Inspector row.
+- Only winning rows and cells get a layer-hue fill. Hollow rows use `--line` outline, struck mono value, graphite name.
+- What applies follows `effective()`: override mode has one winner; merge and all modes mark every contributing layer as applying; a managed value applies whenever it exists and beats the others in override mode; Desktop is solid only when it wins, otherwise hollow without strike.
+
+## Part 2 Review Focus
+
+- A merge-mode key (for example `permissions`) set in two layers: both rows solid, none struck (Task 12).
+- A key with a managed value in override mode: managed solid, every other row hollow and struck (Task 12).
+- A key set only in Desktop, and a key set in Desktop and a Claude Code layer: Desktop solid in the first, hollow and not struck in the second (Task 12).
+- A global or Desktop setting, or any non-setting item, shows no Layers section (Task 12 and Task 13).
+- Winner text contrast on solid fills in dark mode (`#14181F` on the pastel fills), and band rows still legible at 900px (Tasks 9 and 16).
+
+---
+
+### Task 9: Strata palette tokens
+
+**Files:**
+- Modify: `DESIGN.md` (front matter `colors`), `src/app.css`, `tests/design.test.ts`, `src/pages/Map.svelte`, `src/pages/Landing.svelte`, `src/pages/Effective.svelte`, `src/components/RestoreDialog.svelte`
+
+**Interfaces:**
+- Produces: cool `--grey-*` ramp (names kept); no `--accent*`; `--focus` (ink), `--on-layer`, `--serif` is Task 10's; seven `--layer-*` values replaced by the table above (light `local` moved); `--primary` is ink and `--on-primary` is paper; `--sel`, `--sel-text`, `--link` ink-based.
+
+- [ ] **Step 1: Failing tests in `tests/design.test.ts`.** (a) `app.css` contains no `--accent` and `DESIGN.md` front matter has no `colors.accent`; (b) the focus rule regexes at the existing `:focus-visible` assertions use `var(--focus)` instead of `var(--accent)`; (c) `icons meet 3:1 on their tint`: for each of the seven `--layer-*` in both schemes, the hue against a 14% mix over `--panel` and `--bg` is at least 3 (replace the 4.5 chip-text test; keep the helper); (d) `text on a solid layer fill meets AA`: `--on-layer` against each `--layer-*` in both schemes is at least 4.5; (e) `light local differs from warn and err`: hex distance greater than a threshold you choose and justify in the test name, and not equal; (f) `primary text meets AA`: `--on-primary` on `--primary` at least 4.5 in both schemes. Run `npx vitest run tests/design.test.ts`; expect FAIL.
+- [ ] **Step 2: Implement the palette.** Derive a complete cool `grey-50`..`grey-900` ramp (names kept) and the light and dark semantic tokens from the named values in Global Constraints; delete `accent-*` and `--accent`; add `--focus` and `--on-layer` to both `DESIGN.md` front matter and `src/app.css`; set `--primary` to ink, `--on-primary` to paper, `--sel` to ink at about 8% over the surface, `--link` to ink; replace the seven layer values (move light `local` to a hue clearly apart from `warn` and `err` that keeps white at 4.5:1; check by eye in Task 16). Update every `--accent` user: `src/app.css` (focus ring, selection, link, form controls), `src/pages/Map.svelte` (hue fallback), `src/pages/Landing.svelte` (reads raw ramps; use ink and the grey ramp, primary button ink), `src/pages/Effective.svelte`, `src/components/RestoreDialog.svelte`. Keep the dark block in step.
+- [ ] **Step 3: Run `npx vitest run tests/design.test.ts` and the full suite; expect PASS** (adjust token tests that named accent values).
+- [ ] **Step 4: Commit** `feat(design): Strata palette; remove the accent colour`.
+
+---
+
+### Task 10: Serif titles and sentence-case labels
+
+**Files:**
+- Modify: `DESIGN.md` (front matter `typography.serif`), `src/app.css`, `tests/design.test.ts`, and each component or page that sets `text-transform: uppercase` (find with `grep -rn "text-transform" src`), plus the page title and Inspector item name styles (`src/components/Inspector.svelte`, `.page-head` in `src/app.css`).
+
+**Interfaces:**
+- Produces: `--serif` custom property; `typography.serif.fontFamily` in front matter (the drift test's `cssName` maps it to `--serif`).
+
+- [ ] **Step 1: Failing tests.** `cssName` maps `typography.serif.fontFamily` to `--serif` and `app.css` defines `--serif: ui-serif, "New York", Georgia, serif`; a test asserts the `.page-head h1` rule (or the equivalent page-title rule) and the Inspector item-name rule use `var(--serif)`; a test asserts no `src/**/*.svelte` or `src/app.css` contains `text-transform: uppercase`. Run; expect FAIL.
+- [ ] **Step 2: Implement.** Add `--serif`; apply it with weight 600 and `letter-spacing: -0.01em` to the page title and Inspector item name only; replace every uppercase tracked label (Tree section headings, Overview and Inspector section labels, Landing `.label`) with sentence case in the existing `sm` size, weight 600, `--text-2`, no tracking.
+- [ ] **Step 3: Run tests; expect PASS.**
+- [ ] **Step 4: Commit** `feat(design): serif titles and sentence-case labels`.
+
+---
+
+### Task 11: Icon layer marks
+
+**Files:**
+- Modify: `src/components/Icon.svelte` (add `shield`, `monitor`, `globe`, `folder`, `folder-dashed`; `plug` and `cloud` exist), `src/lib/views/layer.ts`, `src/components/LayerMark.svelte`, `src/pages/Map.svelte`, `src/pages/Effective.svelte`, `tests/layer.test.ts`, `tests/views/tree.test.ts` if it asserts letters
+
+**Interfaces:**
+- Produces: `type Mark = { key: LayerKey; icon: IconName; label: string; token: string }` (no `letter`); `layerMark(key: LayerKey): Mark` icons: managed `shield`, desktop `monitor`, global `globe`, project-shared `folder`, project-local `folder-dashed`, plugin `plug`, claude-ai `cloud`; labels and tokens unchanged.
+
+- [ ] **Step 1: Failing tests in `tests/layer.test.ts`.** `layerMark` returns exactly the icon, label and token above for all seven keys and has no `letter` property; `LayerMark.svelte` source contains no `letter` rendering (source-assertion in the style the file already uses). Run; expect FAIL.
+- [ ] **Step 2: Implement.** Draw the five new icons on the 16px grid with the 1.5 stroke, close to the owner-approved mockup (shield with a check, monitor with a stand, globe with a meridian, folder, folder with a dashed outline via `stroke-dasharray`); `layerMark` returns icons only; `LayerMark.svelte` renders the icon at 13px by default (`size` prop kept); Map layer nodes draw the layer icon instead of the letter (nested `<svg>` or `<use>`, keep the `<title>` label); Effective column headers use the icon chip.
+- [ ] **Step 3: Run tests; expect PASS.** Fix any test that asserted letters.
+- [ ] **Step 4: Commit** `feat(ui): icons for every layer mark`.
+
+---
+
+### Task 12: Cell and layer-row view models
+
+**Files:**
+- Modify: `src/lib/views/effective.ts`
+- Create: `src/lib/views/layers.ts`, `tests/views/layers.test.ts`
+- Test: `tests/views/effective.test.ts` (existing file; find it with `grep -rl "views/effective" tests`)
+
+**Interfaces:**
+- Consumes: `Row`, `Column`, `effective(items, project)` from `effective.ts`; `LayerKey`, `itemLayer` from `layer.ts`; `isManaged` from `src/lib/scan/plugins.ts`.
+- Produces in `effective.ts`: `type CellState = "applies" | "beaten" | "neutral" | "empty"` and `cellState(r: Row, col: Column): CellState`: `empty` when `r.cells[col]` is absent; `applies` when `r.contributes` includes `col`; `neutral` when `col === "desktop"` and it does not apply; otherwise `beaten`.
+- Produces in `layers.ts`: `type LayerState = "applies" | "beaten" | "neutral" | "unset"`; `type LayerRow = { layer: LayerKey; state: LayerState; value?: unknown; itemId?: string }`; `layerRows(items: Item[], item: Item): LayerRow[] | undefined`. Returns `undefined` unless `item.kind === "setting"` and `item.layer` is `project-shared` or `project-local`. Otherwise rows in this order: `managed`, `project-local`, `project-shared`, `global`, then `desktop` only when Desktop sets the key. `managed` is the first item whose key matches and is managed (`isManaged` or layer `managed`): `applies` when it exists, else `unset`. The other layers take `cellState` from `effective(items, item.project!)` for the key `setting:<name>`; a layer with no cell is `unset`, and `cellState` `empty` maps to `unset`. In override mode with a managed value every non-managed cell is `beaten` (they are not in `contributes`).
+
+- [ ] **Step 1: Failing tests.** `cellState`: applying cell, beaten cell, Desktop alongside a Claude Code layer is `neutral`, Desktop alone (wins) is `applies`, absent cell is `empty`. `layerRows`: (a) override key set in global, project and local: local `applies`, project and global `beaten`, managed `unset`; (b) merge key (array or object value) set in global and project: both `applies`; (c) override key with a managed value and a project value: managed `applies`, project `beaten`; (d) merge key with a managed value: managed and project both `applies`; (e) Desktop-only: desktop `applies`; Desktop plus global: desktop `neutral`; (f) a global or Desktop setting, and a hook item, return `undefined`; (g) row order is managed, local, shared, global. Run `npx vitest run tests/views/layers.test.ts tests/views/effective.test.ts`; expect FAIL.
+- [ ] **Step 2: Implement** `cellState` and `layerRows` as specified; `layerRows` reuses `effective` and `cellState` (no second precedence logic).
+- [ ] **Step 3: Run; expect PASS.**
+- [ ] **Step 4: Commit** `feat(views): cell state and layer rows for the winner treatment`.
+
+---
+
+### Task 13: Inspector Layers section
+
+**Files:**
+- Modify: `src/components/Inspector.svelte`, `src/app.css` (or the component's style block), `tests/layer.test.ts` or `tests/design.test.ts` for the source assertions
+
+**Interfaces:**
+- Consumes: `layerRows`, `LayerRow` (Task 12); `layerMark` (Task 11); `valueText`, `truncate` from `src/lib/views/format.ts`.
+
+- [ ] **Step 1: Failing tests (source assertions in the style `tests/design.test.ts` already uses).** `Inspector.svelte` calls `layerRows(`, renders a "Layers" heading, and renders the text "applies" for `applies` rows; a row element carries one class per state (`applies`, `beaten`, `neutral`, `unset`); the `applies` rule fills with `var(--hue)` and uses `var(--on-layer)` for text; the `beaten` rule strikes the value (`text-decoration: line-through`) and sets no fill; `neutral` sets no `line-through`. Run; expect FAIL.
+- [ ] **Step 2: Implement.** In the Inspector, when `layerRows(app.items, item)` is defined, render a "Layers" section above the existing "Overridden by" links: one `<li>` per row, `[icon band] [layer name] [value]`, with `style="--hue: var(<token>)"`; icon from `layerMark(row.layer).icon` through `Icon` (decorative: the name is text beside it); `applies` rows fill solid and show "applies" after the name; `beaten` rows are hollow with `--line` outline and a struck mono value; `neutral` rows are hollow, not struck; `unset` rows are italic graphite "not set". The value uses `valueText` and `truncate`; the full value is in `title`. Everything else in the Inspector is unchanged.
+- [ ] **Step 3: Run tests and gates; expect PASS.**
+- [ ] **Step 4: Commit** `feat(inspector): layers section with the winner filled`.
+
+---
+
+### Task 14: Effective winner treatment
+
+**Files:**
+- Modify: `src/pages/Effective.svelte`, `tests/design.test.ts` or `tests/layer.test.ts` for the source assertions
+
+**Interfaces:**
+- Consumes: `cellState` (Task 12), `layerMark` (Task 11).
+
+- [ ] **Step 1: Failing tests (source assertions).** `Effective.svelte` calls `cellState(`; cell classes follow the four states; the `applies` rule fills with the column's hue and `var(--on-layer)`; `beaten` is hollow with a struck value; `neutral` is hollow without strike; an `empty` cell renders a faint dash that is `aria-hidden`. Run; expect FAIL.
+- [ ] **Step 2: Implement.** Replace the `.winner`/`.loser` class logic with the `cellState` result per cell; each column gets its hue from `layerMark(col).token` through `--hue`; keep the link, `title` and `aria-label` text (including ", applies") as they are; the "Effective" column is unchanged.
+- [ ] **Step 3: Run tests and gates; expect PASS.**
+- [ ] **Step 4: Commit** `feat(effective): solid winners and hollow beaten cells`.
+
+---
+
+### Task 15: DESIGN.md and behaviour docs for Strata
+
+**Files:**
+- Modify: `DESIGN.md`, `docs/ui-behaviour.md`, `tests/design.test.ts`
+
+- [ ] **Step 1: Failing tests.** `DESIGN.md` Overview contains the new brief opening "Stratified and quiet" and a fifth principle named "The winner is solid"; mentions the serif role and "sentence case"; lists the seven icon names (`shield`, `monitor`, `globe`, `folder`, `folder-dashed`, `plug`, `cloud`); contains no word "terracotta" and no `--accent`; `docs/ui-behaviour.md` describes the Inspector Layers section (rows, "applies", "not set") and the Effective cell states. Run; expect FAIL.
+- [ ] **Step 2: Update the docs.** Rewrite Overview (brief, five principles), Colors (the Strata palette, no accent, ink focus and selection, links underlined, status colours, layer hues and `on-layer`), Typography role table (serif for page title and Inspector item name), Layer mark and Icons entries (icons, not letters; seven icon names), add a "Winner treatment" component entry (solid, hollow, struck, neutral Desktop); update the focus-ring and button entries. Move the Layers-section and Effective cell rules to `docs/ui-behaviour.md`. Keep every claim true against the code (spot-check at least six against `src/app.css` and the components).
+- [ ] **Step 3: Run tests; expect PASS.**
+- [ ] **Step 4: Commit** `docs(design): Strata brief, palette, icons and winner treatment`.
+
+---
+
+### Task 16: Landing, mock data and visual pass
+
+**Files:**
+- Modify: `src/pages/Landing.svelte`, `tests/mock/main.ts`, `docs/screenshot.png`; any file where the visual pass finds a defect
+
+- [ ] **Step 1: Extend `tests/mock/main.ts`** with a project setting set in several layers (one applies, others beaten), a merge-mode setting (`permissions`) set in two layers, a key with a managed value, and a Desktop-only key, alongside the existing managed, Desktop, plugin and claude.ai items.
+- [ ] **Step 2: Redraw the Landing `.preview`** in the Strata palette, serif title and icon marks (static markup; light-only; keep the 320px fit and no-dark-mode tests passing).
+- [ ] **Step 3: Visual pass.** Run `npx vite`, open `/tests/mock/` in a browser, check Inspector Layers rows, Effective, tree, Map, Timeline and Home in light, dark and at 900px width. Look for: winner text contrast and legibility; hollow rows readable; the new `local` hue clearly apart from `warn` and `err`; icons legible at 13px in the tree; focus rings visible on ink and chalk; serif title and sentence-case labels consistent. Fix defects with the smallest change in the owning file, list them in the report, and add a test where the defect is testable.
+- [ ] **Step 4: Regenerate `docs/screenshot.png`** from the landing preview (same size, transparent background as the existing file) and stop any dev server or browser you opened.
+- [ ] **Step 5: Gates, then commit** `feat(landing): Strata preview` (and a separate `fix(ui): ...` commit for visual-pass defects).
+
+---
+
+## Part 2 Self-review
+
+- **Spec coverage:** palette, no accent, ink focus and links (Task 9); serif and sentence case (Task 10); icons (Task 11); applies, beaten, merge, managed and Desktop rules (Task 12); Inspector Layers section for project settings only (Tasks 12 and 13); Effective cells (Task 14); brief, principles, Colors, Typography, Layer mark and Icons docs (Task 15); landing, screenshot, mock cases and verification (Task 16).
+- **Types:** `CellState`, `cellState`, `LayerState`, `LayerRow` and `layerRows` are defined in Task 12 and used under those names in Tasks 13 and 14; `Mark` loses `letter` in Task 11 and nothing later reads it.
+- **Proportion:** each task carries signatures, values and test assertions only.
