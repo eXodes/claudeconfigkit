@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { definitionOf, treeSections } from "../../src/lib/views/tree";
+import { definitionOf, rowDetail, sectionMixes, treeSections } from "../../src/lib/views/tree";
 import { mixesLayers } from "../../src/lib/views/layer";
 import { SYNCED_SKILL, type Item } from "../../src/lib/scan/model";
 import type { Plugin } from "../../src/lib/scan/plugins";
@@ -426,4 +426,22 @@ it("keeps a synced skill on its stored layer outside a project", () => {
   const rows = s[0].groups.flatMap((g) => g.items);
   expect(rows.map((r) => r.layer)).toEqual(["global", "global"]);
   expect(mixesLayers(rows)).toBe(false);
+});
+
+it("decides chips per section across its groups", () => {
+  const section = (items: Item[]) => treeSections(items, ["/a/app"], []).find((x) => x.key === "project:/a/app")!;
+  expect(sectionMixes(section([mk("project-shared", "setting", "model"), mk("project-local", "hook", "Stop")]))).toBe(true);
+  expect(sectionMixes(section([mk("project-shared", "setting", "model"), mk("global", "agent", "a")]))).toBe(true);
+  expect(sectionMixes(section([mk("project-shared", "setting", "model"), mk("project-shared", "hook", "Stop")]))).toBe(false);
+  expect(sectionMixes(section([mk("project-local", "setting", "model"), mk("project-local", "hook", "Stop")]))).toBe(false);
+});
+
+it("says local in words only on a project-local row that has no chip", () => {
+  const [row] = groups([mk("project-local", "setting", "model", { disabled: true })])[0].items;
+  expect(row.detail).toBe("disabled");
+  expect(rowDetail(row, false)).toBe("local · disabled");
+  expect(rowDetail(row, true)).toBe("disabled");
+  const [mcp] = groups([state("db", "local")])[0].items;
+  expect(rowDetail(mcp, false)).toBe("local");
+  expect(rowDetail({ ...row, layer: "project-shared" }, false)).toBe("disabled");
 });

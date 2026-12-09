@@ -4,8 +4,7 @@
   import type { Item } from "../lib/scan/model";
   import type { Plugin } from "../lib/scan/plugins";
   import type { ProjectMeta } from "../lib/scan/projects";
-  import { treeSections, type Row, type Section } from "../lib/views/tree";
-  import { mixesLayers } from "../lib/views/layer";
+  import { rowDetail, sectionMixes, treeSections, type Row, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
   import { openQuickOpen } from "./QuickOpen.svelte";
   import { dur } from "../lib/motion";
@@ -96,7 +95,8 @@
 {#snippet label(r: Row, chip: boolean)}
   {#if chip && r.layer}<LayerMark layer={r.layer} />{/if}
   <span class="name">{r.name}</span>
-  {#if r.detail}<span class="detail">{r.detail}</span>{/if}
+  {@const detail = rowDetail(r, chip)}
+  {#if detail}<span class="detail">{detail}</span>{/if}
 {/snippet}
 
 {#snippet section(s: Section)}
@@ -106,7 +106,7 @@
       {#each s.sections as c (c.key)}{@render section(c)}{/each}
     {:else}
       {#if !s.groups.length}<p class="none">{s.key.startsWith("plugin:") ? "No components" : "No config files"}</p>{/if}
-      {@const mixed = mixesLayers(s.groups.flatMap((g) => g.items))}
+      {@const mixed = sectionMixes(s)}
       {#each s.groups as g (g.label)}
         <details {@attach follow} class="group">
           <summary>{g.label} <span class="n faint">{g.items.length}</span></summary>

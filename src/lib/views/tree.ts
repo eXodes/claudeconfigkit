@@ -3,7 +3,7 @@ import { SYNCED_SKILL, type Item, type Kind } from "../scan/model";
 import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 import { SKILL_MODES, skillMode, skillSettings } from "../scan/skill-state";
-import type { LayerKey } from "./layer";
+import { mixesLayers, type LayerKey } from "./layer";
 
 export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean; layer?: LayerKey };
 export type Group = { label: string; items: Row[] };
@@ -43,6 +43,13 @@ const bySource = (list: Sourced[]): Row[] =>
   list
     .sort((a, b) => Number(a.row.off) - Number(b.row.off) || a.rank - b.rank || a.from.localeCompare(b.from) || a.row.name.localeCompare(b.row.name))
     .map((x) => ({ ...x.row, layer: x.layer }));
+
+// a section shows layer chips when its rows, across all groups, come from more than one layer
+export const sectionMixes = (s: Section): boolean => mixesLayers(s.groups.flatMap((g) => g.items));
+
+// without a chip, a project-local row says so in words (an MCP row already does)
+export const rowDetail = (r: Row, chip: boolean): string =>
+  chip || r.layer !== "project-local" || r.detail.split(" · ").includes("local") ? r.detail : join("local", r.detail);
 
 const dupes = (list: Item[]) => new Set(list.map((i) => i.name).filter((n, x, a) => a.indexOf(n) !== x));
 
