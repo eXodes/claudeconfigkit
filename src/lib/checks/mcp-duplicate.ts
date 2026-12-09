@@ -4,6 +4,7 @@ const scope = (layer: string, project: boolean) => (project ? "project" : layer)
 
 export const mcpDuplicate: Check = {
   id: "mcp-duplicate",
+  title: "Duplicate MCP server",
   async run(items) {
     const byName = new Map<string, typeof items>();
     for (const i of live(items))

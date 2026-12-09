@@ -7,6 +7,8 @@
   import { representative } from "../lib/views/nodeItem";
   import { truncate } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
+  import Icon from "../components/Icon.svelte";
+  import { layerMark, type LayerKey } from "../lib/views/layer";
 
   const MIN_W = 320;
   const HEADERS = ["Sources", "Plugins", "MCP servers"];
@@ -122,12 +124,14 @@
       {/each}
       {#each g.nodes as n (n.id)}
         {@const p = lay.pos[n.id]}
+        {@const m = n.group === "layer" ? layerMark(n.id.slice("layer:".length) as LayerKey) : undefined}
         <g
           transform="translate({p.x} {p.y - (ROW_H - 4) / 2})"
           class="node {n.group}"
           class:dim={dimmed(n.id)}
           class:pinned={pinned === n.id}
           class:off={n.state === "off"}
+          style={m ? `--hue: var(${m.token})` : undefined}
           role="button"
           tabindex="0"
           aria-pressed={pinned === n.id}
@@ -138,9 +142,10 @@
           onclick={() => toggle(n)}
           onkeydown={(e) => key(e, n)}
         >
-          <title>{n.state === "off" && n.reason ? `${n.label}: ${n.reason}` : n.label}</title>
+          <title>{n.state === "off" && n.reason ? `${n.label}: ${n.reason}` : m && m.label !== n.label ? `${n.label} (${m.label})` : n.label}</title>
           <rect width={lay.colW} height={ROW_H - 4} rx="4" />
-          <text class="label" x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
+          {#if m}<g class="mark" transform="translate(8 {(ROW_H - 4) / 2 - 6.5})"><Icon name={m.icon} size={13} /></g>{/if}
+          <text class="label" x={m ? 24 : 8} y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (m ? 3 : 0) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
           {#if n.warn}
             <text class="flag" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">⚠</text>
           {:else if n.state === "off"}
@@ -238,18 +243,24 @@
       stroke var(--dur-fast) var(--ease-out);
   }
   .node.layer rect {
-    stroke: var(--accent-500);
+    stroke: var(--hue, var(--accent-500));
   }
   .node.project rect {
     stroke: var(--text);
   }
   .node.plugin rect {
-    stroke: var(--warn);
+    stroke: var(--layer-plugin);
   }
   .node:hover rect,
   .node:focus-visible rect,
   .node.pinned rect {
     fill: var(--sel);
+  }
+  .node:hover,
+  .node:focus-visible,
+  .node.pinned {
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
   }
   /* SVG takes no box-shadow; the drop shadow is the same glow. */
   .node:focus-visible rect {
@@ -275,6 +286,10 @@
   text.head {
     fill: var(--text-2);
     font-weight: 600;
+  }
+  .mark {
+    color: var(--hue);
+    pointer-events: none;
   }
   text.flag {
     fill: var(--warn);

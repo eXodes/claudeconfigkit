@@ -4,6 +4,7 @@
   import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
+  import { checkTitle } from "../lib/checks";
   import type { Entry } from "../lib/history/store";
   import { overview } from "../lib/views/overview";
   import { relativeTime, shortPath, sourceLabel } from "../lib/views/timeline";
@@ -52,7 +53,7 @@
 
   {#each o.groups as g (g.check)}
     <section>
-      <h2 class="muted">{g.check}</h2>
+      <h2 class="muted check">{checkTitle(g.check)}</h2>
       <ul>
         {#each g.rows as r (r.key)}
           <li class="finding" animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
@@ -94,11 +95,13 @@
     margin-top: var(--s6);
   }
   h2 {
-    font-size: var(--t-xs);
+    font-size: var(--t-sm);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: var(--text-2);
     margin: 0 0 var(--s2);
+  }
+  h2.check {
+    color: var(--text);
   }
   ul {
     list-style: none;

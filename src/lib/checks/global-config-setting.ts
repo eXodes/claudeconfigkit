@@ -4,6 +4,7 @@ import { live, type Check } from "./types";
 // Global config keys are read from ~/.claude.json; in a settings file they do nothing.
 export const globalConfigSetting: Check = {
   id: "global-config-setting",
+  title: "Setting in the wrong file",
   async run(items) {
     return live(items)
       .filter((i) => i.kind === "setting" && isSettingsFile(i.file) && settingMeta(i.name)?.globalConfig)

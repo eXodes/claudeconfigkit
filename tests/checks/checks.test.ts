@@ -206,3 +206,18 @@ describe("runChecks", () => {
     expect((await runChecks(items, host, [])).map((x) => `${x.check}:${x.itemId}`)).toEqual(["invalid-json:e", "plugin-unused:q", "unknown-setting:a", "unknown-setting:z"]);
   });
 });
+
+describe("check titles", () => {
+  it("every check has a sentence-case title", async () => {
+    const { CHECKS } = await import("../../src/lib/checks");
+    for (const c of CHECKS) {
+      expect(c.title, c.id).toMatch(/^[A-Z][a-z]/);
+      expect(c.title, c.id).not.toBe(c.title.toUpperCase());
+    }
+  });
+  it("checkTitle resolves a known id and falls back to the id", async () => {
+    const { checkTitle } = await import("../../src/lib/checks");
+    expect(checkTitle("mcp-duplicate")).toBe(mcpDuplicate.title);
+    expect(checkTitle("nope")).toBe("nope");
+  });
+});

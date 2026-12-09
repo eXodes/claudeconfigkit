@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effective } from "../../src/lib/views/effective";
+import { cellState, effective } from "../../src/lib/views/effective";
 import type { Item } from "../../src/lib/scan/model";
 
 let n = 0;
@@ -93,5 +93,37 @@ describe("effective", () => {
       item({ kind: "mcp", name: "p", layer: "plugin", fromPlugin: "x@y" }),
     ], "/p");
     expect(rows).toEqual([]);
+  });
+});
+
+describe("cellState", () => {
+  const cell = (name: string, ...its: Partial<Item>[]) =>
+    row(effective(its.map((o) => item({ kind: "setting", name, ...o })), "/p"), `setting:${name}`);
+  it("the winning cell applies and the one it overrides is beaten", () => {
+    const r = cell("model", { value: "a" }, { value: "b", ...local });
+    expect(cellState(r, "project-local")).toBe("applies");
+    expect(cellState(r, "global")).toBe("beaten");
+  });
+  it("Desktop beside a Claude Code layer is neutral, alone it applies", () => {
+    const both = cell("model", { value: "a" }, { value: "b", layer: "desktop" });
+    expect(cellState(both, "desktop")).toBe("neutral");
+    const alone = cell("model", { value: "b", layer: "desktop" });
+    expect(cellState(alone, "desktop")).toBe("applies");
+  });
+  it("a managed policy on a single value beats every Claude Code cell; Desktop stays neutral", () => {
+    const r = cell("model", { value: "m", layer: "managed" }, { value: "a" }, { value: "b", ...shared }, { value: "c", ...local }, { value: "d", layer: "desktop" });
+    for (const col of ["global", "project-shared", "project-local"] as const) expect(cellState(r, col), col).toBe("beaten");
+    expect(cellState(r, "desktop")).toBe("neutral");
+  });
+  it("every hook cell applies", () => {
+    const r = row(
+      effective([item({ kind: "hook", name: "Stop", value: 1 }), item({ kind: "hook", name: "Stop", value: 2, ...shared }), item({ kind: "hook", name: "Stop", value: 3, ...local })], "/p"),
+      "hook:Stop",
+    );
+    expect(r.mode).toBe("all");
+    for (const col of ["global", "project-shared", "project-local"] as const) expect(cellState(r, col), col).toBe("applies");
+  });
+  it("an absent cell is empty", () => {
+    expect(cellState(cell("model", { value: "a" }), "project-local")).toBe("empty");
   });
 });

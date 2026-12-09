@@ -15,7 +15,7 @@ export type Row = {
 };
 
 const KINDS = new Set<Kind>(["setting", "mcp", "hook", "plugin", "memory"]);
-const CODE: Column[] = ["project-local", "project-shared", "global"];
+export const CODE: Column[] = ["project-local", "project-shared", "global"];
 // Claude Code takes these whole from the closest file instead of merging them.
 const WHOLE = new Set(["fallbackModel", "modelPicker"]);
 
@@ -61,6 +61,14 @@ function modeOf(r: Row): Row["mode"] {
   const values = CODE.flatMap((c) => (r.cells[c] ? [r.cells[c].value] : []));
   const mergeable = r.kind === "setting" && !WHOLE.has(r.key.slice("setting:".length));
   return mergeable && (values.every(Array.isArray) || values.every(isObj)) ? "merge" : "override";
+}
+
+export type CellState = "applies" | "beaten" | "neutral" | "empty";
+
+export function cellState(r: Row, col: Column): CellState {
+  if (!r.cells[col]) return "empty";
+  if (r.contributes.includes(col)) return "applies";
+  return col === "desktop" ? "neutral" : "beaten";
 }
 
 export function effective(items: Item[], project: string): Row[] {

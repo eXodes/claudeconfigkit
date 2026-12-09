@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = "home" | "map" | "table" | "clock" | "sparkle" | "gear" | "chevron" | "check" | "search" | "history" | "collapse" | "expand";
+  export type IconName = "home" | "map" | "table" | "clock" | "sparkle" | "gear" | "chevron" | "check" | "search" | "history" | "collapse" | "expand" | "plug" | "cloud" | "shield" | "monitor" | "globe" | "folder" | "folder-dashed";
 </script>
 
 <script lang="ts">
@@ -31,6 +31,20 @@
     <path d="M3 8h10M5.5 2.5 8 5l2.5-2.5M5.5 13.5 8 11l2.5 2.5" />
   {:else if name === "expand"}
     <path d="M3 8h10M5.5 5.5 8 3l2.5 2.5M5.5 10.5 8 13l2.5-2.5" />
+  {:else if name === "plug"}
+    <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0zM8 11v3" />
+  {:else if name === "cloud"}
+    <path d="M4.5 12.5a3 3 0 0 1-.4-5.97 4 4 0 0 1 7.7.97 2.5 2.5 0 0 1-.3 5z" />
+  {:else if name === "shield"}
+    <path d="M8 1.8 13 3.5v4.2c0 3-2.1 5.2-5 6.5-2.9-1.3-5-3.5-5-6.5V3.5z" /><path d="m5.8 8 1.6 1.6 3-3.2" />
+  {:else if name === "monitor"}
+    <rect x="2" y="2.5" width="12" height="8" rx="1.5" /><path d="M6 13.5h4M8 10.5v3" />
+  {:else if name === "globe"}
+    <circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c2 2 2.6 4 2.6 6S10 12 8 14c-2-2-2.6-4-2.6-6S6 4 8 2z" />
+  {:else if name === "folder"}
+    <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
+  {:else if name === "folder-dashed"}
+    <path stroke-dasharray="2.2 2" d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
   {/if}
 </svg>
 
