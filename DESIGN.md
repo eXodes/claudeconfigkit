@@ -190,6 +190,8 @@ Warm greys carry the surfaces. One terracotta accent marks selection, focus and 
 - **Dark mode** follows `prefers-color-scheme` and never applies to the landing page.
 - **Contrast** is WCAG AA for text in both schemes. `text-3` is the faintest text allowed on `bg`, `panel` and `side`.
 - **`accent` is not a text background.** White on it is below 4.5:1, so filled buttons use `primary` with `on-primary`.
+- **A disabled primary button** drops to a neutral surface (`hover`) with `text-3`, never faded terracotta.
+- **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
 - **Status** uses `err`, `warn` and `ok`, with tints mixed from them in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
 - **Diffs** use `add` and `del` as line backgrounds.
 

@@ -3,6 +3,7 @@ import { live, type Check } from "./types";
 
 export const deprecatedSetting: Check = {
   id: "deprecated-setting",
+  title: "Deprecated setting",
   async run(items) {
     return live(items)
       .filter((i) => i.kind === "setting" && i.layer !== "desktop" && settingMeta(i.name)?.deprecated)

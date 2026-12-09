@@ -210,3 +210,15 @@ test("layout sizes are tokens, not literals", () => {
   }
   expect(appCss).toMatch(/\.badge\s*\{[^}]*border-radius: var\(--r-full\)/);
 });
+
+test("a disabled primary button is neutral, not faded terracotta", () => {
+  const rule = appCss.match(/button\.primary:disabled\s*\{([^}]*)\}/)?.[1] ?? "";
+  expect(rule).toMatch(/background:/);
+  expect(rule).not.toMatch(/var\(--primary\)/);
+  expect(rule).toMatch(/color: var\(--text-3\)/);
+});
+
+test("idle sidebar icons are fainter than the label", () => {
+  const src = readFileSync("src/components/Sidebar.svelte", "utf8");
+  expect(src).toMatch(/a:not\(\.active\) :global\(svg\)\s*\{[^}]*color: var\(--text-3\)/);
+});

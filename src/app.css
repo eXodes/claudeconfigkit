@@ -189,6 +189,12 @@ button.primary {
   border-color: var(--primary);
   color: var(--on-primary);
 }
+button.primary:disabled {
+  background: var(--hover);
+  border-color: var(--line);
+  color: var(--text-3);
+  opacity: 1;
+}
 button.primary:hover:not(:disabled) {
   background: var(--primary-hover);
   border-color: var(--primary-hover);

@@ -61,6 +61,12 @@
     background: var(--hover);
     color: var(--text);
   }
+  a:not(.active) :global(svg) {
+    color: var(--text-3);
+  }
+  a:not(.active):hover :global(svg) {
+    color: inherit;
+  }
   a.active {
     background: var(--sel);
     color: var(--sel-text);

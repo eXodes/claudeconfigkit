@@ -2,6 +2,7 @@ import type { Check } from "./types";
 
 export const invalidJson: Check = {
   id: "invalid-json",
+  title: "Invalid JSON",
   async run(items) {
     return items
       .filter((i) => i.error?.startsWith("invalid-json") || i.error?.startsWith("invalid-frontmatter"))
