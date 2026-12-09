@@ -1,0 +1,51 @@
+src/lib/checks/setting-shadowed.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 5
+src/lib/checks/mcp-duplicate.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 7
+src/lib/checks/index.ts
+  s_1b3c04cb908fd5::t_d93f3b5c7e3ec0 17-19
+src/lib/checks/global-config-setting.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 7
+src/lib/checks/types.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 5
+src/components/Sidebar.svelte
+  s_1b3c04cb908fd5::t_ff682378a307cd 64-69
+DESIGN.md
+  s_1b3c04cb908fd5::t_e2b82278515d50 193-194
+src/lib/checks/plugin-unused.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 5
+tests/checks/checks.test.ts
+  s_1b3c04cb908fd5::t_df6cbd0d0c1993 209-223
+src/app.css
+  s_1b3c04cb908fd5::t_2a771e47b7a466 192-197
+src/lib/checks/unknown-setting.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 7
+src/lib/checks/invalid-json.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 5
+tests/design.test.ts
+  s_1b3c04cb908fd5::t_5f2a780f3757c2 213-224
+src/lib/checks/hook-missing-script.ts
+  s_1b3c04cb908fd5::t_e27f6651a072f7 48
+src/components/Overview.svelte
+  s_1b3c04cb908fd5::t_507cfdc8e4bcb9 104-108
+  s_1b3c04cb908fd5::t_7cbbdc0bf28ffc 56
+  s_1b3c04cb908fd5::t_5edac3daae5149 7
+src/lib/checks/deprecated-setting.ts
+  s_1b3c04cb908fd5::t_4d62d44bdfea60 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "293c7fe69ab84c7e39673ab145374aa6b3ced0ac",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
