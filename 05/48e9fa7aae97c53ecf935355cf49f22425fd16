@@ -1,0 +1,29 @@
+tests/design.test.ts
+  s_1b3c04cb908fd5::t_b36cc957b3fd35 296,299,301-319
+src/app.css
+  s_1b3c04cb908fd5::t_b683ee53ddd731 536
+docs/ui-behaviour.md
+  s_1b3c04cb908fd5::t_8454c00b440ded 84
+  s_1b3c04cb908fd5::t_e1e8a77c2a8db7 78-83,85-88
+  s_1b3c04cb908fd5::t_50a24081b2cf0f 43-58,60-61
+  s_1b3c04cb908fd5::t_528229ebd5afeb 59
+  s_1b3c04cb908fd5::t_9a8ebe9fd9843a 12
+DESIGN.md
+  s_1b3c04cb908fd5::t_2fb37ae2b2053f 161,175,186,188,194-195,198-206,208,210-212,214-219,224,228,231-232,235-237,248,255,272,282,300-309,313,318,320,322-333,336-350,355-356,365,367-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0548e9fa7aae97c53ecf935355cf49f22425fd16",
+  "prompts": {},
+  "sessions": {
+    "s_1b3c04cb908fd5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9b5af4c-7f81-4c26-8b37-988b8227f37a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
