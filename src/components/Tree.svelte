@@ -21,7 +21,8 @@
   }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; plugins?: Plugin[]; selected?: string } = $props();
 
   const mac = navigator.platform.startsWith("Mac");
-  let expanded = $state(false);
+  let expanded = false; // what a section that appears later starts as
+  let anyOpen = $state(false);
 
   // An attachment, not `open={expanded}`: that binding shares an effect with the label text,
   // so every refresh of items would reset sections the user toggled by hand.
@@ -30,6 +31,20 @@
   };
 
   const sections = $derived(treeSections(items, projects, missing, meta, plugins));
+
+  // Only top-level sections count: a group left open inside a closed one shows nothing.
+  const sync = () => (anyOpen = !!root.querySelector(":scope > details[open]"));
+
+  function toggleAll() {
+    expanded = anyOpen = !anyOpen;
+    for (const d of root.querySelectorAll("details")) d.open = expanded;
+  }
+
+  // a refresh can remove an open section, which fires no toggle event
+  $effect(() => {
+    sections;
+    sync();
+  });
 
   const rank = { error: 3, warning: 2, info: 1 };
   const severity = $derived.by(() => {
@@ -109,13 +124,14 @@
   </details>
 {/snippet}
 
-<div class="tree" bind:this={root}>
+<!-- toggle does not bubble, so listen on the way down -->
+<div class="tree" bind:this={root} ontogglecapture={sync}>
   <div class="head" bind:this={head}>
     <button type="button" class="search" onclick={openQuickOpen}>
       <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
-    <button type="button" class="toggle" onclick={() => (expanded = !expanded)}>
-      <Icon name={expanded ? "collapse" : "expand"} size={12} />{expanded ? "Collapse all" : "Expand all"}
+    <button type="button" class="toggle" onclick={toggleAll}>
+      <Icon name={anyOpen ? "collapse" : "expand"} size={12} />{anyOpen ? "Collapse all" : "Expand all"}
     </button>
   </div>
   {#each sections as s, x (s.key)}

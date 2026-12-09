@@ -43,6 +43,48 @@ it("opens the way to an item already selected when the tree appears", async () =
   expect([...document.querySelectorAll("details")].every((d) => d.open)).toBe(true);
 });
 
+const settle = () => new Promise((r) => setTimeout(r, 10));
+
+it("offers to collapse all as soon as one section is opened by hand", async () => {
+  const { toggle, all } = setup();
+  const section = document.querySelector<HTMLDetailsElement>(".tree > details")!;
+  section.open = true;
+  await settle();
+  expect(toggle.textContent!.trim()).toBe("Collapse all");
+  toggle.click();
+  flushSync();
+  expect(all().every((d) => !d.open)).toBe(true);
+  expect(toggle.textContent!.trim()).toBe("Expand all");
+});
+
+it("offers to expand all again once the last section is closed by hand", async () => {
+  const { toggle } = setup();
+  const section = document.querySelector<HTMLDetailsElement>(".tree > details")!;
+  section.open = true;
+  await settle();
+  section.open = false;
+  await settle();
+  expect(toggle.textContent!.trim()).toBe("Expand all");
+});
+
+it("offers to collapse all when selecting an item opened the way to it", async () => {
+  cmp = mount(Tree, { target: document.body, props: { items: [item(1)], findings: [], projects: ["/a/app"], missing: [], selected: "/a/app:model" } });
+  flushSync();
+  await settle();
+  expect(document.querySelector("button.toggle")!.textContent!.trim()).toBe("Collapse all");
+});
+
+it("offers to expand all when a refresh removes the only open section", async () => {
+  const { props, toggle } = setup();
+  document.querySelector<HTMLDetailsElement>(".tree > details")!.open = true;
+  await settle();
+  props.items = [];
+  props.projects = [];
+  flushSync();
+  await settle();
+  expect(toggle.textContent!.trim()).toBe("Expand all");
+});
+
 it("says a plugin has no components, and does not repeat its id on its items", () => {
   const skill: Item = { id: "s", kind: "skill", name: "tdd", layer: "plugin", file: "/i/a/SKILL.md", value: {}, readonly: true, fromPlugin: "a@m" };
   const plugins = ["a@m", "b@m"].map((id) => ({ id, source: "marketplace" as const, enabled: true }));
