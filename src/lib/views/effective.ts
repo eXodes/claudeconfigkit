@@ -15,7 +15,7 @@ export type Row = {
 };
 
 const KINDS = new Set<Kind>(["setting", "mcp", "hook", "plugin", "memory"]);
-const CODE: Column[] = ["project-local", "project-shared", "global"];
+export const CODE: Column[] = ["project-local", "project-shared", "global"];
 // Claude Code takes these whole from the closest file instead of merging them.
 const WHOLE = new Set(["fallbackModel", "modelPicker"]);
 

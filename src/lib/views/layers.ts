@@ -1,17 +1,15 @@
 import type { Item } from "../scan/model";
-import { isManaged } from "../scan/plugins";
-import { cellState, effective, type Column } from "./effective";
+import { managedEntry } from "../scan/plugins";
+import { CODE, cellState, effective, type Column } from "./effective";
 import type { LayerKey } from "./layer";
 
 export type LayerState = "applies" | "beaten" | "neutral" | "unset";
 export type LayerRow = { layer: LayerKey; state: LayerState; value?: unknown; itemId?: string };
 
-const CODE: Column[] = ["project-local", "project-shared", "global"];
-
 export function layerRows(items: Item[], item: Item): LayerRow[] | undefined {
-  if (item.kind !== "setting" || (item.layer !== "project-shared" && item.layer !== "project-local")) return;
+  if (item.kind !== "setting" || item.error || (item.layer !== "project-shared" && item.layer !== "project-local")) return;
   const key = `setting:${item.name}`;
-  const managed = items.find((i) => i.kind === "setting" && i.name === item.name && !i.error && (i.layer === "managed" || isManaged(i)));
+  const managed = managedEntry(items.filter((i) => i.kind === "setting" && i.name === item.name && !i.error));
   const row = effective(items, item.project!).find((r) => r.key === key);
   const at = (col: Column): LayerRow => {
     const cell = row?.cells[col];

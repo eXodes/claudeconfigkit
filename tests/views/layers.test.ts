@@ -46,8 +46,24 @@ describe("layerRows", () => {
     const all = [mk("global", "model", "a"), s, mk("project-local", "model", "c")];
     expect(layerRows(all, s)!.map((r) => r.layer)).toEqual(["managed", "project-local", "project-shared", "global"]);
   });
-  it("does not throw when effective has no row for the item", () => {
-    const s = { ...mk("project-shared", "model", "b"), error: "bad" } as Item;
-    expect(states(layerRows([s], s))).toEqual({ managed: "unset", "project-local": "unset", "project-shared": "unset", global: "unset" });
+  it("is undefined for a settings file that failed to parse", () => {
+    const s = { ...mk("project-shared", "settings.json", undefined), error: "bad" } as Item;
+    expect(layerRows([s], s)).toBeUndefined();
+  });
+  it("shows every layer unset when effective has no row for the item", () => {
+    const s = mk("project-shared", "model", "b");
+    expect(states(layerRows([], s))).toEqual({ managed: "unset", "project-local": "unset", "project-shared": "unset", global: "unset" });
+  });
+  it("a managed drop-in overrides the base managed file", () => {
+    const base = { ...mk("managed", "model", "base"), file: "/Library/Application Support/ClaudeCode/managed-settings.json" };
+    const drop = { ...mk("managed", "model", "drop"), file: "/Library/Application Support/ClaudeCode/managed-settings.d/10-team.json" };
+    const s = mk("project-shared", "model", "b");
+    expect(layerRows([base, drop, s], s)![0]).toMatchObject({ layer: "managed", state: "applies", value: "drop", itemId: drop.id });
+  });
+  it("server-managed settings beat the managed files", () => {
+    const remote = { ...mk("global", "model", "remote"), file: "/home/.claude/remote-settings.json" };
+    const file = { ...mk("managed", "model", "file"), file: "/Library/Application Support/ClaudeCode/managed-settings.json" };
+    const s = mk("project-shared", "model", "b");
+    expect(layerRows([file, remote, s], s)![0]).toMatchObject({ value: "remote", itemId: remote.id });
   });
 });
