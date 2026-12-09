@@ -211,6 +211,9 @@ test("layer icons meet 3:1 on their tint", () => {
         const band = hue.map((v, i) => v * 0.32 + under[i] * 0.68);
         expect(contrast(hue, band), `${scheme} ${name} band on ${base}`).toBeGreaterThanOrEqual(3);
       }
+      // the Effective detail gutter mark has no fill of its own and sits on the line's 18% tint over bg
+      const bg = rgb(hex(scheme, "--bg"));
+      expect(contrast(hue, hue.map((v, i) => v * 0.18 + bg[i] * 0.82)), `${scheme} ${name} on a detail line`).toBeGreaterThanOrEqual(3);
       for (const state of ["--err", "--warn", "--ok"]) expect(tokens[scheme][name].toLowerCase()).not.toBe(hex(scheme, state).toLowerCase());
     }
 });
@@ -515,6 +518,11 @@ test("the Effective detail row shows owned lines in one block and slides with du
   expect(lost).toMatch(/box-shadow:[^;]*var\(--line\)/);
   expect(lost).toMatch(/color:\s*var\(--text-2\)/);
   expect(forcedRule("src/pages/Effective.svelte", ".line.owned")).toMatch(/border-left:\s*3px solid CanvasText/);
+  expect(forcedRule("src/pages/Effective.svelte", ".line:not(.owned)")).toMatch(/padding-left:\s*3px/);
+  expect(effectiveRule(".line")).toMatch(/align-items:\s*center/);
+  expect(effectiveRule(".gutter")).toMatch(/display:\s*flex/);
+  expect(effectiveRule(".gutter")).toMatch(/align-items:\s*center/);
+  expect(effectiveRule(".gutter :global(.layer-chip)")).toMatch(/background:\s*none/);
   expect(style).not.toMatch(/(^|[\s,{])\.(block|grid)\b/);
   expect(style).not.toMatch(/[\d.]m?s\b/);
 });

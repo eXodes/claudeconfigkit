@@ -286,6 +286,29 @@ describe("ownedLines", () => {
       { text: "two", layer: "project-local" },
     ]);
   });
+  it("a Desktop value beside a managed policy stays owned by Desktop", () => {
+    const r = rowOf("mcp:d", item({ kind: "mcp", name: "d", layer: "desktop", value: 1 }), item({ kind: "mcp", name: "d", layer: "managed", value: 2 }));
+    expect(ownedLines(r)).toEqual([{ text: "1", layer: "desktop" }]);
+  });
+  it("the braces of a beaten merged container carry the layer that first set it", () => {
+    const r = rowOf(
+      "setting:env",
+      item({ kind: "setting", name: "env", value: { x: [] } }),
+      item({ kind: "setting", name: "env", value: { x: [{ y: null }, 1] }, ...shared }),
+      item({ kind: "setting", name: "env", value: { x: "b" }, ...local }),
+    );
+    expect(ownedLines(r)).toEqual([
+      { text: "{" },
+      { text: '  "x": [', layer: "global", lost: true },
+      { text: "    {", layer: "project-shared", lost: true },
+      { text: '      "y": null', layer: "project-shared", lost: true },
+      { text: "    },", layer: "project-shared", lost: true },
+      { text: "    1", layer: "project-shared", lost: true },
+      { text: "  ]", layer: "global", lost: true },
+      { text: '  "x": "b"', layer: "project-local" },
+      { text: "}" },
+    ]);
+  });
   it("a Desktop-only key is owned by Desktop, and Desktop never shows beside Claude Code", () => {
     expect(ownedLines(rowOf("mcp:d", item({ kind: "mcp", name: "d", layer: "desktop", value: 1 })))).toEqual([{ text: "1", layer: "desktop" }]);
     const both = rowOf("mcp:fs", item({ kind: "mcp", name: "fs", layer: "desktop", value: 1 }), item({ kind: "mcp", name: "fs", value: 2 }));
@@ -308,7 +331,13 @@ describe("ownedLines", () => {
       expect(ownedLines(rowOf("setting:v", item({ kind: "setting", name: "v", value: v }))), t).toEqual([{ text: t, layer: "global" }]);
   });
   it("the lines that are not lost parse back to the merged result", () => {
-    for (const r of [perms(), twin(), lowerOnly(), nested(), shapes()]) {
+    const mismatch = rowOf(
+      "setting:env",
+      item({ kind: "setting", name: "env", value: { a: { x: 1 } } }),
+      item({ kind: "setting", name: "env", value: { a: 5 }, ...shared }),
+      item({ kind: "setting", name: "env", value: { a: { y: 2 } }, ...local }),
+    );
+    for (const r of [perms(), twin(), lowerOnly(), nested(), shapes(), mismatch]) {
       expect(r.mode).toBe("merge");
       expect(JSON.parse(text(ownedLines(r)))).toEqual(r.result);
     }

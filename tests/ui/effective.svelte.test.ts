@@ -49,6 +49,9 @@ it("the key button opens and closes the full key and one block of the merged val
   click(toggle("setting:permissions"));
   expect(document.querySelector(".detail .key")!.textContent).toBe("setting:permissions");
   expect(document.querySelectorAll(".detail .lines")).toHaveLength(1);
+  const block = document.querySelector(".detail .lines")!;
+  expect(block.getAttribute("role")).toBe("region");
+  expect(block.getAttribute("aria-label")).toBe("setting:permissions value");
   expect(texts().join("\n")).toBe(JSON.stringify({ allow: ["A", "B"] }, null, 2));
   expect(toggle("setting:permissions").getAttribute("aria-expanded")).toBe("true");
   click(toggle("setting:permissions"));

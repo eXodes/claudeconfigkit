@@ -85,7 +85,7 @@ function open(n: Node): Node {
   if (n.kids) return n;
   const arr = Array.isArray(n.v);
   const entries: [string, unknown][] = arr ? (n.v as unknown[]).map((x) => [stable(x), x]) : Object.entries(n.v as object);
-  return { lost: n.lost, arr, kids: new Map(entries.map(([k, x]) => [k, leaf(x, n.layer!)])) };
+  return { lost: n.lost, layer: n.layer, arr, kids: new Map(entries.map(([k, x]) => [k, leaf(x, n.layer!)])) };
 }
 
 // Every beaten value is kept, lowest first; render drops the ones equal to the final winner.
@@ -116,11 +116,13 @@ function render(n: Node, pad: string, head: string, comma: string, lost: boolean
     .flatMap((b) => render(b, pad, head, comma, true));
   if (n.kids) {
     const [o, c] = n.arr ? "[]" : "{}";
-    if (!n.kids.size) return [...out, line(pad + head + o + c + comma)];
+    // a merged container's braces are plain, but struck ones name the layer that first set it
+    const brace = lost ? n.layer : undefined;
+    if (!n.kids.size) return [...out, line(pad + head + o + c + comma, brace)];
     const kids = [...n.kids].flatMap(([k, kid], i, all) =>
       render(kid, pad + "  ", n.arr ? "" : `${JSON.stringify(k)}: `, i < all.length - 1 ? "," : "", lost),
     );
-    return [...out, line(pad + head + o), ...kids, line(pad + c + comma)];
+    return [...out, line(pad + head + o, brace), ...kids, line(pad + c + comma, brace)];
   }
   // a top-level string shows raw like the table does; an empty one would be an empty row, so it shows quoted
   const text = !pad && n.v !== "" ? fullText(n.v) : (JSON.stringify(n.v, null, 2) ?? "undefined");
@@ -131,7 +133,7 @@ function render(n: Node, pad: string, head: string, comma: string, lost: boolean
 export function ownedLines(r: Row): OwnedLine[] {
   const top = (n: Node, lost = false) => render(n, "", "", "", lost);
   const nodes = CODE.filter((c) => r.cells[c]).reverse().map((c) => leaf(r.cells[c]!.value, c));
-  if (!nodes.length) return r.cells.desktop && !r.managed ? top(leaf(r.cells.desktop.value, "desktop")) : [];
+  if (!nodes.length) return r.cells.desktop ? top(leaf(r.cells.desktop.value, "desktop")) : [];
   if (r.mode === "all") return nodes.flatMap((n) => top(n));
   if (r.managed && r.mode === "override") return nodes.flatMap((n) => top(n, true));
   return top(nodes.reduce((acc, n) => (r.mode === "merge" ? merge : beat)(acc, n.v, n.layer!)));

@@ -20,12 +20,14 @@ const host = createMemoryHost({
   ...home,
   // Layer cases for the Inspector Layers section and Effective cells:
   // `model` in global, project and project local, all struck under a managed `model`;
+  // `outputStyle` in global and project local is a plain single-value override (local applies, global is struck);
   // `permissions` merges global, project and project local (local's `defaultMode` beats global's);
   // `cleanupPeriodDays` is managed, so it beats the project; a long `env` value truncates;
   // `database` is in Desktop and the project (Desktop neutral), `filesystem` only in Desktop.
   [MANAGED]: j({ ...read(MANAGED), cleanupPeriodDays: 30, model: "opus" }),
   [`${H}/.claude/settings.json`]: j({
     ...read(`${H}/.claude/settings.json`),
+    outputStyle: "Explanatory",
     permissions: { allow: ["Bash(npm run *)", "Read(~/notes/**)"], deny: ["Bash(rm -rf *)"], defaultMode: "default" },
     env: { FOO: "0", NODE_OPTIONS: "--max-old-space-size=8192 --enable-source-maps --trace-warnings --unhandled-rejections=strict" },
   }),
@@ -39,6 +41,7 @@ const host = createMemoryHost({
   [`${APP}/.claude/settings.local.json`]: j({
     ...read(`${APP}/.claude/settings.local.json`),
     model: "haiku",
+    outputStyle: "Learning",
     permissions: { allow: ["Bash(./scripts/audit.sh)"], defaultMode: "acceptEdits" },
     env: { FOO: "2", LONG_TOKEN: "x".repeat(200) },
     hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "./scripts/audit.sh" }] }] },

@@ -98,7 +98,7 @@ Click the row, or its key button, to open a full-width panel under it. Links in 
 - In both, a lower layer's value that equals the winning value is not repeated; every other beaten layer's value is shown struck, even when two beaten layers agree.
 - **Hooks and memory** (every layer applies): each layer's lines in turn, lowest precedence first. Nothing is struck.
 - **Desktop** is a separate app: its value is shown only when no Claude Code layer sets the key, and then Desktop owns it.
-- **Managed policy** on a single value: every layer's value is struck, and the managed value itself is not shown. A key only a managed policy sets shows only the note.
+- **Managed policy** on a single value: every Claude Code layer's value is struck, and the managed value itself is not shown. Desktop is a separate app, so a Desktop value still shows, owned by Desktop. A key only a managed policy sets shows only the note.
 - The first line of each run of one layer and state carries the layer mark, read as "Global, applies" or "Global, overridden".
 
 ## Lists

@@ -23,8 +23,8 @@
 
 - A long value with no spaces (a path, a token) must wrap inside its block, not widen the table.
 - Under `prefers-reduced-motion` the panel opens instantly (`dur` returns 0).
-- A key set only in Desktop: that cell applies and is tinted; the block shows it in the Desktop column.
-- A hook or memory key (all mode, no `result`): the Effective block reads "all N apply", never an empty `<pre>`.
+- A key set only in Desktop: that cell applies and is tinted; the expanded block shows its lines owned by Desktop, with the Desktop mark in the gutter.
+- A hook or memory key (all mode, no `result`): the expanded block stacks each layer's lines, each owned, with that layer's mark in the gutter on the first line of its run; never an empty line.
 - A managed-only key (no layer values): no blocks, only the managed note.
 - Dark scheme: `--text` on every hue's winner tint, and the hue icon on the stronger band tint, still clear their contrast floors.
 

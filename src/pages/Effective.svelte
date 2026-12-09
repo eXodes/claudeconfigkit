@@ -104,7 +104,7 @@
                   <pre class="key">{r.key}</pre>
                   {#if lines.length}
                     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                    <div class="lines" tabindex="0">
+                    <div class="lines" tabindex="0" role="region" aria-label="{r.key} value">
                       {#each lines as l, i}
                         {@const prev = lines[i - 1]}
                         <div class="line" class:owned={l.layer && !l.lost} class:lost={l.lost} style={l.layer ? `--hue: var(${layerMark(l.layer).token})` : undefined}>
@@ -215,14 +215,19 @@
   .line {
     display: grid;
     grid-template-columns: var(--s7) minmax(0, 1fr);
-    align-items: baseline;
+    align-items: center;
   }
   /* Copying a selection yields the value text only. */
   .gutter {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     padding-right: var(--s1);
     user-select: none;
+  }
+  /* The line's tint or outline already carries the layer, so the mark drops its own fill. */
+  .gutter :global(.layer-chip) {
+    background: none;
   }
   .line code {
     padding: 0 var(--s2);
@@ -283,6 +288,10 @@
     }
     .line.owned {
       border-left: 3px solid CanvasText;
+    }
+    /* keeps every line's text in one column beside the owned lines' border */
+    .line:not(.owned) {
+      padding-left: 3px;
     }
   }
   .dash {
