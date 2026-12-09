@@ -28,7 +28,13 @@ const host = createMemoryHost({
     env: { NODE_OPTIONS: "--max-old-space-size=8192 --enable-source-maps --trace-warnings --unhandled-rejections=strict" },
   }),
   [`${APP}/.claude/settings.json`]: j({ ...read(`${APP}/.claude/settings.json`), cleanupPeriodDays: 7 }),
-  [`${APP}/.claude/settings.local.json`]: j({ ...read(`${APP}/.claude/settings.local.json`), model: "haiku" }),
+  // `env` merges global and project local, one value a 200-character unbroken string; `PreToolUse` hooks in global and project local run together (all mode, no single result).
+  [`${APP}/.claude/settings.local.json`]: j({
+    ...read(`${APP}/.claude/settings.local.json`),
+    model: "haiku",
+    env: { LONG_TOKEN: "x".repeat(200) },
+    hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "./scripts/audit.sh" }] }] },
+  }),
   [DESKTOP]: j({
     ...desktopConfig,
     mcpServers: { ...desktopConfig.mcpServers, database: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres"] } },

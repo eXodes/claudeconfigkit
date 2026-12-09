@@ -293,7 +293,7 @@ Motion explains a change; it never decorates. No springs, staggers or hover lift
 | Step | Duration | Easing | Use |
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
-| `base` | 180ms | `--ease-out` | Content entering, disclosure |
+| `base` | 180ms | `--ease-out` | Content entering, disclosure (a table row's panel slides open and shut) |
 | `slow` | 260ms | `--ease-emph` | Dialogs |
 
 The progress fill is the one mix: it glides on the `slow` duration with `--ease-out`.
@@ -328,6 +328,7 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
 - **Tree:** rows are `--row-h` tall with `sm` radius. Hover uses `hover`; the selected row uses `sel` with `sel-text`, and its detail text follows. Detail text is `xs` in `text-2`. A row that is off, disabled or overridden shows its name in `text-2`, struck through. When a row has a layer mark, the mark leads and never shrinks; the name truncates first.
 - **Inspector:** the name is the serif title; the meta line under it shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label, up to 7rem.
+- **Expandable row:** a table row opens a full-width panel under it that slides on `base`. The `<tr>` is not animated and the padding sits on the inner panel, so a closed row has no height. On Effective the panel is a grid with the table's column split (key 16%, then one block per layer and the effective result); a block takes the cell's state fill or outline and holds a wrapping mono `<pre>` with a max height.
 - **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not tint.
 
 ### Layer mark

@@ -494,3 +494,20 @@ test("an applying layer row and Effective cell keep an outline in forced colours
     expect(body, file).toMatch(/outline-offset:\s*-2px/);
   }
 });
+
+test("the Effective detail row shows every layer in full and slides", () => {
+  const [markup, style] = effectiveSrc.split("<style>");
+  expect(markup).toContain('transition:slide={{ duration: dur("base") }}');
+  expect(markup).toMatch(/import \{[^}]*\bslide\b[^}]*\} from "svelte\/transition"/);
+  expect(markup).toMatch(/import \{[^}]*\bdur\b[^}]*\} from "\.\.\/lib\/motion"/);
+  const detail = markup.split("{#if open.has(r.key)}")[1] ?? "";
+  expect(detail).toMatch(/\{#each COLS as/);
+  expect(detail).toContain("fullText(");
+  expect(detail).toContain("r.cells[col]");
+  expect(markup.split("all {r.contributes.length} apply").length - 1).toBeGreaterThanOrEqual(2);
+  expect(effectiveRule(".detail pre")).toMatch(/overflow-wrap:\s*anywhere/);
+  expect(effectiveRule(".detail pre")).toMatch(/max-height/);
+  expect(effectiveRule(".block.applies")).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
+  expect(effectiveRules((x) => /^\.block\.beaten(\s|$)/.test(x), "beaten block")).toContain("line-through");
+  expect(style).not.toMatch(/[\d.]m?s\b/);
+});

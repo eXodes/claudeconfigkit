@@ -91,7 +91,7 @@ A cell's value links to its item. The Effective column is unchanged: the value t
 
 ### Expandable row
 
-Click the row, or its key button, to open a full-width panel under it. Links in the row keep their own action.
+Click the row, or its key button, to open a full-width panel under it. Links in the row keep their own action. On the Effective page the panel lists the full key, each layer's full value under its column with the cell's state (a dash when the layer does not set it), then the effective result, or "all N apply" when no single value applies. A managed policy's note stays below.
 
 ## Lists
 

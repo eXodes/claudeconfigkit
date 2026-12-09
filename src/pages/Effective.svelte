@@ -6,6 +6,8 @@
   import { layerMark } from "../lib/views/layer";
   import { fullText, truncate, valueText } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import LayerMark from "../components/LayerMark.svelte";
 
   const COLS: [Column, string][] = [
@@ -97,19 +99,39 @@
           {#if open.has(r.key)}
             <tr>
               <td class="detail" colspan={COLS.length + 2}>
-                {#if r.result !== undefined}
-                  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                  <pre tabindex="0">{fullText(r.result)}</pre>
-                {:else}
-                  {#each r.contributes as col}
-                    <h2>{LABELS[col]}</h2>
-                    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                    <pre tabindex="0">{fullText(r.cells[col]!.value)}</pre>
-                  {/each}
-                {/if}
-                {#if r.managed}
-                  <p class="muted">A managed policy sets this key.{r.contributes.length ? " Its entries are not shown." : ""}</p>
-                {/if}
+                <div class="panel" transition:slide={{ duration: dur("base") }}>
+                  <div class="grid">
+                    <div class="block key">
+                      <h2>Key</h2>
+                      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                      <pre tabindex="0">{r.key}</pre>
+                    </div>
+                    {#each COLS as [col, label]}
+                      {@const cell = r.cells[col]}
+                      <div class="block {cellState(r, col)}" style="--hue: var({layerMark(col).token})">
+                        <h2>{label}</h2>
+                        {#if cell}
+                          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                          <pre tabindex="0">{fullText(cell.value)}</pre>
+                        {:else}
+                          <span class="dash" aria-hidden="true">–</span>
+                        {/if}
+                      </div>
+                    {/each}
+                    <div class="block">
+                      <h2>Effective</h2>
+                      {#if r.result !== undefined}
+                        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                        <pre tabindex="0">{fullText(r.result)}</pre>
+                      {:else if r.contributes.length}
+                        <span class="value">all {r.contributes.length} apply</span>
+                      {/if}
+                    </div>
+                  </div>
+                  {#if r.managed}
+                    <p class="muted">A managed policy sets this key.{r.contributes.length ? " Its entries are not shown." : ""}</p>
+                  {/if}
+                </div>
               </td>
             </tr>
           {/if}
@@ -166,18 +188,44 @@
     outline-offset: -1px;
   }
   .detail {
+    padding: 0;
     white-space: normal;
   }
+  .panel {
+    padding: var(--s2);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 16% repeat(5, minmax(0, 1fr));
+  }
+  .block {
+    min-width: 0;
+    padding: var(--s2);
+    border-radius: var(--r-sm);
+  }
   .detail h2 {
-    margin: var(--s2) 0 var(--s1);
+    margin: 0 0 var(--s1);
     font-size: var(--t-sm);
     color: var(--text-2);
   }
-  pre {
+  .detail pre {
     max-height: 20rem;
+    margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: var(--t-sm);
+  }
+  .block.applies {
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    color: var(--text);
+  }
+  .block.beaten,
+  .block.neutral {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .block.beaten pre {
+    color: var(--text-2);
+    text-decoration: line-through;
   }
   /* The link truncates itself, so the cell never crops its focus ring. */
   td a {
@@ -216,7 +264,8 @@
   }
   /* Forced colours drop the tint, so the winning cell needs a line of its own. */
   @media (forced-colors: active) {
-    td.applies {
+    td.applies,
+    .block.applies {
       outline: 2px solid CanvasText;
       outline-offset: -2px;
     }
