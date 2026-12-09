@@ -25,7 +25,8 @@ In a project, rows that are on come before rows that are off, disabled or overri
 A row with something to open is a link to that item. A row with nothing to open is plain text.
 
 - An inherited file or hook row opens the original.
-- An MCP server, plugin or skill row opens the project's on/off state. Its inspector links to the server definition, the deciding `enabledPlugins` entry, or the skill's file.
+- An MCP server, plugin or skill row in a project opens the project's on/off state. Its inspector links to the server definition, the deciding `enabledPlugins` entry, or the skill's file.
+- A Global plugin row, `claude.ai` and `built-in` ones included, opens that plugin's user-level on/off state.
 - A plugin's skill, or a skill that lost a name clash, opens its file.
 
 ### Highlighting
@@ -73,7 +74,7 @@ For a project's plugin, MCP server or skill, the inspector offers the opposite o
 - A skill that is `name only` or `user only` says so in a badge and offers both states. Its inspector shows the skill's text.
 - A checkbox above the buttons, "Apply to the whole project", is off by default and clears when another item opens. When checked, it offers both Enable and Disable and writes the committed `.claude/settings.json`.
 - A callout says why a button is missing.
-- A state that no project file can change has no checkbox.
+- A plugin's state under Global toggles at user scope and has no checkbox. Neither does a state that no project file can change.
 
 ## Effective
 

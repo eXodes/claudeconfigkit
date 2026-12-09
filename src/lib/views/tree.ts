@@ -72,19 +72,28 @@ function skillRow(r: Row, settings: Item[], project?: string): Row {
   return mode === "on" ? r : { ...r, detail: join(r.detail, SKILL_MODES[mode]), off: r.off || mode === "off" };
 }
 
-const byKind = (list: Item[], all: Item[] = []): Group[] => {
+const pluginName = (id: string, plugin?: Plugin) => (plugin?.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id));
+
+const byKind = (list: Item[], all: Item[] = [], plugins: Plugin[] = []): Group[] => {
   const settings = skillSettings(all);
   return KINDS.map(([k, label]) => {
-    const of = list.filter((i) => i.kind === k);
+    const states = k === "plugin" ? list.filter((i) => i.kind === "plugin-state") : [];
+    const opens = states.map((s): Row => {
+      const p = plugins.find((x) => x.id === s.name);
+      const tag = join(p?.source === "builtin" ? "built-in" : "", p?.source === "synced" ? "claude.ai" : "");
+      return { key: s.id, name: pluginName(s.name, p), item: s, def: pluginEntry(all, s.name), detail: s.disabled ? join("off", tag) : tag, off: !!s.disabled, layer: p?.source === "synced" ? "claude-ai" : "global" };
+    });
+    const covered = new Set(opens.flatMap((r) => (r.def ? [r.def.id] : [])));
+    const of = list.filter((i) => i.kind === k && !covered.has(i.id));
     const dup = dupes(of);
-    return { label, items: of.map((i) => skillRow(row(i, dup), settings)) };
+    return { label, items: [...opens, ...of.map((i) => skillRow(row(i, dup), settings))] };
   }).filter((g) => g.items.length);
 };
 
 // the `enabledPlugins` entry that decides a plugin's state in a project, or names a plugin that is not installed
-function pluginEntry(items: Item[], id: string, project: string): Item | undefined {
+function pluginEntry(items: Item[], id: string, project?: string): Item | undefined {
   const of = items.filter((i) => i.kind === "plugin" && i.name === id);
-  const mine = of.filter((i) => i.project === project);
+  const mine = project ? of.filter((i) => i.project === project) : [];
   return (
     managedEntry(of) ??
     mine.find((i) => i.layer === "project-local") ??
@@ -99,7 +108,7 @@ export function definitionOf(items: Item[], state: Item): Item | undefined {
     const of = items.filter((i) => i.kind === "skill" && !i.fromPlugin && i.name === state.name);
     return of.find((i) => i.layer === "managed") ?? of.find((i) => i.layer === "global") ?? of.find((i) => i.project === state.project);
   }
-  if (state.kind === "plugin-state") return pluginEntry(items, state.name, state.project!);
+  if (state.kind === "plugin-state") return pluginEntry(items, state.name, state.project);
   const named = (i: Item) => i.name === state.name;
   const own = (i: Item) => named(i) && i.file === state.file && i.project === state.project;
   const connector = (i: Item) => i.keyPath?.[0] === "claudeAiMcpEverConnected";
@@ -195,7 +204,7 @@ function pluginRows(items: Item[], project: string, plugins: Plugin[]): Row[] {
       const by = entry && isManaged(entry) ? "managed" : entry?.project || plugin.projects ? "this project" : decidedBy(plugin, items, String);
       const synced = plugin.source === "synced";
       const who = join(synced && by === "default" ? "" : by === "builtin" ? "built-in" : by, synced ? "claude.ai" : "");
-      const name = plugin.source === "builtin" ? shortId(id).replace(/^cc-plugin-/, "") : shortId(id);
+      const name = pluginName(id, plugin);
       const rank = by === "managed" ? SOURCE.managed : by === "this project" ? SOURCE.own : synced && by === "default" ? SOURCE.claudeAi : SOURCE.global;
       const item = items.find((i) => i.kind === "plugin-state" && i.project === project && i.name === id);
       return [{ rank, from: who, layer: rank === SOURCE.own && entry?.layer === "project-local" ? "project-local" : RANK_LAYER[rank], row: { key, name, item, def: entry, detail: on ? who : join("off", who), off: !on } }];
@@ -238,7 +247,7 @@ export function treeSections(items: Item[], projects: string[], missing: string[
   const out: Section[] = [];
   for (const [layer, label] of LAYERS) {
     const list = items.filter((i) => i.layer === layer);
-    if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list, items) });
+    if (list.length) out.push({ key: `layer:${layer}`, label, groups: byKind(list, items, plugins) });
   }
   const orphans = items.filter((i) => i.layer === "plugin" && !i.fromPlugin);
   if (orphans.length) out.push({ key: "layer:plugin", label: "Plugin files", group: "Plugins", groups: byKind(orphans) });

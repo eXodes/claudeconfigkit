@@ -395,6 +395,50 @@ it("defines a skill state by the clash winner: managed, then global, then the pr
   expect(definitionOf([plug], state)).toBeUndefined();
 });
 
+it("lists a row per user plugin state under Global, opening the state", () => {
+  const settings = (name: string, more: Partial<Item> = {}) => mk("global", "plugin", name, { file: "/h/.claude/settings.json", ...more });
+  const on = mk("global", "plugin-state", "a@m", { value: { enabled: true } });
+  const off = mk("global", "plugin-state", "b@m", { value: { enabled: false }, disabled: true });
+  const bare = mk("global", "plugin-state", "c@m", { value: { enabled: true } });
+  const entry = settings("a@m");
+  const stray = settings("ghost@m");
+  const local = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.local.json" });
+  const g = treeSections([on, off, bare, entry, local, stray], [], []).find((x) => x.key === "layer:global")!.groups.find((x) => x.label === "Plugins")!;
+  expect(g.items.map((r) => [r.name, r.detail, r.off, r.item, r.def])).toEqual([
+    ["a", "", false, on, entry],
+    ["b", "off", true, off, undefined],
+    ["c", "", false, bare, undefined],
+    ["a@m", "", false, local, undefined],
+    ["ghost@m", "", false, stray, undefined],
+  ]);
+});
+
+it("points a Global state row at the managed entry when one exists", () => {
+  const state = mk("global", "plugin-state", "a@m");
+  const user = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.json" });
+  const remote = mk("global", "plugin", "a@m", { file: "/h/.claude/remote-settings.json" });
+  const g = treeSections([state, user, remote], [], []).find((x) => x.key === "layer:global")!.groups.find((x) => x.label === "Plugins")!;
+  expect(g.items.map((r) => [r.item, r.def])).toEqual([[state, remote], [user, undefined]]);
+});
+
+it("tags global plugin rows from claude.ai or built in, like a project row", () => {
+  const st = (id: string, off = false) => mk("global", "plugin-state", id, { value: { enabled: !off }, ...(off && { disabled: true }) });
+  const list = [plugin("s@synced", true, { source: "synced" }), plugin("cc-plugin-b@builtin", true, { source: "builtin" }), plugin("o@synced", false, { source: "synced" })];
+  const items = [st("s@synced"), st("cc-plugin-b@builtin"), st("o@synced", true)];
+  const g = treeSections(items, [], [], {}, list).find((x) => x.key === "layer:global")!.groups[0];
+  expect(g.items.map((r) => [r.name, r.detail, r.layer])).toEqual([["s", "claude.ai", "claude-ai"], ["b", "built-in", "global"], ["o", "off · claude.ai", "claude-ai"]]);
+});
+
+it("resolves a global plugin state to the managed entry, else settings.json", () => {
+  const state = mk("global", "plugin-state", "a@m");
+  const user = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.json" });
+  const local = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.local.json" });
+  const remote = mk("global", "plugin", "a@m", { file: "/h/.claude/remote-settings.json" });
+  expect(definitionOf([local, user, remote, state], state)).toBe(remote);
+  expect(definitionOf([local, user, state], state)).toBe(user);
+  expect(definitionOf([local, state], state)).toBeUndefined();
+});
+
 const layersOf = (items: Item[], plugins: Plugin[] = []) =>
   Object.fromEntries(groups(items, plugins).map((g) => [g.label, g.items.map((r) => [r.name, r.layer])]));
 

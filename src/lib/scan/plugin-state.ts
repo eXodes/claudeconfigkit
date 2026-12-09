@@ -8,7 +8,7 @@ export type PluginState = { enabled: boolean; locked?: string };
 export function pluginStateItems(items: Item[], projects: string[], plugins: Plugin[], home: string): Item[] {
   const live = items.filter((i) => !i.error);
   const managed = new Set(live.filter((i) => i.kind === "plugin" && isManaged(i)).map((i) => i.name));
-  return projects.flatMap((p) => {
+  const perProject = projects.flatMap((p) => {
     const file = `${p}/.claude/settings.local.json`;
     return plugins
       .filter((x) => !x.projects || x.projects.includes(p))
@@ -23,4 +23,12 @@ export function pluginStateItems(items: Item[], projects: string[], plugins: Plu
         };
       });
   });
+  const file = `${home}/.claude/settings.json`;
+  const global = plugins.filter((x) => !x.projects).map((x): Item => ({
+    id: `global::${file}#enabledPlugins.${x.id}:plugin-state:${x.id}`,
+    kind: "plugin-state", name: x.id, layer: "global", file,
+    value: { enabled: x.enabled, ...(managed.has(x.id) ? { locked: "Set by your organization" } : {}) } satisfies PluginState,
+    readonly: false, ...(x.enabled ? {} : { disabled: true }),
+  }));
+  return [...perProject, ...global];
 }
