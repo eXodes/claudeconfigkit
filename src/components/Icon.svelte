@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = "home" | "map" | "table" | "clock" | "sparkle" | "gear" | "chevron" | "check" | "search" | "history" | "collapse" | "expand";
+  export type IconName = "home" | "map" | "table" | "clock" | "sparkle" | "gear" | "chevron" | "check" | "search" | "history" | "collapse" | "expand" | "plug" | "cloud";
 </script>
 
 <script lang="ts">
@@ -31,6 +31,10 @@
     <path d="M3 8h10M5.5 2.5 8 5l2.5-2.5M5.5 13.5 8 11l2.5 2.5" />
   {:else if name === "expand"}
     <path d="M3 8h10M5.5 5.5 8 3l2.5 2.5M5.5 10.5 8 13l2.5-2.5" />
+  {:else if name === "plug"}
+    <path d="M5.5 2v3.5M10.5 2v3.5M3.5 5.5h9V8a4.5 4.5 0 0 1-9 0zM8 12.5V14.5" />
+  {:else if name === "cloud"}
+    <path d="M4.5 12.5a3 3 0 0 1-.4-5.97 4 4 0 0 1 7.7.97 2.5 2.5 0 0 1-.3 5z" />
   {/if}
 </svg>
 
