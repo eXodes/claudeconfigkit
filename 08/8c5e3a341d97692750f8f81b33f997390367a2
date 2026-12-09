@@ -1,0 +1,21 @@
+src/components/Tree.svelte
+  s_18c0aaebb4779a::t_efbfd8b087c29b 24
+tests/ui/tree.svelte.test.ts
+  s_18c0aaebb4779a::t_18d2320e5eb73c 26,29-32,37-40,42-43,76,108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "088c5e3a341d97692750f8f81b33f997390367a2",
+  "prompts": {},
+  "sessions": {
+    "s_18c0aaebb4779a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29f3c833-e0af-404e-9faa-b558d541a9a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
