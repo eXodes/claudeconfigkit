@@ -72,7 +72,7 @@
               {@const state = cellState(r, col)}
               <td class={state} style="--hue: var({layerMark(col).token})">
                 {#if cell}
-                  <a href={href("home", cell.itemId)} title={fullText(cell.value)} aria-label="{r.key} in {col}{state === 'applies' ? ', applies' : state === 'beaten' ? ', overridden' : ''}">
+                  <a href={href("home", cell.itemId)} title={fullText(cell.value)} aria-label="{r.key} in {LABELS[col]}{state === 'applies' ? ', applies' : state === 'beaten' ? ', overridden' : ''}">
                     {truncate(valueText(cell.value), 48)}
                   </a>
                 {:else}
@@ -219,6 +219,13 @@
   }
   td.neutral a {
     color: var(--text);
+  }
+  /* Forced colours drop the solid fill, so the winning cell needs a line of its own. */
+  @media (forced-colors: active) {
+    td.applies {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
   }
   .dash {
     color: var(--text-3);

@@ -82,7 +82,8 @@ describe("LayerMark decorative", () => {
 describe("layer icons", () => {
   it("draws every layer icon", () => {
     const icon = readFileSync("src/components/Icon.svelte", "utf8");
-    for (const n of ["shield", "monitor", "globe", "folder", "folder-dashed", "plug", "cloud"]) expect(icon).toContain(`"${n}"`);
+    for (const n of ["shield", "monitor", "globe", "folder", "folder-dashed", "plug", "cloud"])
+      expect(icon, n).toMatch(new RegExp(`\\{(#|:else )if name === "${n}"\\}`));
   });
 });
 

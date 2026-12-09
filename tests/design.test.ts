@@ -128,7 +128,8 @@ test("the README shows the screenshot", () => {
 test("every focusable element shares one ring, and no component draws its own", () => {
   expect(appCss).toMatch(/\n:focus-visible\s*\{\s*outline: 1px solid var\(--accent\);\s*outline-offset: 0;[^}]*box-shadow: var\(--ring\) !important;/);
   for (const file of readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".svelte"))) {
-    const css = readFileSync(`src/${file}`, "utf8");
+    // a forced-colours outline marks state, not focus
+    const css = readFileSync(`src/${file}`, "utf8").replace(/@media \(forced-colors: active\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "");
     expect(css, file).not.toMatch(/outline-offset:\s*-?2px/);
     if (!file.endsWith("Map.svelte")) expect(css, file).not.toMatch(/outline(-color)?:\s*(none|var\(--accent)/);
   }
@@ -220,6 +221,30 @@ test("text on a solid layer fill meets AA", () => {
 
 const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
 
+/** sRGB to CIE Lab (D65), so a distance tracks how far apart two colours look. */
+const lab = (c: number[]) => {
+  const [r, g, b] = c.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const xyz = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+  ];
+  const [fx, fy, fz] = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116));
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+};
+
+// 19 sits just under the closest pair today, so a hue nudged toward a status or another layer fails here first.
+test("each layer hue is at least 19 apart in CIE76 from the other layers, the status colours and the accent", () => {
+  const accent = { light: "--accent-600", dark: "--accent-400" };
+  for (const scheme of SCHEMES) {
+    const names = [...LAYERS, "--err", "--warn", "--ok", accent[scheme]];
+    // status against accent is out of scope here: only pairs with a layer hue in them
+    for (const [i, a] of LAYERS.entries())
+      for (const b of names.slice(i + 1))
+        expect(distance(lab(rgb(hex(scheme, a))), lab(rgb(hex(scheme, b)))), `${scheme} ${a} ${b}`).toBeGreaterThanOrEqual(19);
+  }
+});
+
 // 60 is most of the 69 that separates warn from err, so local reads as a third colour, not a shade of the accent or a status.
 test("local is at least 60 apart in RGB from the accent, warn and err", () => {
   const against = { light: ["--accent-600", "--warn", "--err"], dark: ["--accent", "--warn", "--err"] };
@@ -307,7 +332,7 @@ test("DESIGN.md opens with the brief and the five principles", () => {
     expect(overview).toContain(name);
 });
 
-test("DESIGN.md describes Strata type and icons on the warm palette", () => {
+test("DESIGN.md describes serif titles and layer icons on the warm palette", () => {
   const doc = readFileSync("DESIGN.md", "utf8");
   expect(doc).toContain("--serif");
   expect(doc).toMatch(/[Ss]entence case/);
@@ -412,6 +437,7 @@ test("the Effective table fills winners solid and hollows the beaten cells", () 
   expect(markup).toMatch(/<td class=\{state\}/);
   expect(markup).not.toMatch(/class:winner|class:loser/);
   expect(markup).toContain(", overridden");
+  expect(markup).toContain('aria-label="{r.key} in {LABELS[col]}');
   expect(markup).toMatch(/<span class="dash" aria-hidden="true">/);
   for (const sel of ["td.applies", "td.applies a", "td.beaten a", "td.neutral a", ".dash"]) expect(effectiveRule(sel), sel).not.toBe("");
   const applies = effectiveRule("td.applies");
@@ -426,4 +452,22 @@ test("the Effective table fills winners solid and hollows the beaten cells", () 
   expect(effectiveRule("td.neutral a")).not.toContain("line-through");
   expect(effectiveRule("td.neutral")).toMatch(/box-shadow:[^;]*var\(--line\)/);
   expect(effectiveRule("td.applies a:focus-visible")).toMatch(/outline:[^;]*var\(--on-layer\)/);
+});
+
+/** The rule body for `sel` inside a component's forced-colours block; throws when the block or the selector is missing. */
+const forcedRule = (file: string, sel: string) => {
+  const style = readFileSync(file, "utf8").split("<style>")[1]?.replace(/\/\*[\s\S]*?\*\//g, "") ?? "";
+  const block = style.match(/@media \(forced-colors: active\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/)?.[1];
+  if (block === undefined) throw new Error(`no forced-colors block in ${file}`);
+  const body = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s.split(",").some((x) => x.trim() === sel))?.[2];
+  if (body === undefined) throw new Error(`no forced-colors rule for ${sel} in ${file}`);
+  return body;
+};
+
+test("an applying layer row and Effective cell keep an outline in forced colours", () => {
+  for (const [file, sel] of [["src/components/Inspector.svelte", "li.applies"], ["src/pages/Effective.svelte", "td.applies"]]) {
+    const body = forcedRule(file, sel);
+    expect(body, file).toMatch(/outline:\s*2px solid CanvasText/);
+    expect(body, file).toMatch(/outline-offset:\s*-2px/);
+  }
 });

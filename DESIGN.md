@@ -225,7 +225,7 @@ Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) m
 - **Dark mode** follows `prefers-color-scheme` and never applies to the landing page.
 - **Contrast** is WCAG AA for text in both schemes. `text-3` is the faintest text allowed on `bg`, `panel` and `side`; `tests/design.test.ts` checks every text token on all three.
 - **`accent` is not a text background.** White on `accent-500` is only 3.9:1, so a filled button uses `primary` with `on-primary` (white on `accent-600` in light, `grey-900` on `accent-400` in dark), which clears 4.5:1.
-- **Links** are `link`, the deep terracotta, and underlined; a `.link-btn` (an action styled as a link) underlines only on hover.
+- **Links** are `link`, the deep terracotta, and underlined; a `.link-btn` (an action styled as a link) underlines only on hover. The one exception among links: an Effective cell that does not win underlines only on hover (a beaten one is struck through), so the winning cell's underline stands out.
 - **Focus** is a 1px `--accent` edge with a 35% terracotta glow (see Focus ring).
 - **Selection** is `sel`, the pale accent tint in light and the deep one in dark, with `sel-text`. Laid over `bg`, it sits at least 12 apart in RGB from the neutral `hover` (5% black in light, 6% white in dark), so a selected row stands apart from a hovered one.
 - **A `sel` surface carries only `sel-text`.** `text-2` and `text-3` are not measured on the tint, so every selected surface sets `--text-2` and `--text-3` to `var(--sel-text)` for everything inside it; `tests/design.test.ts` checks each one.
@@ -366,6 +366,7 @@ Where several layers set one value, the Inspector "Layers" section and the Effec
 
 - **Anatomy of a layer row:** `[band] [name] [value]`, at least `--row-h` tall with `sm` radius, at `sm` size. The band holds the layer icon at 16px in the hue, on the hue mixed 14% into `bg`. The value is mono, right-aligned and truncates.
 - **Not colour alone.** A fill always sits with the layer icon and name, and the Inspector row says "applies". Screen readers hear ", applies" or ", overridden" after the layer.
+- **Forced colours** drop the solid fill, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px.
 - **Hollow outlines** are decoration only, so their low contrast is fine: layer identity comes from the icon and the name.
 
 ### Icons

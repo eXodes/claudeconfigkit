@@ -335,6 +335,13 @@
     font-family: inherit;
     color: var(--text-2);
   }
+  /* Forced colours drop the solid fill, so the applying row needs a line of its own. */
+  @media (forced-colors: active) {
+    li.applies {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+  }
   .sr {
     position: absolute;
     width: 1px;
