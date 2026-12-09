@@ -183,18 +183,18 @@
 
 # Part 2: Strata (second pass)
 
-Tasks 1 to 8 are built and on the open PR. The owner reviewed it and asked for a bolder look, so the spec was amended in place (see its "Strata" sections and "Second-pass additions"). Tasks 9 to 16 implement that, in order, on the same branch. The earlier global constraints still apply, except where the spec amendment replaces them: the warm palette no longer stays, token names may change where the palette swap makes one false, and letters M D G P L are removed.
+Tasks 1 to 8 are built and on the open PR. The owner reviewed it and asked for a bolder look, so the spec was amended in place (see its "Strata" sections and "Second-pass additions"). Tasks 9 to 16 implement that, in order, on the same branch. The earlier global constraints still apply, except where the spec amendment replaces them: the warm palette no longer stays (superseded: Task 17 restores the warm palette), token names may change where the palette swap makes one false, and letters M D G P L are removed.
 
 ## Part 2 Global Constraints
 
 - System font stacks only: titles `ui-serif, "New York", Georgia, serif` (weight 600, slight negative tracking, page title and Inspector item name only), body `system-ui`, code `ui-monospace`. No bundled or remote font.
 - Palette (amended after Task 16): the previous warm palette is restored by Task 17 (warm `grey-*` ramp, terracotta `accent-*` ramp and the original semantic tokens from commit `ec0952f`). Tasks 9 to 16 built a cool chalk-and-ink palette; the owner preferred the warm one and Task 17 reverses it. The cool values (paper `#F0F2EE`, ink `#14181F`, graphite `#566070`, line `#D8DCD5`) no longer apply.
-- Layer hues (light / dark): managed `#5B3FD0` / `#A594FF`; desktop `#7A4A8C` / `#D3A0E6`; global `#0E7C86` / `#4FC3CF`; project `#2D6AE3` / `#7EA8FF`; local `#9F5409` (light moves, see Task 9) / `#F0A55A`; plugin `#5E7A1E` / `#B4D467`; claude-ai `#3A6E8F` / `#8CC4E8`.
-- Contrast: icon on its 14% tint at least 3:1; text on a solid layer fill at least 4.5:1; `--on-layer` is `#fff` in light and `#14181F` in dark; `--text-2` and `--text-3` stay AA on bg, panel and side.
+- Layer hues (light / dark): managed `#5B3FD0` / `#A594FF`; desktop `#7A4A8C` / `#D3A0E6`; global `#0E7C86` / `#4FC3CF`; project `#2D6AE3` / `#7EA8FF`; local `#9F5409` (light moves, see Task 9) / `#F0A55A` (superseded by the warm restore: local ships as berry plum `#b0287a` / `#f27ac8`; the spec's layer table has the shipped values); plugin `#5E7A1E` / `#B4D467`; claude-ai `#3A6E8F` / `#8CC4E8`.
+- Contrast: icon on its 14% tint at least 3:1; text on a solid layer fill at least 4.5:1; `--on-layer` is `#fff` in light and `var(--grey-900)` (`#1f1e1c`) in dark (the cool `#14181F` is superseded by the warm restore); `--text-2` and `--text-3` stay AA on bg, panel and side.
 - Accent: the terracotta accent returns in Task 17 (focus ring, selection, links, primary button use it as before); no `--focus` token.
 - `err`, `warn`, `ok` keep their values; light `local` must differ clearly from both `warn` (`#93600a`) and `err` (`#b3261e`); tests assert it.
 - A layer is never shown by colour alone: icon plus name text (or `title`/`aria-label`), and "applies" text on the applying Inspector row.
-- Only winning rows and cells get a layer-hue fill. Hollow rows use `--line` outline, struck mono value, graphite name.
+- Only winning rows and cells get a layer-hue fill. Hollow rows use `--line` outline, struck mono value, `--text-2` name.
 - What applies follows `effective()`: override mode has one winner; merge and all modes mark every contributing layer as applying; a managed value applies whenever it exists and beats the others in override mode; Desktop is solid only when it wins, otherwise hollow without strike.
 
 ## Part 2 Review Focus
@@ -203,11 +203,13 @@ Tasks 1 to 8 are built and on the open PR. The owner reviewed it and asked for a
 - A key with a managed value in override mode: managed solid, every other row hollow and struck (Task 12).
 - A key set only in Desktop, and a key set in Desktop and a Claude Code layer: Desktop solid in the first, hollow and not struck in the second (Task 12).
 - A global or Desktop setting, or any non-setting item, shows no Layers section (Task 12 and Task 13).
-- Winner text contrast on solid fills in dark mode (`#14181F` on the pastel fills), and band rows still legible at 900px (Tasks 9 and 16).
+- Winner text contrast on solid fills in dark mode (`--on-layer`, `#1f1e1c` since the warm restore, on the pastel fills), and band rows still legible at 900px (Tasks 9 and 16).
 
 ---
 
 ### Task 9: Strata palette tokens
+
+> Superseded by Task 17: the cool palette and the `local` hue below were replaced by the warm restore; the shipped values are in the spec's layer table.
 
 **Files:**
 - Modify: `DESIGN.md` (front matter `colors`), `src/app.css`, `tests/design.test.ts`, `src/pages/Map.svelte`, `src/pages/Landing.svelte`, `src/pages/Effective.svelte`, `src/components/RestoreDialog.svelte`
@@ -280,7 +282,7 @@ Tasks 1 to 8 are built and on the open PR. The owner reviewed it and asked for a
 - Consumes: `layerRows`, `LayerRow` (Task 12); `layerMark` (Task 11); `valueText`, `truncate` from `src/lib/views/format.ts`.
 
 - [ ] **Step 1: Failing tests (source assertions in the style `tests/design.test.ts` already uses).** `Inspector.svelte` calls `layerRows(`, renders a "Layers" heading, and renders the text "applies" for `applies` rows; a row element carries one class per state (`applies`, `beaten`, `neutral`, `unset`); the `applies` rule fills with `var(--hue)` and uses `var(--on-layer)` for text; the `beaten` rule strikes the value (`text-decoration: line-through`) and sets no fill; `neutral` sets no `line-through`. Run; expect FAIL.
-- [ ] **Step 2: Implement.** In the Inspector, when `layerRows(app.items, item)` is defined, render a "Layers" section above the existing "Overridden by" links: one `<li>` per row, `[icon band] [layer name] [value]`, with `style="--hue: var(<token>)"`; icon from `layerMark(row.layer).icon` through `Icon` (decorative: the name is text beside it); `applies` rows fill solid and show "applies" after the name; `beaten` rows are hollow with `--line` outline and a struck mono value; `neutral` rows are hollow, not struck; `unset` rows are italic graphite "not set". The value uses `valueText` and `truncate`; the full value is in `title`. Everything else in the Inspector is unchanged.
+- [ ] **Step 2: Implement.** In the Inspector, when `layerRows(app.items, item)` is defined, render a "Layers" section above the existing "Overridden by" links: one `<li>` per row, `[icon band] [layer name] [value]`, with `style="--hue: var(<token>)"`; icon from `layerMark(row.layer).icon` through `Icon` (decorative: the name is text beside it); `applies` rows fill solid and show "applies" after the name; `beaten` rows are hollow with `--line` outline and a struck mono value; `neutral` rows are hollow, not struck; `unset` rows are italic `--text-2` "not set". The value uses `valueText` and `truncate`; the full value is in `title`. Everything else in the Inspector is unchanged.
 - [ ] **Step 3: Run tests and gates; expect PASS.**
 - [ ] **Step 4: Commit** `feat(inspector): layers section with the winner filled`.
 

@@ -123,7 +123,7 @@ Type, system stacks only: titles in `ui-serif` (New York on macOS; fallback `Geo
 
 ### Winner treatment (Inspector and Effective)
 
-- **Inspector, settings.** For a Claude Code `setting` item that belongs to a project (layer `project-shared` or `project-local`), a "Layers" section is added above the existing "Overridden by" links. One row per layer that sets the key, in precedence order, plus "not set" rows for Managed, Global, Project and Project local when they do not set it. Each row is `[layer icon band] [layer name] [value]`. A row that applies is filled with its layer colour (text and band use the `on-layer` colour); a row that does not apply is hollow with a `line` outline, struck mono value and graphite name. "not set" is italic graphite. An applying row also says "applies" after its name. Managed counts any managed source (`isManaged`, which includes `remote-settings.json`); plugin-layer settings get no row. A global or Desktop item, and every other kind (hooks, MCP servers, skills, commands, agents, plugins, state items), keeps its current detail list and "Overridden by" links, with the layer mark in the meta line; only the title and palette change for them.
+- **Inspector, settings.** For a Claude Code `setting` item that belongs to a project (layer `project-shared` or `project-local`), a "Layers" section is added above the existing "Overridden by" links. One row per layer that sets the key, in precedence order, plus "not set" rows for Managed, Global, Project and Project local when they do not set it. Each row is `[layer icon band] [layer name] [value]`. A row that applies is filled with its layer colour (text and band use the `on-layer` colour); a row that does not apply is hollow with a `line` outline, struck mono value and a `--text-2` name. "not set" is italic `--text-2`. An applying row also says "applies" after its name. Managed counts any managed source (`isManaged`, which includes `remote-settings.json`); plugin-layer settings get no row. A global or Desktop item, and every other kind (hooks, MCP servers, skills, commands, agents, plugins, state items), keeps its current detail list and "Overridden by" links, with the layer mark in the meta line; only the title and palette change for them.
 - **What "applies" means** follows `effective()` in `src/lib/views/effective.ts`, which has three modes. In `override` mode only the winning layer applies and every layer it beat is hollow and struck. In `merge` mode (arrays and objects such as `permissions`, `env`) and `all` mode (hooks, memory) every contributing layer applies: all contributing rows are solid, none struck. Managed applies, and is solid, whenever a managed value exists for the key; layers it beats are hollow. Desktop is a separate app: its row or cell is solid only when it is the winner (no Claude Code layer sets the key) and otherwise hollow without strike, because it neither wins nor loses against Claude Code layers.
 - **Effective.** The four existing columns (Desktop, Global, Project shared, Project local) stay. In each row, winning or contributing cells are filled with their layer colour (using the rules above); beaten cells are hollow with struck values; empty cells show a faint dash. The "Effective" column is unchanged. No Managed column is added; the Inspector shows managed values.
 - **Not colour alone.** The fill is always paired with the layer icon and name, and "applies" appears in the Inspector row.
@@ -144,19 +144,19 @@ Marks are icons, not letters. One icon per layer, drawn on the 16px grid with a 
 
 Chip: a pill (`--r-full`), icon drawn in the layer hue at 13px in the tree and 16px in Inspector bands, on a background of the hue mixed at about 14% into the surface. Every chip carries `title` and `aria-label` with the full layer name; the full name also appears as text wherever there is room (Inspector rows, Effective headers). The letters M, D, G, P and L are removed from `layerMark` and from the UI.
 
-Tokens: seven layer hues, `colors.light.layer-*` and `colors.dark.layer-*` (managed, desktop, global, project, local, plugin, claude-ai). Starting values from the owner-approved mockups, the builder tunes them to pass contrast:
+Tokens: seven layer hues, `colors.light.layer-*` and `colors.dark.layer-*` (managed, desktop, global, project, local, plugin, claude-ai). Shipped values, re-verified on the warm paper and panel after the warm palette was restored (only `local` moved from the mockup's rust-brown `#9F5409` / `#F0A55A`, to berry plum, away from the terracotta accent):
 
 | Layer | Light | Dark |
 |---|---|---|
-| managed | `#5B3FD0` | `#A594FF` |
-| desktop | `#7A4A8C` | `#D3A0E6` |
-| global | `#0E7C86` | `#4FC3CF` |
-| project | `#2D6AE3` | `#7EA8FF` |
-| local | `#9F5409` | `#F0A55A` |
-| plugin | `#5E7A1E` | `#B4D467` |
-| claude-ai | `#3A6E8F` | `#8CC4E8` |
+| managed | `#5b3fd0` | `#a594ff` |
+| desktop | `#7a4a8c` | `#d3a0e6` |
+| global | `#0e7c86` | `#4fc3cf` |
+| project | `#2d6ae3` | `#7ea8ff` |
+| local | `#b0287a` (berry plum) | `#f27ac8` |
+| plugin | `#5e7a1e` | `#b4d467` |
+| claude-ai | `#3a6e8f` | `#8cc4e8` |
 
-Limits: all seven visually apart from each other and from `err`/`warn`/`ok`. The layer icon on its 14% tint is non-text, so it needs at least 3:1 (WCAG non-text contrast); the layer name always sits beside it as text. Text on a solid layer fill needs at least 4.5:1 in both schemes. A test asserts both thresholds. A new `on-layer` token holds the text colour used on solid layer fills: `#fff` in light and the dark paper colour `#14181F` in dark (not the dark text colour, which is near white).
+Limits: all seven visually apart from each other and from `err`/`warn`/`ok`. The layer icon on its 14% tint is non-text, so it needs at least 3:1 (WCAG non-text contrast); the layer name always sits beside it as text. Text on a solid layer fill needs at least 4.5:1 in both schemes. A test asserts both thresholds. A new `on-layer` token holds the text colour used on solid layer fills: `#fff` in light and the dark paper colour `var(--grey-900)` (`#1f1e1c`) in dark (not the dark text colour, which is near white).
 
 Where it appears:
 
