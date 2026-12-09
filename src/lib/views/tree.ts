@@ -61,16 +61,19 @@ function skillRow(r: Row, settings: Item[], project?: string): Row {
 const byKind = (list: Item[], all: Item[] = []): Group[] => {
   const settings = skillSettings(all);
   return KINDS.map(([k, label]) => {
-    const of = list.filter((i) => i.kind === k);
+    const states = k === "plugin" ? list.filter((i) => i.kind === "plugin-state") : [];
+    const covered = new Set(states.map((i) => i.name));
+    const of = list.filter((i) => i.kind === k && !covered.has(i.name));
     const dup = dupes(of);
-    return { label, items: of.map((i) => skillRow(row(i, dup), settings)) };
+    const opens = states.map((s): Row => ({ key: s.id, name: shortId(s.name), item: s, def: pluginEntry(all, s.name), detail: s.disabled ? "off" : "", off: !!s.disabled }));
+    return { label, items: [...opens, ...of.map((i) => skillRow(row(i, dup), settings))] };
   }).filter((g) => g.items.length);
 };
 
 // the `enabledPlugins` entry that decides a plugin's state in a project, or names a plugin that is not installed
-function pluginEntry(items: Item[], id: string, project: string): Item | undefined {
+function pluginEntry(items: Item[], id: string, project?: string): Item | undefined {
   const of = items.filter((i) => i.kind === "plugin" && i.name === id);
-  const mine = of.filter((i) => i.project === project);
+  const mine = project ? of.filter((i) => i.project === project) : [];
   return (
     managedEntry(of) ??
     mine.find((i) => i.layer === "project-local") ??
@@ -85,7 +88,7 @@ export function definitionOf(items: Item[], state: Item): Item | undefined {
     const of = items.filter((i) => i.kind === "skill" && !i.fromPlugin && i.name === state.name);
     return of.find((i) => i.layer === "managed") ?? of.find((i) => i.layer === "global") ?? of.find((i) => i.project === state.project);
   }
-  if (state.kind === "plugin-state") return pluginEntry(items, state.name, state.project!);
+  if (state.kind === "plugin-state") return pluginEntry(items, state.name, state.project);
   const named = (i: Item) => i.name === state.name;
   const own = (i: Item) => named(i) && i.file === state.file && i.project === state.project;
   const connector = (i: Item) => i.keyPath?.[0] === "claudeAiMcpEverConnected";

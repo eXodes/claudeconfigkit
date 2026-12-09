@@ -393,3 +393,30 @@ it("defines a skill state by the clash winner: managed, then global, then the pr
   expect(definitionOf([plug, own], state)).toBe(own);
   expect(definitionOf([plug], state)).toBeUndefined();
 });
+
+it("lists a row per user plugin state under Global, opening the state", () => {
+  const settings = (name: string, more: Partial<Item> = {}) => mk("global", "plugin", name, { file: "/h/.claude/settings.json", ...more });
+  const on = mk("global", "plugin-state", "a@m", { value: { enabled: true } });
+  const off = mk("global", "plugin-state", "b@m", { value: { enabled: false }, disabled: true });
+  const bare = mk("global", "plugin-state", "c@m", { value: { enabled: true } });
+  const entry = settings("a@m");
+  const stray = settings("ghost@m");
+  const local = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.local.json" });
+  const g = treeSections([on, off, bare, entry, local, stray], [], []).find((x) => x.key === "layer:global")!.groups.find((x) => x.label === "Plugins")!;
+  expect(g.items.map((r) => [r.name, r.detail, r.off, r.item, r.def])).toEqual([
+    ["a", "", false, on, entry],
+    ["b", "off", true, off, undefined],
+    ["c", "", false, bare, undefined],
+    ["ghost@m", "", false, stray, undefined],
+  ]);
+});
+
+it("resolves a global plugin state to the managed entry, else settings.json", () => {
+  const state = mk("global", "plugin-state", "a@m");
+  const user = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.json" });
+  const local = mk("global", "plugin", "a@m", { file: "/h/.claude/settings.local.json" });
+  const remote = mk("global", "plugin", "a@m", { file: "/h/.claude/remote-settings.json" });
+  expect(definitionOf([local, user, remote, state], state)).toBe(remote);
+  expect(definitionOf([local, user, state], state)).toBe(user);
+  expect(definitionOf([local, state], state)).toBeUndefined();
+});
