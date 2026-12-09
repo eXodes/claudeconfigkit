@@ -279,7 +279,9 @@ Motion explains a change; it never decorates. No springs, staggers or hover lift
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
 | `base` | 180ms | `--ease-out` | Content entering, disclosure |
-| `slow` | 260ms | `--ease-emph` | Dialogs, progress fill |
+| `slow` | 260ms | `--ease-emph` | Dialogs |
+
+The progress fill is the one mix: it glides on the `slow` duration with `--ease-out`.
 
 Respect `prefers-reduced-motion`: changes become instant. It sets every step to 0ms and skips view transitions, so time all motion with a step, never a literal. A browser without a CSS feature gets the instant change too, never a broken control.
 

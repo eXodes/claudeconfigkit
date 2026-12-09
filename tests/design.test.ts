@@ -311,6 +311,19 @@ test("DESIGN.md describes Strata type and icons, and no accent", () => {
   for (const gone of ["terracotta", "--accent", "Warm productivity"]) expect(doc).not.toContain(gone);
 });
 
+test("DESIGN.md Motion names the easing the progress fill really uses", () => {
+  const [, dur, ease] = appCss.match(/::-webkit-progress-value\s*\{[^}]*transition:\s*inline-size var\((--dur-\w+)\) var\((--ease-\w+)\)/) ?? [];
+  expect(ease).toBeDefined();
+  const motion = readFileSync("DESIGN.md", "utf8").match(/\n## Motion\n([\s\S]*?)\n## /)?.[1] ?? "";
+  const lines = motion.split("\n").filter((l) => /progress/i.test(l));
+  expect(lines.length).toBeGreaterThan(0);
+  for (const line of lines) {
+    expect(line).toContain(ease);
+    expect(line).toContain(dur.replace("--dur-", ""));
+    for (const other of ["--ease-out", "--ease-emph"].filter((e) => e !== ease)) expect(line).not.toContain(other);
+  }
+});
+
 test("the behaviour doc covers the Inspector Layers section and the Effective cell states", () => {
   const doc = readFileSync("docs/ui-behaviour.md", "utf8");
   const layers = doc.match(/\n### Layers\n([\s\S]*?)\n##/)?.[1] ?? "";
