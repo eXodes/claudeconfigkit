@@ -138,7 +138,7 @@
           {#each items as [name, severity, layer]}
             {@const m = layer && layerMark(layer)}
             <span class="row item">
-              {#if m}<span class="layer-chip" style="--hue: var({m.token})">{#if m.icon}<Icon name={m.icon} size={12} />{:else}{m.letter}{/if}</span>{/if}
+              {#if m}<span class="layer-chip" style="--hue: var({m.token})"><Icon name={m.icon} size={13} /></span>{/if}
               <span class="name">{name}</span>{#if severity}<i class="dot {severity}"></i>{/if}
             </span>
           {/each}

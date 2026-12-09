@@ -303,17 +303,17 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 
 | Layer | Mark | Label | Hue token |
 |---|---|---|---|
-| Managed settings | `M` | Managed | `--layer-managed` |
-| Claude Desktop | `D` | Claude Desktop | `--layer-desktop` |
-| Global (home folder) | `G` | Global | `--layer-global` |
-| Project, shared | `P` | Project | `--layer-project` |
-| Project, local | `L` | Project local | `--layer-local` |
+| Managed settings | shield icon | Managed | `--layer-managed` |
+| Claude Desktop | monitor icon | Claude Desktop | `--layer-desktop` |
+| Global (home folder) | globe icon | Global | `--layer-global` |
+| Project, shared | folder icon | Project | `--layer-project` |
+| Project, local | dashed folder icon | Project local | `--layer-local` |
 | Plugin | plug icon | Plugin | `--layer-plugin` |
 | claude.ai | cloud icon | claude.ai | `--layer-claude-ai` |
 
-- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its mark centred, so letter and icon chips line up; `s1` side padding, `xs` mono at weight 600. Text or icon in the layer hue; background is the hue mixed 14% into `panel`. Icons draw at 12px.
-- **Never colour alone.** Every mark carries a letter or icon, plus `title` and `aria-label` with the full layer name.
-- **Where it shows:** the inspector meta line, before the badges, and the inspector's override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the letter); Tree rows in mixed sections.
+- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its mark centred, so chips line up; `s1` side padding. Icon in the layer hue; background is the hue mixed 14% into `panel`. Icons draw at 13px.
+- **Never colour alone.** Every mark is an icon, plus `title` and `aria-label` with the full layer name.
+- **Where it shows:** the inspector meta line, before the badges, and the inspector's override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the icon); Tree rows in mixed sections.
 - **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one. A single-source section shows none, and state words (`off`, `disabled`, `overridden`, a plugin name) stay as detail text.
 - **A new view that shows a value or file shows its mark.** Leave it out only when every item on screen comes from the same layer and the page already says which.
 
@@ -321,8 +321,8 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 
 - One set, in `src/components/Icon.svelte`. Use icons only through it; never inline an icon's SVG in a component or load an icon font. A brand logo (GitHub on the landing page) is the one exception: inline and filled, in its own shape.
 - Drawn on a 16px grid (`viewBox="0 0 16 16"`), 1.5 stroke, round caps and joins, no fill, `currentColor`. They inherit the text colour; set colour on the parent.
-- Default size is 16px. Smaller only for dense spots: 12px in layer marks and small buttons (the Tree expand/collapse toggle), 14px for the file diff chevron, 20px for the Overview "All clear" check, 10px for the landing preview chevrons. Empty states use 32px.
-- One name per concept, one concept per name: `plug` is always a plugin, `cloud` is always claude.ai. A new concept gets a new name and path, not a reused one.
+- Default size is 16px. Smaller only for dense spots: 13px in layer marks, 12px in small buttons (the Tree expand/collapse toggle), 14px for the file diff chevron, 20px for the Overview "All clear" check, 10px for the landing preview chevrons. Empty states use 32px.
+- One name per concept, one concept per name: `plug` is always a plugin, `cloud` is always claude.ai, and the layer icons (`shield`, `monitor`, `globe`, `folder`, `folder-dashed`) mean only their layer. A new concept gets a new name and path, not a reused one.
 - Decorative by default (`aria-hidden`). An icon that carries meaning alone needs a text label on its parent.
 
 ## Do's and Don'ts
@@ -331,7 +331,7 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 - Do keep focus rings visible and uncropped.
 - Do check light and dark for text contrast, and the 900px minimum width.
 - Do show a layer mark wherever a value or file shows.
-- Don't mark a layer by colour alone; the mark always carries a letter or icon and a label.
+- Don't mark a layer by colour alone; the mark always is an icon with a label.
 - Don't use layout size literals (200px, 36px, 28px, 260px) in components; use `--side-w`, `--bar-h`, `--row-h` and `--inspector-min`.
 - Don't use layer hues for status, or status colours for layers.
 - Don't load remote fonts, images, scripts or styles.

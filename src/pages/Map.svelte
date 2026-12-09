@@ -7,6 +7,7 @@
   import { representative } from "../lib/views/nodeItem";
   import { truncate } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
+  import Icon from "../components/Icon.svelte";
   import { layerMark, type LayerKey } from "../lib/views/layer";
 
   const MIN_W = 320;
@@ -143,8 +144,8 @@
         >
           <title>{n.state === "off" && n.reason ? `${n.label}: ${n.reason}` : m && m.label !== n.label ? `${n.label} (${m.label})` : n.label}</title>
           <rect width={lay.colW} height={ROW_H - 4} rx="4" />
-          {#if m?.letter}<text class="mark" x="8" y={(ROW_H - 4) / 2} dominant-baseline="middle">{m.letter}</text>{/if}
-          <text class="label" x={m?.letter ? 24 : 8} y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (m?.letter ? 3 : 0) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
+          {#if m}<g class="mark" transform="translate(8 {(ROW_H - 4) / 2 - 6.5})"><Icon name={m.icon} size={13} /></g>{/if}
+          <text class="label" x={m ? 24 : 8} y={(ROW_H - 4) / 2} dominant-baseline="middle">{truncate(n.label, Math.floor(lay.colW / 7) - (m ? 3 : 0) - (n.warn ? 2 : n.state === "off" ? 4 : 0))}</text>
           {#if n.warn}
             <text class="flag" x={lay.colW - 8} y={(ROW_H - 4) / 2} text-anchor="end" dominant-baseline="middle">⚠</text>
           {:else if n.state === "off"}
@@ -286,9 +287,9 @@
     fill: var(--text-2);
     font-weight: 600;
   }
-  text.mark {
-    fill: var(--hue);
-    font-weight: 600;
+  .mark {
+    color: var(--hue);
+    pointer-events: none;
   }
   text.flag {
     fill: var(--warn);

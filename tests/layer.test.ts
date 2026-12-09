@@ -4,26 +4,22 @@ import { itemLayer, layerMark, markFor, mixesLayers, type LayerKey } from "../sr
 import type { Item } from "../src/lib/scan/model";
 
 describe("layerMark", () => {
-  const letters: [LayerKey, string, string, string][] = [
-    ["managed", "M", "Managed", "--layer-managed"],
-    ["desktop", "D", "Claude Desktop", "--layer-desktop"],
-    ["global", "G", "Global", "--layer-global"],
-    ["project-shared", "P", "Project", "--layer-project"],
-    ["project-local", "L", "Project local", "--layer-local"],
+  const marks: [LayerKey, string, string, string][] = [
+    ["managed", "shield", "Managed", "--layer-managed"],
+    ["desktop", "monitor", "Claude Desktop", "--layer-desktop"],
+    ["global", "globe", "Global", "--layer-global"],
+    ["project-shared", "folder", "Project", "--layer-project"],
+    ["project-local", "folder-dashed", "Project local", "--layer-local"],
+    ["plugin", "plug", "Plugin", "--layer-plugin"],
+    ["claude-ai", "cloud", "claude.ai", "--layer-claude-ai"],
   ];
-  for (const [key, letter, label, token] of letters) {
-    it(`maps ${key}`, () => {
-      expect(layerMark(key)).toEqual({ key, letter, label, token });
+  for (const [key, icon, label, token] of marks) {
+    it(`maps ${key} to an icon`, () => {
+      const m = layerMark(key);
+      expect(m).toEqual({ key, icon, label, token });
+      expect(m).not.toHaveProperty("letter");
     });
   }
-
-  it("maps plugin to an icon", () => {
-    expect(layerMark("plugin")).toEqual({ key: "plugin", icon: "plug", label: "Plugin", token: "--layer-plugin" });
-  });
-
-  it("maps claude-ai to an icon", () => {
-    expect(layerMark("claude-ai")).toEqual({ key: "claude-ai", icon: "cloud", label: "claude.ai", token: "--layer-claude-ai" });
-  });
 });
 
 describe("mixesLayers", () => {
@@ -76,4 +72,22 @@ describe("LayerMark decorative", () => {
     expect(src).toContain("decorative");
     expect(src).toContain('aria-hidden="true"');
   });
+
+  it("renders the icon only, 13px by default", () => {
+    expect(src).not.toContain("letter");
+    expect(src).toMatch(/size = 13/);
+  });
+});
+
+describe("layer icons", () => {
+  it("draws every layer icon", () => {
+    const icon = readFileSync("src/components/Icon.svelte", "utf8");
+    for (const n of ["shield", "monitor", "globe", "folder", "folder-dashed", "plug", "cloud"]) expect(icon).toContain(`"${n}"`);
+  });
+});
+
+describe("letters are gone", () => {
+  for (const f of ["src/pages/Map.svelte", "src/pages/Landing.svelte", "src/components/LayerMark.svelte"]) {
+    it(f, () => expect(readFileSync(f, "utf8")).not.toMatch(/\.letter|text\.mark/));
+  }
 });

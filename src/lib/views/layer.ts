@@ -3,14 +3,14 @@ import { SYNCED_SKILL, type Item } from "../scan/model";
 import type { Layer } from "../scan/tracked";
 
 export type LayerKey = Layer | "claude-ai";
-export type Mark = { key: LayerKey; letter?: string; icon?: IconName; label: string; token: string };
+export type Mark = { key: LayerKey; icon: IconName; label: string; token: string };
 
 const MARKS: Record<LayerKey, Omit<Mark, "key">> = {
-  managed: { letter: "M", label: "Managed", token: "--layer-managed" },
-  desktop: { letter: "D", label: "Claude Desktop", token: "--layer-desktop" },
-  global: { letter: "G", label: "Global", token: "--layer-global" },
-  "project-shared": { letter: "P", label: "Project", token: "--layer-project" },
-  "project-local": { letter: "L", label: "Project local", token: "--layer-local" },
+  managed: { icon: "shield", label: "Managed", token: "--layer-managed" },
+  desktop: { icon: "monitor", label: "Claude Desktop", token: "--layer-desktop" },
+  global: { icon: "globe", label: "Global", token: "--layer-global" },
+  "project-shared": { icon: "folder", label: "Project", token: "--layer-project" },
+  "project-local": { icon: "folder-dashed", label: "Project local", token: "--layer-local" },
   plugin: { icon: "plug", label: "Plugin", token: "--layer-plugin" },
   "claude-ai": { icon: "cloud", label: "claude.ai", token: "--layer-claude-ai" },
 };
