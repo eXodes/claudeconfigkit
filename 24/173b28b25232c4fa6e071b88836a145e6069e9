@@ -1,0 +1,41 @@
+DESIGN.md
+  s_3214950299bd7b::t_ddd240d77676c5 348
+  s_3214950299bd7b::t_67d63df73fa71a 331
+tests/mock/main.ts
+  s_3214950299bd7b::t_a155b35464e52f 23,30,44
+docs/superpowers/plans/2026-12-10-effective-soft-winner.md
+  s_3214950299bd7b::t_ddd240d77676c5 26-27
+docs/ui-behaviour.md
+  s_3214950299bd7b::t_ddd240d77676c5 101
+tests/design.test.ts
+  s_3214950299bd7b::t_6de0c0472f57f4 214-216
+  s_3214950299bd7b::t_a25bbf71089f99 521-525
+src/pages/Effective.svelte
+  s_3214950299bd7b::t_c933560861d3be 107,218,223,228-231,292-294
+  s_3214950299bd7b::t_7c11108e1d28f2 295
+docs/superpowers/specs/2026-12-10-effective-soft-winner-design.md
+  s_3214950299bd7b::t_ddd240d77676c5 39,47
+src/lib/views/effective.ts
+  s_3214950299bd7b::t_c1c6476ca2412d 88,119-121,125,136
+tests/ui/effective.svelte.test.ts
+  s_3214950299bd7b::t_3c148f9eaf5fb5 52-54
+tests/views/effective.test.ts
+  s_3214950299bd7b::t_fcea2cf1d67460 334-340
+  s_3214950299bd7b::t_092bf4983efdc2 289-311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24173b28b25232c4fa6e071b88836a145e6069e9",
+  "prompts": {},
+  "sessions": {
+    "s_3214950299bd7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92a9bfe2-4778-4221-ad42-e34ec1ee64a0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
