@@ -17,6 +17,11 @@ const host = createMemoryHost({
     description: "Formats and lints every file Claude edits, using the formatter the project already has.",
     author: { name: "Acme Tools" },
   }),
+  [`${H}/.claude/plugins/installed_plugins.json`]: j({
+    version: 2,
+    plugins: { "fmt@acme": [{ scope: "user", installPath: PLUGIN, version: "1.0.0" }], "old@acme": [{ scope: "user", installPath: `${PLUGIN}/../../old`, version: "1.0.0" }] },
+  }),
+  [`${H}/.claude/plugins/synced/acct/notes/.claude-plugin/plugin.json`]: j({ name: "notes", description: "Synced from claude.ai." }),
   [`${APP}/.mcp.json`]: j({
     mcpServers: {
       shared: { type: "http", url: "https://example.com/shared/a/very/long/path/that/has/to/wrap/inside/the/pane?api_key=mock123456", headers: { Authorization: "Bearer mock" } },
