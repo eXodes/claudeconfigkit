@@ -67,7 +67,7 @@ it("every layer shows its own full value under its column, with its state", () =
   expect(block("Desktop").querySelector("pre")).toBeNull();
 });
 
-it("a beaten layer keeps its full value and the winner is named by the Effective block", () => {
+it("a beaten layer keeps its full value and is marked beaten", () => {
   click(toggle("setting:model"));
   expect(block("Global").className).toContain("beaten");
   expect(block("Global").querySelector("pre")!.textContent).toBe("mine");

@@ -211,6 +211,8 @@
   .detail pre {
     max-height: 20rem;
     margin: 0;
+    padding: 0;
+    background: none;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: var(--t-sm);
@@ -218,6 +220,7 @@
   .block.applies {
     background: color-mix(in srgb, var(--hue) 18%, var(--bg));
     color: var(--text);
+    font-weight: 600;
   }
   .block.beaten,
   .block.neutral {

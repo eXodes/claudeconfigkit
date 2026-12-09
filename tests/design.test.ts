@@ -507,6 +507,9 @@ test("the Effective detail row shows every layer in full and slides", () => {
   expect(markup.split("all {r.contributes.length} apply").length - 1).toBeGreaterThanOrEqual(2);
   expect(effectiveRule(".detail pre")).toMatch(/overflow-wrap:\s*anywhere/);
   expect(effectiveRule(".detail pre")).toMatch(/max-height/);
+  expect(effectiveRule(".detail pre")).toMatch(/background:\s*none/);
+  expect(effectiveRule(".detail pre")).toMatch(/padding:\s*0\b/);
+  expect(effectiveRule(".block.applies")).toMatch(/font-weight:\s*600/);
   expect(effectiveRule(".block.applies")).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
   expect(effectiveRules((x) => /^\.block\.beaten(\s|$)/.test(x), "beaten block")).toContain("line-through");
   expect(style).not.toMatch(/[\d.]m?s\b/);
