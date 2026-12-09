@@ -26,6 +26,16 @@ function definedIn(items: Item[], item = state) {
   return [...document.querySelectorAll("dt")].find((d) => d.textContent === "Defined in")?.nextElementSibling;
 }
 
+it("reads the applying layer row with a pause before applies", () => {
+  const setting = (layer: Item["layer"], value: string): Item => ({
+    id: layer, kind: "setting", name: "model", layer, file: `/${layer}`, value, readonly: false, ...(layer === "global" ? {} : { project: "/p" }),
+  });
+  const shared = setting("project-shared", "opus");
+  definedIn([setting("global", "sonnet"), shared], shared);
+  expect(document.querySelector("li.applies .name")!.textContent).toBe("Project, applies");
+  expect(document.querySelector("li.beaten .name")!.textContent).toBe("Global, overridden");
+});
+
 it("links a project's server state to the server definition", () => {
   const link = definedIn([state, definition])!.querySelector("a")!;
   expect(link.getAttribute("href")).toBe(href("home", definition.id));

@@ -222,6 +222,13 @@ test("light local is at least 60 apart in RGB from warn and err", () => {
   }
 });
 
+// err sits near 3 degrees; a local hue near it reads as an error tint at chip size, so it stays a rust brown.
+test("light local is a rust brown, at least 18 degrees round from red", () => {
+  const [r, g, b] = rgb(hex("light", "--layer-local"));
+  expect(r).toBeGreaterThan(Math.max(g, b));
+  expect(((g - b) / (r - Math.min(g, b))) * 60).toBeGreaterThanOrEqual(18);
+});
+
 test("a selected row stands apart from a hovered one and keeps AA text", () => {
   for (const scheme of SCHEMES) {
     const t = { ...tokens.light, ...tokens[scheme] };

@@ -32,7 +32,7 @@
   {:else if name === "expand"}
     <path d="M3 8h10M5.5 5.5 8 3l2.5 2.5M5.5 10.5 8 13l2.5-2.5" />
   {:else if name === "plug"}
-    <path d="M5.5 2v3.5M10.5 2v3.5M3.5 5.5h9V8a4.5 4.5 0 0 1-9 0zM8 12.5V14.5" />
+    <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0zM8 11v3" />
   {:else if name === "cloud"}
     <path d="M4.5 12.5a3 3 0 0 1-.4-5.97 4 4 0 0 1 7.7.97 2.5 2.5 0 0 1-.3 5z" />
   {:else if name === "shield"}

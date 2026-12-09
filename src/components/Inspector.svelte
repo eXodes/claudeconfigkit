@@ -135,7 +135,7 @@
           {@const text = row.state === "unset" ? "" : valueText(row.value)}
           <li class={row.state} style="--hue: var({mark.token})">
             <span class="band"><Icon name={mark.icon} /></span>
-            <span class="name">{mark.label}{#if row.state === "applies"}<b>applies</b>{:else if row.state === "beaten"}<span class="sr">, overridden</span>{/if}</span>
+            <span class="name">{mark.label}{#if row.state === "applies"}<span class="sr">{", "}</span><b>applies</b>{:else if row.state === "beaten"}<span class="sr">, overridden</span>{/if}</span>
             {#if row.state === "unset"}
               <span class="val">not set</span>
             {:else}
