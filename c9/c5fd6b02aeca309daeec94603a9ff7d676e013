@@ -1,0 +1,21 @@
+src/pages/Map.svelte
+  s_1824ba8a075a70::t_5c51369ba7c5ed 107-115,119-120,136-137
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_4aee5a657d2e4d 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c9c5fd6b02aeca309daeec94603a9ff7d676e013",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
