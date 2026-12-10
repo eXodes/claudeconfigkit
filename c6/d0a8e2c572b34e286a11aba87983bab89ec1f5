@@ -1,0 +1,28 @@
+docs/superpowers/specs/2026-12-10-map-relationships-design.md
+  s_1824ba8a075a70::t_f8f6a2b388b5a1 21-23
+  s_1824ba8a075a70::t_25e8213fb02536 130
+  s_1824ba8a075a70::t_7f5438c3183a55 134
+  s_1824ba8a075a70::t_aecfcdcb90d7a1 85
+  s_1824ba8a075a70::t_5b04b7507e88dd 99
+  s_1824ba8a075a70::t_1b00561b57690e 87
+docs/superpowers/plans/2026-12-10-map-relationships.md
+  s_1824ba8a075a70::t_afa486485d0c9b 275-291
+  s_1824ba8a075a70::t_44ffee76d0a54a 5
+  s_1824ba8a075a70::t_88397724591c79 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6d0a8e2c572b34e286a11aba87983bab89ec1f5",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
