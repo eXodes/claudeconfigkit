@@ -179,3 +179,13 @@ it("the preview shows a believable project", async () => {
   for (const s of ["acme-web", "review-pr", "postgres", "~/code/acme-web/.claude/settings.local.json", "Override the default model used by Claude Code."]) expect(text).toContain(s);
   expect(text).not.toContain("demo-shop");
 });
+
+it("the preview marks the Global rows and keeps the mixing rule", async () => {
+  await show(null);
+  const rows = [...document.querySelectorAll(".preview .tree .row")];
+  const labels = rows.filter((r) => r.classList.contains("label"));
+  const global = rows.slice(rows.indexOf(labels[0]), rows.indexOf(labels[1]));
+  const chip = (name: string) => global.find((r) => r.querySelector(".name")?.textContent === name)?.querySelector(".layer-chip");
+  for (const n of ["model", "permissions", "env", "PreToolUse"]) expect(chip(n)?.getAttribute("style")).toContain("var(--layer-global)");
+  expect(chip("claude.ai Calendar")?.getAttribute("style")).toContain("var(--layer-claude-ai)");
+});

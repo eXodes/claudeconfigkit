@@ -68,7 +68,14 @@
   // Sample data for the preview, shaped like the Home view with a project setting selected.
   // A layer shows only in sections whose rows come from more than one layer, as in the app.
   const TREE: [string, [string, [string, string?, LayerKey?, boolean?][]][]][] = [
-    ["Global", [["Settings", [["model"], ["permissions"], ["env"]]], ["Hooks", [["PreToolUse", "error"]]]]],
+    [
+      "Global",
+      [
+        ["Settings", [["model", undefined, "global"], ["permissions", undefined, "global"], ["env", undefined, "global"]]],
+        ["Hooks", [["PreToolUse", "error", "global"]]],
+        ["MCP servers", [["claude.ai Calendar", undefined, "claude-ai"]]],
+      ],
+    ],
     [
       "acme-web",
       [
