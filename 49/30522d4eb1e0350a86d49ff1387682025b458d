@@ -1,0 +1,24 @@
+tests/mock/main.ts
+  s_a8a07da30389ce::t_552d29c9e5532f 26
+  s_a8a07da30389ce::t_e0cdda35299d85 37
+  s_a8a07da30389ce::t_5c05d8ffaeeb14 45
+  s_a8a07da30389ce::t_7ca65242639afe 5
+  s_a8a07da30389ce::t_3a762c77f81f6b 55
+  s_a8a07da30389ce::t_0c7e9d1b67f92f 150-185,187-194,196-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4930522d4eb1e0350a86d49ff1387682025b458d",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
