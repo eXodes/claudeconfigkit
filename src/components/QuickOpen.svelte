@@ -70,7 +70,7 @@
 
 <svelte:window onkeydown={onWindowKey} />
 
-<dialog bind:this={dlg} aria-label="Find config" closedby="any"onkeydown={(e) => e.key === "Escape" && e.stopPropagation()}>
+<dialog bind:this={dlg} aria-label="Find config" closedby="any" onkeydown={(e) => e.key === "Escape" && e.stopPropagation()}>
   <input
     bind:this={input}
     bind:value={query}

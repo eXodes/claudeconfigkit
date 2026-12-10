@@ -95,7 +95,7 @@
     ["Preferences", "Change Claude Code settings, agent models and tracked projects through forms; settings follow the official schema."],
     ["Local checks", "Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings."],
     ["Actions", "Enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project."],
-    ["Find config","Press ⌘K to jump to any page or config item."],
+    ["Find config", "Press ⌘K to jump to any page or config item."],
   ];
 </script>
 

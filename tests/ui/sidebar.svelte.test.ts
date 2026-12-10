@@ -33,6 +33,6 @@ it("Find config opens the dialog", () => {
   expect(document.querySelector("dialog[open]")).not.toBeNull();
 });
 
-it("the dialog closes on a backdrop click", () => {
+it("the dialog opts into light dismiss", () => {
   expect(document.querySelector("dialog")!.getAttribute("closedby")).toBe("any");
 });
