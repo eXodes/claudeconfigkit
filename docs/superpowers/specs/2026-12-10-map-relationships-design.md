@@ -79,7 +79,7 @@ The doc's `Order:` and `Load:` and `Mode:` lines per section are the parse targe
 
 `claude-ai` is a `LayerKey` in `views/layer.ts`, not a scanner `Layer`: `itemLayer()` maps synced skills and claude.ai connector MCP entries to it. Map takes each item's layer from `itemLayer()`, so the claude.ai node appears whenever such items exist. No scanning is added in this change. Desktop stays a neutral node; its own order (managed servers, organization plugins, user extensions) is documented only.
 
-### Graph model (`views/graph.ts`, `lens.ts`)
+### Graph model (`views/graph.ts`)
 
 - Source nodes are layers, not "project": `managed`, `project-local`, `project-shared`, `global`, `plugin`, `claude-ai`, plus a neutral `desktop` node. With a project selected there is one `project-local` and one `project-shared` node for it. In All projects each project contributes its own pair, grouped under the project name below Global. (This is my call; the builder may group differently if the screen tells a better story.)
 - Entry nodes per kind: an MCP server name, a plugin id, a hook (named as its item is, e.g. `PreToolUse:Bash`), a skill, agent or command name, and one node for the memory file group. Settings keys produce no node; the resolver keeps resolving them for Effective.
@@ -100,17 +100,17 @@ The doc's `Order:` and `Load:` and `Mode:` lines per section are the parse targe
 
 ### Map page (`pages/Map.svelte`)
 
-- Node anatomy follows the Layer chip spec: the source node has its layer chip (`LayerMark`) and rank number; a winning entry has the winner's chip and an 18% tint of its hue; an entry with no winner is hollow and neutral; a count (`+2`) names the beaten sources; `off` entries are struck. Edges: applying in the layer hue, beaten dashed `text-3`, loads and merges thin and solid.
+- Node anatomy follows the Layer chip spec: the source node has its layer chip (`LayerMark`) and rank number; a winning entry has the winner's chip and an 18% tint of its hue; an entry with no winner is hollow and neutral; a count (`+2`) names the beaten sources; `off` entries are struck. Edges: applying in the layer hue, beaten dashed `text-3`, loads thin and solid, `provides` solid in the plugin hue, `uses` dotted.
 - A folded node shows the plugin's layer chip, the plugin name and a count; an expanded plugin's members show as ordinary entry nodes. Selecting a plugin or one of its folded nodes expands it; selecting anything else, or the same plugin again, collapses it.
 - The detail line shows the applying source and the beaten sources by layer mark, the rule in one plain sentence (taken from the table), and "Open on Home". For a plugin it lists what the plugin provides by kind; for an agent it lists the skills and servers it uses.
 - Toolbar keeps project select, search, Conflicts only and Show disabled; a kind filter lets the user show one kind or all.
-- Legend: applies, beaten, winner tint, no winner.
+- Legend: applies, beaten, loads, plugin provides, agent uses, winner tint, no winner.
 - Light and dark both checked; 900px still must not clip.
 
 ### Zoom and pan
 
 - Controls in the toolbar: zoom out, current percent, zoom in, and Fit. The percent is a button that resets to 100%.
-- Ctrl/Cmd plus wheel and trackpad pinch (a wheel event with `ctrlKey`) zoom around the pointer; `+`, `-` and `0` do the same when the map has focus. Plain wheel and drag scroll the box as they do today.
+- Ctrl/Cmd plus wheel and trackpad pinch (a wheel event with `ctrlKey`) zoom around the pointer; `+`, `-` and `0` do the same when the map has focus. A plain wheel scrolls the box; the map has no drag.
 - Range 50% to 200%, steps of 10%. Fit chooses the zoom that makes the whole map visible, never above 100%.
 - Zoom scales the SVG through its `viewBox`/width, not a CSS transform on layout, so text stays crisp and hit areas stay right. Text keeps the `xs` token size at 100%.
 - The map opens at 100% and returns to 100% on a project change. It never fits on its own, not even when the window resizes; Fit is only the button. Zoom is not persisted. (Persist later if people ask.)
@@ -127,7 +127,7 @@ The doc's `Order:` and `Load:` and `Mode:` lines per section are the parse targe
 ### Tests
 
 - `tests/relationships.test.ts`: doc `Order:`/`Mode:` lines equal the table; the table covers every `Kind` Map draws.
-- `tests/views/graph.test.ts` and `lens.test.ts` rewritten for the new model: an MCP name in local, project and user picks local with two beaten; a plugin `false` in local beats `true` in project; memory and hooks have no winner and draw `loads` edges; managed beats everything; off plugin hides its servers; settings keys draw no node; a plugin's hooks, servers, skills and agents fold into one node per column with `provides` edges and open into one node each when that plugin is expanded; an agent that shares a name with a project agent is not folded; an agent's `skills` and `mcpServers` frontmatter draw `uses` edges (to the folded row when folded, none for an unknown name, no server edges from a plugin agent).
+- `tests/views/graph.test.ts` rewritten for the new model: an MCP name in local, project and user picks local with two beaten; a plugin `false` in local beats `true` in project; memory and hooks have no winner and draw `loads` edges; managed beats everything; off plugin hides its servers; settings keys draw no node; a plugin's hooks, servers, skills and agents fold into one node per column with `provides` edges and open into one node each when that plugin is expanded; an agent that shares a name with a project agent is not folded; an agent's `skills` and `mcpServers` frontmatter draw `uses` edges (to the folded row when folded, none for an unknown name, no server edges from a plugin agent).
 - Agreement test: Map winner equals Effective winner for the shared kinds across the fixtures.
 - Layout test: six kinds fit in 1080px; rows never overlap.
 - Zoom: a small pure function (clamp, step, fit, anchor point) with unit tests; the page wires it to the controls.

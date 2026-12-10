@@ -142,7 +142,7 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 ### Selection and highlight
 
 - Hover or focus a node to highlight it with everything linked to it, up and down the edges; the rest fades. Click, Enter or Space pins the node. Click it again, click empty space or press Escape to clear.
-- The detail line above the map names the node, which layers apply, which it beats, which it loads or merges from, the off reason, the rule in one sentence, and an "Open on Home" link for a pinned entry. It reserves two lines, so the map does not shift.
+- The detail line above the map names the node, which layers apply, which it beats, which it loads from, the off reason, what a plugin or a folded row provides ("Provides 3 skills, 1 server", counted with the plugin open), the skills and servers an agent uses ("Uses a, b", from its frontmatter; none on a folded row), the rule in one sentence, and an "Open on Home" link for a pinned entry. It reserves two lines, so the map does not shift.
 - Node labels cut first; the full name is in the node's tooltip and the detail line.
 - Search dims nodes whose name does not match, keeping their linked nodes lit. "Conflicts only" lights entries that have a beaten source. With neither a match nor a conflict the page says "No match" or "No conflicts". With no nodes at all it says "Nothing to show for this selection." Search and the filters clear the pinned node.
 
