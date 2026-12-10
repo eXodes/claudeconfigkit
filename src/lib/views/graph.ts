@@ -1,6 +1,6 @@
 import type { Item } from "../scan/model";
 import type { Plugin } from "../scan/plugins";
-import { rank, type RelKind } from "../relationships";
+import { RULES, rank, type RelKind } from "../relationships";
 import { layerMark, type LayerKey } from "./layer";
 import { relations } from "./relations";
 
@@ -65,6 +65,30 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
     edges: [...edges.values()].sort((a, b) => cmp(`${a.from}>${a.to}:${a.kind}`, `${b.from}>${b.to}:${b.kind}`)),
   };
+}
+
+export function only(g: G, col?: Column): G {
+  if (!col) return g;
+  const keep = new Set(g.nodes.filter((n) => n.group === col).map((n) => n.id));
+  const edges = g.edges.filter((e) => keep.has(e.to));
+  for (const e of edges) keep.add(e.from);
+  return { nodes: g.nodes.filter((n) => keep.has(n.id)), edges };
+}
+
+const order = (k: RelKind) => RULES[k].order.map((l) => layerMark(l).label).join(", ");
+
+// The rule behind an entry, as one sentence.
+export function rule(g: G, n: Node): string | undefined {
+  if (n.group === "source") return undefined;
+  const [, kind, ...rest] = n.id.split(":") as [string, RelKind, ...string[]];
+  const into = g.edges.filter((e) => e.to === n.id);
+  if (into.length && into.every((e) => e.from === "src:desktop")) return "Claude Desktop runs its own servers and takes no part in which source applies.";
+  // checked before the note: "pick a project" means nothing where every source counts anyway
+  if (RULES[kind].mode === "all") return `All of these ${kind === "hooks" ? "run" : "load"}; none overrides another.`;
+  if (RULES[kind].namespaced && rest.length > 1) return "A plugin's own entries carry the plugin's name, so they never clash with others.";
+  if (n.note) return n.note;
+  if (kind === "settings" && !n.winner) return `The sources merge; where they set the same key, the first in this order applies: ${order(kind)}.`;
+  return `The first source in this order applies: ${order(kind)}.`;
 }
 
 export function related(g: G, ids: string[]): Set<string> {

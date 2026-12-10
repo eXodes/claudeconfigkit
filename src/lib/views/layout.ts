@@ -6,7 +6,7 @@ export const PAD_L = 24;
 export const GAP = 32;
 export const PAD_R = 8;
 
-const KINDS: [Column, string][] = [
+export const KINDS: [Column, string][] = [
   ["memory", "Memory"],
   ["settings", "Settings"],
   ["mcp", "MCP servers"],

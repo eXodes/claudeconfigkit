@@ -139,8 +139,7 @@ test("neighbours leave the focus ring whole", () => {
   expect(readFileSync("src/components/Sidebar.svelte", "utf8")).toMatch(/a:focus-visible\s*\{\s*position: relative;\s*z-index: 1;/);
 });
 
-// skipped while the Map page is a placeholder; the rewritten page must pass it again
-test.skip("the map viewport leaves the focus ring whole", () => {
+test("the map viewport leaves the focus ring whole", () => {
   const map = readFileSync("src/pages/Map.svelte", "utf8");
   expect(map).toMatch(/\.box\s*\{[^}]*padding: var\(--s1\)/);
   expect(map).toMatch(/svg\s*\{[^}]*overflow: visible/);

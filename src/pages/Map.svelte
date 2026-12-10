@@ -1,5 +1,493 @@
-<script lang="ts"></script>
+<script lang="ts">
+  import { tick } from "svelte";
+  import { app } from "../lib/state.svelte";
+  import { href } from "../lib/router.svelte";
+  import { graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
+  import { layout, KINDS, ROW_H } from "../lib/views/layout";
+  import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
+  import { representative } from "../lib/views/nodeItem";
+  import { projectName } from "../lib/scan/projects";
+  import { layerMark, type LayerKey } from "../lib/views/layer";
+  import Icon from "../components/Icon.svelte";
+  import LayerMark from "../components/LayerMark.svelte";
 
-<div class="page">
-  <h1>Map</h1>
+  const NH = ROW_H - 4;
+  const CHIP = { x: 4, w: 24, h: 16 };
+  // a pinch sends many small deltas and a mouse notch one large one: step once per this much of either
+  const WHEEL_STEP = 50;
+
+  // "" = all projects
+  let choice = $state("");
+  let kind = $state<Column | "">("");
+  let query = $state("");
+  let conflicts = $state(false);
+  let showOff = $state(true);
+  let hover = $state<string | null>(null);
+  let pinned = $state<string | null>(null);
+  let view = $state({ w: 0, h: 0 });
+  let zoom = $state(1);
+  let box: HTMLDivElement;
+
+  const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
+  const project = $derived(shown.includes(choice) ? choice : "");
+  const name = (p: string) => projectName(app.prefs.projectMeta, p);
+  const full = $derived.by(() => {
+    const hidden = (p: string) => !!app.prefs.projectMeta[p]?.hidden;
+    // a plugin installed only in hidden projects is hidden with them
+    const gone = new Set(app.plugins.filter((p) => p.projects?.every(hidden)).map((p) => p.id));
+    const plugins = app.plugins.filter((p) => !gone.has(p.id)).map((p) => (p.projects ? { ...p, projects: p.projects.filter((x) => !hidden(x)) } : p));
+    const items = app.items.filter((i) => (!i.project || shown.includes(i.project)) && !gone.has(i.fromPlugin ?? ""));
+    return graph(items, plugins, { project: project || undefined, showOff: !project || showOff, name });
+  });
+  const kinds = $derived(KINDS.filter(([c]) => full.nodes.some((n) => n.group === c)));
+  const g = $derived(only(full, kind || undefined));
+  const lay = $derived(layout(g, view.w || 800));
+  const byId = $derived(new Map(g.nodes.map((n) => [n.id, n])));
+  const focus = $derived(pinned ?? hover);
+  const lit = $derived(highlight(g, { focus: focus ?? undefined, query, conflicts }));
+  const focused = $derived(focus ? byId.get(focus) : undefined);
+  const into = $derived(focused ? g.edges.filter((e) => e.to === focused.id) : []);
+  const layersBy = (...kinds: Edge["kind"][]) => [...new Set(into.filter((e) => kinds.includes(e.kind)).flatMap((e) => byId.get(e.from)?.layer ?? []))];
+  const link = $derived(pinned ? representative(app.items, pinned, project || undefined)?.id : undefined);
+  const dimmed = (id: string) => lit !== null && !lit.has(id);
+  const label = (l: LayerKey) => layerMark(l).label;
+
+  $effect(() => {
+    if (pinned && !byId.has(pinned)) pinned = null;
+  });
+
+  $effect(() => {
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      view = { w: Math.floor(width), h: Math.floor(height) };
+    });
+    ro.observe(box);
+    return () => ro.disconnect();
+  });
+
+  const fitted = () => fit({ w: lay.width, h: lay.height }, view);
+
+  // Fit once per project; the box has no size until it is first measured, and fit() of nothing is NaN.
+  let fittedFor: string | null = null;
+  $effect(() => {
+    if (fittedFor === project || !view.w || !view.h) return;
+    fittedFor = project;
+    zoom = fitted();
+  });
+
+  async function zoomTo(z: number, at = { x: view.w / 2, y: view.h / 2 }) {
+    if (z === zoom) return;
+    const s = anchor({ x: box.scrollLeft, y: box.scrollTop }, at, zoom, z);
+    zoom = z;
+    await tick();
+    const fitIn = (v: number, max: number) => Math.min(Math.max(0, v), Math.max(0, max));
+    box.scrollTo(fitIn(s.x, box.scrollWidth - box.clientWidth), fitIn(s.y, box.scrollHeight - box.clientHeight));
+  }
+
+  function fitView() {
+    zoom = fitted();
+    box.scrollTo(0, 0);
+  }
+
+  // A wheel listener only stops the page zooming when it is not passive, which Svelte's onwheel is.
+  $effect(() => {
+    let acc = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      acc += e.deltaY;
+      if (Math.abs(acc) < WHEEL_STEP) return;
+      const r = box.getBoundingClientRect();
+      zoomTo(step(zoom, acc < 0 ? 1 : -1), { x: e.clientX - r.left - box.clientLeft, y: e.clientY - r.top - box.clientTop });
+      acc = 0;
+    };
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+  });
+
+  function boxKey(e: KeyboardEvent) {
+    if (e.key === "Escape") return void (pinned = null);
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") zoomTo(step(zoom, 1));
+    else if (e.key === "-") zoomTo(step(zoom, -1));
+    else if (e.key === "0") fitView();
+    else return;
+    e.preventDefault();
+  }
+
+  const clearFocus = () => (pinned = hover = null);
+  const toggle = (n: Node) => (pinned === n.id ? clearFocus() : (pinned = n.id));
+  function key(e: KeyboardEvent, n: Node) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggle(n);
+    }
+  }
+
+  // SVG text does not ellipsize, so labels are cut to the measured width of the node font
+  const pen = document.createElement("canvas").getContext("2d")!;
+  let font = $state("");
+  $effect(() => {
+    const cs = getComputedStyle(box.querySelector("text") ?? box);
+    font = pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  });
+  function cut(s: string, max: number) {
+    pen.font = font;
+    if (pen.measureText(s).width <= max) return s;
+    let n = s.length;
+    while (n > 1 && pen.measureText(s.slice(0, n) + "…").width > max) n--;
+    return s.slice(0, n) + "…";
+  }
+  const width = (s: string) => ((pen.font = font), pen.measureText(s).width);
+
+  const sourceText =(n: Node) => (n.detail && !project ? `${n.label} · ${n.detail}` : n.label);
+  function title(n: Node) {
+    if (n.group === "source") return `${n.label}${n.detail ? ` (${n.detail})` : ""}${n.rank !== undefined ? `, rank ${n.rank + 1}` : ""}`;
+    const parts = [n.label];
+    if (n.winner) parts.push(`${n.state === "off" ? "set" : "applies"} from ${label(n.winner)}`);
+    if (n.beaten) parts.push(`beats ${n.beaten}`);
+    if (n.state === "off") parts.push(`off: ${n.reason}`);
+    return parts.join(", ");
+  }
+</script>
+
+<div class="page map">
+  <header class="page-head">
+    <h1>Map</h1>
+    <label>
+      Project
+      <select value={project} onchange={(e) => { choice = e.currentTarget.value; clearFocus(); }}>
+        <option value="">All projects</option>
+        {#each shown as p}<option value={p}>{name(p)}</option>{/each}
+      </select>
+    </label>
+  </header>
+
+  <div class="toolbar">
+    <label>
+      Search
+      <input type="search" bind:value={query} oninput={clearFocus} placeholder="Filter by name" />
+    </label>
+    <label>
+      Kind
+      <select bind:value={kind} onchange={clearFocus}>
+        <option value="">All kinds</option>
+        {#each kinds as [c, l]}<option value={c}>{l}</option>{/each}
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" bind:checked={conflicts} onchange={clearFocus} /> Conflicts only</label>
+    {#if project}
+      <label class="check"><input type="checkbox" bind:checked={showOff} onchange={clearFocus} /> Show disabled</label>
+    {/if}
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" aria-label="Zoom out" disabled={zoom <= MIN} onclick={() => zoomTo(step(zoom, -1))}>−</button>
+      <button type="button" class="pct" aria-label="Zoom {Math.round(zoom * 100)}%, reset to fit" onclick={fitView}>{Math.round(zoom * 100)}%</button>
+      <button type="button" aria-label="Zoom in" disabled={zoom >= MAX} onclick={() => zoomTo(step(zoom, 1))}>+</button>
+      <button type="button" aria-label="Fit the map in view" onclick={fitView}>Fit</button>
+    </div>
+  </div>
+
+  <span class="sr" aria-live="polite">{pinned ? (byId.get(pinned)?.label ?? "") : ""}</span>
+  <div class="detail">
+    {#if focused}
+      <strong>{focused.group === "source" ? sourceText(focused) : focused.label}</strong>
+      {#each layersBy("applies") as l}
+        <span class="who"><LayerMark layer={l} decorative /> {label(l)} applies</span>
+      {/each}
+      {#each [["beats", layersBy("beaten")], ["from", layersBy("loads", "merges")]] as const as [word, ls]}
+        {#if ls.length}
+          <span class="who muted">{word} {#each ls as l}<LayerMark layer={l} decorative /> {label(l)}{" "}{/each}</span>
+        {/if}
+      {/each}
+      {#if focused.state === "off"}<span class="muted">Off: {focused.reason}</span>{/if}
+      {#if rule(g, focused)}<span class="muted">{rule(g, focused)}</span>{/if}
+      {#if link}<a href={href("home", link)}>Open on Home</a>{/if}
+    {:else}
+      <span class="muted">Hover or select a node to see which source applies.</span>
+    {/if}
+  </div>
+
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+  <div
+    class="box"
+    bind:this={box}
+    tabindex="0"
+    role="region"
+    aria-label="Map. Plus and minus zoom, 0 fits."
+    onkeydown={boxKey}
+    onclick={(e) => !(e.target as Element).closest(".node") && (pinned = null)}
+  >
+    <svg
+      width={lay.width * zoom}
+      height={lay.height * zoom}
+      viewBox="0 0 {lay.width} {lay.height}"
+      role="group"
+      aria-label="Which source applies for each memory file, setting, MCP server, plugin, skill and agent"
+    >
+      {#each lay.columns as c}
+        <text class="head" x={c.x} y={ROW_H / 2} dominant-baseline="middle">{c.label}</text>
+      {/each}
+      {#each g.edges as e}
+        {@const a = lay.pos[e.from]}
+        {@const b = lay.pos[e.to]}
+        {@const src = byId.get(e.from)}
+        {#if a && b}
+          {@const x1 = a.x + lay.colW}
+          {@const mx = (x1 + b.x) / 2}
+          <path
+            d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}"
+            class="edge {e.kind}"
+            class:dim={dimmed(e.from) || dimmed(e.to)}
+            style={e.kind === "applies" && src?.layer ? `--hue: var(${layerMark(src.layer).token})` : undefined}
+          />
+        {/if}
+      {/each}
+      {#each g.nodes as n (n.id)}
+        {@const p = lay.pos[n.id]}
+        {@const chip = n.group === "source" ? n.layer : n.winner}
+        {@const m = chip ? layerMark(chip) : undefined}
+        {@const tag = n.group === "source" ? (n.rank !== undefined ? String(n.rank + 1) : "") : n.state === "off" ? "off" : n.beaten ? `+${n.beaten}` : ""}
+        {@const left = m ? CHIP.x + CHIP.w + 5 : 8}
+        <g
+          transform="translate({p.x} {p.y - NH / 2})"
+          class="node"
+          class:source={n.group === "source"}
+          class:wins={n.group !== "source" && n.winner && n.state !== "off"}
+          class:hollow={n.group !== "source" && (!n.winner || n.state === "off")}
+          class:off={n.state === "off"}
+          class:dim={dimmed(n.id)}
+          class:pinned={pinned === n.id}
+          style={m ? `--hue: var(${m.token})` : undefined}
+          role="button"
+          tabindex="0"
+          aria-pressed={pinned === n.id}
+          onpointerenter={() => (hover = n.id)}
+          onpointerleave={() => (hover = null)}
+          onfocus={() => (hover = n.id)}
+          onblur={() => (hover = null)}
+          onclick={() => toggle(n)}
+          onkeydown={(e) => key(e, n)}
+        >
+          <title>{title(n)}</title>
+          <rect width={lay.colW} height={NH} rx="6" />
+          {#if m}
+            <rect class="chip" x={CHIP.x} y={(NH - CHIP.h) / 2} width={CHIP.w} height={CHIP.h} rx={CHIP.h / 2} />
+            <g class="mark" transform="translate({CHIP.x + (CHIP.w - 13) / 2} {(NH - 13) / 2})"><Icon name={m.icon} size={13} /></g>
+          {/if}
+          <text class="label" x={left} y={NH / 2} dominant-baseline="middle">
+            {cut(n.group === "source" ? sourceText(n) : n.label, lay.colW - left - (tag ? 14 + width(tag) : 8))}
+          </text>
+          {#if tag}<text class="tag" x={lay.colW - 8} y={NH / 2} text-anchor="end" dominant-baseline="middle">{tag}</text>{/if}
+        </g>
+      {/each}
+    </svg>
+  </div>
+
+  {#if !g.nodes.length}
+    <p class="muted">Nothing to show for this selection.</p>
+  {:else if lit?.size === 0}
+    <p class="muted">{query.trim() ? "No match" : "No conflicts"}</p>
+  {/if}
+  <ul class="legend">
+    <li><span class="sw applies"></span> applies, in the winner's colour</li>
+    <li><span class="sw beaten"></span> beaten</li>
+    <li><span class="sw loads"></span> loads or merges</li>
+    <li><span class="tint wins"></span> winner</li>
+    <li><span class="tint hollow"></span> no winner or off</li>
+  </ul>
 </div>
+
+<style>
+  .map {
+    display: flex;
+    flex-direction: column;
+  }
+  label select,
+  label input[type="search"] {
+    margin-left: var(--s2);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+    margin-bottom: var(--s2);
+  }
+  .zoom {
+    display: flex;
+    gap: var(--s1);
+    margin-left: auto;
+  }
+  .zoom button {
+    min-width: var(--s6);
+    padding-inline: var(--s2);
+  }
+  .pct {
+    font-variant-numeric: tabular-nums;
+  }
+  /* two lines reserved, so hovering a node with a long rule does not shift the map */
+  .detail {
+    min-height: calc(2lh + var(--s1));
+    margin-bottom: var(--s2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s3);
+    align-items: center;
+  }
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+  .box {
+    flex: 1;
+    min-height: 16rem;
+    overflow: auto;
+    /* room for the focus glow of the outermost nodes */
+    padding: var(--s1);
+    border-radius: var(--r-md);
+    background: var(--panel);
+  }
+  svg {
+    display: block;
+    overflow: visible;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--text-3);
+    stroke-width: 1;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .edge.applies {
+    stroke: var(--hue);
+    stroke-width: 1.8;
+  }
+  .edge.beaten {
+    stroke-width: 1.2;
+    stroke-dasharray: 5 3;
+  }
+  .node {
+    cursor: pointer;
+    outline: none;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .node rect {
+    fill: var(--panel);
+    stroke: var(--line);
+    stroke-width: 1;
+    transition:
+      fill var(--dur-fast) var(--ease-out),
+      stroke var(--dur-fast) var(--ease-out);
+  }
+  .node.source rect {
+    stroke: var(--hue, var(--text-3));
+    stroke-width: 1.5;
+  }
+  .node.wins rect {
+    fill: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    stroke: none;
+  }
+  .node:hover rect,
+  .node:focus-visible rect,
+  .node.pinned rect {
+    fill: var(--sel);
+  }
+  .node:hover,
+  .node:focus-visible,
+  .node.pinned {
+    --text-2: var(--sel-text);
+    --text-3: var(--sel-text);
+  }
+  /* SVG takes no box-shadow; the drop shadow is the same glow. */
+  .node:focus-visible rect {
+    stroke: var(--accent);
+    stroke-width: 2;
+    filter: drop-shadow(0 0 3px var(--accent));
+  }
+  /* after the node states, so the chip keeps its own fill whatever the node does */
+  .node rect.chip {
+    fill: color-mix(in srgb, var(--hue) 14%, var(--panel));
+    stroke: none;
+    filter: none;
+  }
+  .node.wins rect.chip {
+    fill: none;
+  }
+  .mark {
+    color: var(--hue);
+    pointer-events: none;
+  }
+  .node.off text.label {
+    fill: var(--text-2);
+    text-decoration: line-through;
+  }
+  .dim {
+    opacity: 0.15;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  text {
+    font-size: var(--t-xs);
+    fill: var(--text);
+    pointer-events: none;
+  }
+  text.head {
+    fill: var(--text-2);
+    font-weight: 600;
+  }
+  text.tag {
+    fill: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s4);
+    list-style: none;
+    margin: var(--s2) 0 0;
+    padding: 0;
+    color: var(--text-2);
+    font-size: var(--t-sm);
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+  .sw {
+    display: inline-block;
+    width: var(--s5);
+    border-top: 1px solid var(--text-3);
+  }
+  .sw.applies {
+    border-top: 2px solid var(--text);
+  }
+  .sw.beaten {
+    border-top: 1px dashed var(--text-3);
+  }
+  .tint {
+    display: inline-block;
+    width: var(--s5);
+    height: var(--s3);
+    border-radius: var(--r-sm);
+  }
+  .tint.wins {
+    --hue: var(--layer-global);
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+  }
+  .tint.hollow {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* Forced colours drop the tint, so a winning node needs a line of its own. */
+  @media (forced-colors: active) {
+    .node.wins rect:not(.chip) {
+      stroke: CanvasText;
+      stroke-width: 2;
+    }
+  }
+</style>

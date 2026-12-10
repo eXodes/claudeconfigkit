@@ -11,6 +11,8 @@ const SYNCED = `${H}/.claude/plugins/synced/acct/stripe-uuid`;
 const j = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 const MANAGED = "/Library/Application Support/ClaudeCode/managed-settings.json";
 const DESKTOP = `${H}/Library/Application Support/Claude/claude_desktop_config.json`;
+const EMPTY = `${H}/work/empty`;
+const GITHUB = { type: "http", url: "https://api.github.example/mcp" };
 const home = homeFiles();
 const read = (path: string) => JSON.parse(home[path]);
 const claudeJson = read(`${H}/.claude.json`);
@@ -35,6 +37,7 @@ const host = createMemoryHost({
     ...read(`${APP}/.claude/settings.json`),
     cleanupPeriodDays: 7,
     permissions: { allow: ["Bash(git diff *)"], deny: ["Read(.env)"] },
+    enabledPlugins: { "fmt@acme": true },
   }),
   // `env` merges all three layers: `FOO` is beaten in global and project and wins in project local, and one value is a 200-character unbroken string;
   // `PreToolUse` hooks in global and project local run together (all mode, no single result).
@@ -45,14 +48,21 @@ const host = createMemoryHost({
     permissions: { allow: ["Bash(./scripts/audit.sh)"], defaultMode: "acceptEdits" },
     env: { FOO: "2", LONG_TOKEN: "x".repeat(200) },
     hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "./scripts/audit.sh" }] }] },
+    enabledPlugins: { "fmt@acme": false },
   }),
   [DESKTOP]: j({
     ...desktopConfig,
     mcpServers: { ...desktopConfig.mcpServers, database: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres"] } },
   }),
-  // claude.ai connectors, a synced plugin and a synced skill, so every layer mark shows somewhere
+  // claude.ai connectors, a synced plugin and a synced skill, so every layer mark shows somewhere.
+  // Map cases: MCP `github` in global, project and project local (local applies, two beaten);
+  // `fmt@acme` on in the project and off in project local; `CLAUDE.md` in global and the project (all load);
+  // the plugin's `deploy` skill beside the global one (namespaced, no clash); agent `reviewer` in global and the project;
+  // a second project with nothing set.
   [`${H}/.claude.json`]: j({
     ...claudeJson,
+    mcpServers: { ...claudeJson.mcpServers, github: GITHUB },
+    projects: { ...claudeJson.projects, [APP]: { ...claudeJson.projects[APP], mcpServers: { ...claudeJson.projects[APP].mcpServers, github: GITHUB } } },
     claudeAiMcpEverConnected: ["claude.ai Gmail", "claude.ai Exa"],
     mcpNeedsAuthNoticed: ["claude.ai Exa"],
   }),
@@ -74,6 +84,7 @@ const host = createMemoryHost({
   [`${H}/.claude/plugins/synced/acct/notes/.claude-plugin/plugin.json`]: j({ name: "notes", description: "Synced from claude.ai." }),
   [`${APP}/.mcp.json`]: j({
     mcpServers: {
+      github: GITHUB,
       shared: { type: "http", url: "https://example.com/shared/a/very/long/path/that/has/to/wrap/inside/the/pane?api_key=mock123456", headers: { Authorization: "Bearer mock" } },
       database: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres", "--api-key=mock123456"], env: { DATABASE_URL: "postgres://u:p@db/app", LOG_LEVEL: "debug" } },
     },
@@ -103,7 +114,10 @@ const host = createMemoryHost({
     "| --- | --- |",
     "| staging | https://staging.example.com |",
   ].join("\n"),
-  [`${paths(H).appData}/prefs.json`]: j({ projects: [APP] }),
+  [`${PLUGIN}/skills/deploy/SKILL.md`]: "---\nname: deploy\ndescription: Deploy through the plugin's pipeline\n---\nbody\n",
+  [`${APP}/.claude/agents/reviewer.md`]: "---\nname: reviewer\ndescription: Reviews this app\n---\nbody\n",
+  [`${EMPTY}/README.md`]: "# Empty\n",
+  [`${paths(H).appData}/prefs.json`]: j({ projects: [APP, EMPTY] }),
 });
 
 const { desktop } = fakeDesktop(host);

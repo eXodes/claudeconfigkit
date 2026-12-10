@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnOf, graph, highlight, related, type Node } from "../../src/lib/views/graph";
+import { columnOf, graph, highlight, only, related, rule, type Node } from "../../src/lib/views/graph";
 import type { Item } from "../../src/lib/scan/model";
 import type { Plugin } from "../../src/lib/scan/plugins";
 
@@ -115,6 +115,61 @@ describe("graph", () => {
   it("is empty for no items", () => {
     expect(graph([], [], opts)).toEqual({ nodes: [], edges: [] });
     expect(graph([], [], { showOff: false, name })).toEqual({ nodes: [], edges: [] });
+  });
+});
+
+describe("only", () => {
+  const its = [...three, item({ kind: "memory", name: "CLAUDE.md" }), item({ kind: "hook", name: "Stop", ...shared })];
+  const g = graph(its, [], opts);
+
+  it("keeps every node without a column", () => {
+    expect(only(g)).toBe(g);
+  });
+
+  it("keeps one column and only the sources that draw into it", () => {
+    const m = only(g, "settings");
+    expect(m.nodes.map((x) => x.id)).toEqual(["entry:hooks:Stop", "src:project-shared:/p"]);
+    expect(edges(m)).toEqual(["src:project-shared:/p>entry:hooks:Stop:loads"]);
+  });
+});
+
+describe("rule", () => {
+  const its = [
+    ...three,
+    item({ kind: "memory", name: "CLAUDE.md" }),
+    item({ kind: "hook", name: "Stop" }),
+    item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }),
+    item({ kind: "setting", name: "permissions", value: { allow: ["B"] }, ...shared }),
+    item({ kind: "setting", name: "maxEffortLevel", value: "high" }),
+    item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "fmt@acme" }),
+    item({ kind: "mcp", name: "fs", layer: "desktop" }),
+  ];
+  const at = (g: ReturnType<typeof graph>, id: string) => rule(g, node(g, id)!);
+  const g = graph(its, [], opts);
+
+  it("names the order for an entry with a winner", () => {
+    expect(at(g, "entry:mcp:github")).toBe("The first source in this order applies: Managed, Project local, Project, Global, Plugin, claude.ai.");
+  });
+
+  it("says every source counts where nothing is beaten, even before a project is picked", () => {
+    expect(at(g, "entry:memory:CLAUDE.md")).toBe("All of these load; none overrides another.");
+    expect(at(g, "entry:hooks:Stop")).toBe("All of these run; none overrides another.");
+    const open = graph([item({ kind: "memory", name: "CLAUDE.md", ...shared })], [], { showOff: true, name });
+    expect(at(open, "entry:memory:CLAUDE.md")).toBe("All of these load; none overrides another.");
+  });
+
+  it("explains a merge, a key with its own rule and a plugin's namespaced entry", () => {
+    expect(at(g, "entry:settings:permissions")).toBe("The sources merge; where they set the same key, the first in this order applies: Managed, Project local, Project, Global.");
+    expect(at(g, "entry:settings:maxEffortLevel")).toBe("The lowest cap wins, even from a lower source.");
+    expect(at(g, "entry:skills:fmt:deploy")).toBe("A plugin's own entries carry the plugin's name, so they never clash with others.");
+  });
+
+  it("keeps Claude Desktop out of the order", () => {
+    expect(at(g, "entry:mcp:fs")).toBe("Claude Desktop runs its own servers and takes no part in which source applies.");
+  });
+
+  it("has no rule for a source", () => {
+    expect(rule(g, node(g, "src:global")!)).toBeUndefined();
   });
 });
 
