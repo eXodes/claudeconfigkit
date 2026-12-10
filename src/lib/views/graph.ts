@@ -2,7 +2,7 @@ import type { Item } from "../scan/model";
 import type { Plugin } from "../scan/plugins";
 import { RULES, rank, type RelKind } from "../relationships";
 import { layerMark, type LayerKey } from "./layer";
-import { relations } from "./relations";
+import { placeOf, relations } from "./relations";
 
 export type Column = "memory" | "settings" | "mcp" | "plugins" | "skills" | "agents";
 export type Node = {
@@ -56,7 +56,7 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   // Claude Desktop runs its own servers: it loads them and never takes part in which source applies
   for (const i of items) {
     if (i.error || i.layer !== "desktop" || i.kind !== "mcp") continue;
-    const id = `entry:mcp:${i.name}`;
+    const id = `entry:mcp:${placeOf(i)!.key}`;
     if (!nodes.has(id)) nodes.set(id, { id, label: i.name, group: "mcp", beaten: 0 });
     edge(source("desktop"), id, "loads");
   }
@@ -82,10 +82,13 @@ export function rule(g: G, n: Node): string | undefined {
   if (n.group === "source") return undefined;
   const [, kind, ...rest] = n.id.split(":") as [string, RelKind, ...string[]];
   const into = g.edges.filter((e) => e.to === n.id);
-  if (into.length && into.every((e) => e.from === "src:desktop")) return "Claude Desktop runs its own servers and takes no part in which source applies.";
+  const from = (...ids: string[]) => into.length > 0 && into.every((e) => ids.includes(e.from));
+  if (from("src:desktop")) return "Claude Desktop runs its own servers and takes no part in which source applies.";
   // checked before the note: "pick a project" means nothing where every source counts anyway
   if (RULES[kind].mode === "all") return `All of these ${kind === "hooks" ? "run" : "load"}; none overrides another.`;
   if (RULES[kind].namespaced && rest.length > 1) return "A plugin's own entries carry the plugin's name, so they never clash with others.";
+  if (kind === "mcp" && from("src:plugin", "src:claude-ai"))
+    return "Plugin servers and claude.ai connectors are matched by endpoint, not name; Map does not compare endpoints, so this one never beats or loses to another.";
   if (n.note) return n.note;
   if (kind === "settings" && !n.winner) return `The sources merge; where they set the same key, the first in this order applies: ${order(kind)}.`;
   return `The first source in this order applies: ${order(kind)}.`;

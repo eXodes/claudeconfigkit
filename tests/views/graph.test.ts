@@ -57,11 +57,11 @@ describe("graph", () => {
     const list: Plugin[] = [{ id: "sp@m", source: "marketplace", enabled: false }];
     const its = [item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "on" })];
     const g = graph(its, list, opts);
-    expect(node(g, "entry:mcp:x")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
-    expect(edges(g)).toContain("src:plugin>entry:mcp:x:loads");
-    const h = graph(its, list, { ...opts, showOff: false });
-    expect(node(h, "entry:mcp:x")).toBeUndefined();
-    expect(h.edges.some((e) => e.to === "entry:mcp:x")).toBe(false);
+    expect(node(g, "entry:mcp:plugin:sp:x")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
+    expect(edges(g)).toContain("src:plugin>entry:mcp:plugin:sp:x:loads");
+    const h = graph([...its, item({ kind: "mcp", name: "plugin:sp:x", layer: "desktop" })], list, { ...opts, showOff: false });
+    expect(node(h, "entry:mcp:plugin:sp:x")).toBeUndefined();
+    expect(h.edges.some((e) => e.to === "entry:mcp:plugin:sp:x")).toBe(false);
     expect(node(h, "entry:mcp:on")).toBeDefined();
   });
 
@@ -95,17 +95,19 @@ describe("graph", () => {
     expect(graph(three, [], opts).nodes.some((x) => x.id === "src:claude-ai")).toBe(false);
     const g = graph([...three, item({ kind: "mcp", name: "github", keyPath: ["claudeAiMcpEverConnected"] })], [], opts);
     expect(node(g, "src:claude-ai")).toMatchObject({ layer: "claude-ai", rank: 5 });
-    expect(edges(g)).toContain("src:claude-ai>entry:mcp:github:beaten");
+    expect(edges(g)).toContain("src:claude-ai>entry:mcp:claude-ai:github:applies");
+    expect(node(g, "entry:mcp:github")).toMatchObject({ winner: "project-local", beaten: 2 });
   });
 
-  it("Desktop MCP loads from a neutral Desktop source and never loses", () => {
+  it("Desktop MCP loads from a neutral Desktop source into its own entries", () => {
     const g = graph([...three, item({ kind: "mcp", name: "github", layer: "desktop" }), item({ kind: "mcp", name: "fs", layer: "desktop" })], [], opts);
     expect(node(g, "src:desktop")).toMatchObject({ group: "source", layer: "desktop", beaten: 0 });
     expect(node(g, "src:desktop")?.rank).toBeUndefined();
-    expect(edges(g)).toContain("src:desktop>entry:mcp:github:loads");
-    expect(edges(g)).toContain("src:desktop>entry:mcp:fs:loads");
+    expect(edges(g)).toContain("src:desktop>entry:mcp:desktop:github:loads");
+    expect(edges(g)).toContain("src:desktop>entry:mcp:desktop:fs:loads");
+    expect(g.edges.some((e) => e.from === "src:desktop" && e.to === "entry:mcp:github")).toBe(false);
     expect(node(g, "entry:mcp:github")).toMatchObject({ winner: "project-local", beaten: 2 });
-    expect(node(g, "entry:mcp:fs")).toMatchObject({ group: "mcp", beaten: 0 });
+    expect(node(g, "entry:mcp:desktop:github")).toMatchObject({ label: "github", group: "mcp", beaten: 0 });
   });
 
   it("ignores items with an error", () => {
@@ -143,6 +145,8 @@ describe("rule", () => {
     item({ kind: "setting", name: "maxEffortLevel", value: "high" }),
     item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "fmt@acme" }),
     item({ kind: "mcp", name: "fs", layer: "desktop" }),
+    item({ kind: "mcp", name: "github", layer: "plugin", fromPlugin: "fmt@acme" }),
+    item({ kind: "mcp", name: "github", keyPath: ["claudeAiMcpEverConnected"] }),
   ];
   const at = (g: ReturnType<typeof graph>, id: string) => rule(g, node(g, id)!);
   const g = graph(its, [], opts);
@@ -164,8 +168,14 @@ describe("rule", () => {
     expect(at(g, "entry:skills:fmt:deploy")).toBe("A plugin's own entries carry the plugin's name, so they never clash with others.");
   });
 
+  it("keeps plugin servers and claude.ai connectors out of the order", () => {
+    const own = "Plugin servers and claude.ai connectors are matched by endpoint, not name; Map does not compare endpoints, so this one never beats or loses to another.";
+    expect(at(g, "entry:mcp:plugin:fmt:github")).toBe(own);
+    expect(at(g, "entry:mcp:claude-ai:github")).toBe(own);
+  });
+
   it("keeps Claude Desktop out of the order", () => {
-    expect(at(g, "entry:mcp:fs")).toBe("Claude Desktop runs its own servers and takes no part in which source applies.");
+    expect(at(g, "entry:mcp:desktop:fs")).toBe("Claude Desktop runs its own servers and takes no part in which source applies.");
   });
 
   it("has no rule for a source", () => {

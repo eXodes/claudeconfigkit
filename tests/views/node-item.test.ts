@@ -32,13 +32,21 @@ describe("representative", () => {
     const its = [item({ kind: "mcp", name: "a" }), item({ kind: "mcp", name: "a", layer: "project-local", project: "/p" }), item({ kind: "mcp", name: "a", layer: "desktop" })];
     expect(representative(its, "entry:mcp:a", "/p")?.id).toBe(its[1].id);
     expect(representative(its, "entry:mcp:a", "/q")?.id).toBe(its[0].id);
-    expect(representative([its[2]], "entry:mcp:a")?.id).toBe(its[2].id);
+    expect(representative([its[2]], "entry:mcp:a")).toBeUndefined();
+    expect(representative(its, "entry:mcp:desktop:a")?.id).toBe(its[2].id);
   });
 
   it("resolves a namespaced plugin skill by its prefixed name", () => {
     const its = [item({ kind: "skill", name: "deploy" }), item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "sp@m" })];
     expect(representative(its, "entry:skills:sp:deploy")?.id).toBe(its[1].id);
     expect(representative(its, "entry:skills:deploy")?.id).toBe(its[0].id);
+  });
+
+  it("resolves plugin servers and claude.ai connectors to their own entries", () => {
+    const its = [item({ kind: "mcp", name: "x" }), item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "x", keyPath: ["claudeAiMcpEverConnected"] })];
+    expect(representative(its, "entry:mcp:x")?.id).toBe(its[0].id);
+    expect(representative(its, "entry:mcp:plugin:sp:x")?.id).toBe(its[1].id);
+    expect(representative(its, "entry:mcp:claude-ai:x")?.id).toBe(its[2].id);
   });
 
   it("skips items with an error", () => {

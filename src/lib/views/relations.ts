@@ -27,14 +27,19 @@ const OFF_HERE = "Disabled in this project";
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const stateOff = (s?: McpState) => (s && !s.enabled ? (s.locked ?? s.localLocked ?? OFF_HERE) : undefined);
 
-// Where an item sits: a namespaced plugin entry (skill, command) is named <plugin>:<name> and never meets another source.
-export function placeOf(i: Item): { kind: RelKind; layer: LayerKey; name: string; spaced: boolean } | undefined {
+// Where an item sits, and the key of the entry it joins. A namespaced plugin entry (skill, command) is named
+// <plugin>:<name> and a plugin's server plugin:<plugin>:<name>, as Claude Code names them, so neither meets another source.
+// Claude Code matches plugin servers and claude.ai connectors to other servers by endpoint, which Map does not compare,
+// so connectors keep their own key too. A Claude Desktop server belongs to another app and has its own key.
+export function placeOf(i: Item): { kind: RelKind; layer: LayerKey; name: string; key: string; spaced: boolean } | undefined {
   const kind = relKind(i.kind);
   if (!kind) return undefined;
   const layer = isManaged(i) ? "managed" : itemLayer(i);
   const short = i.fromPlugin?.split("@")[0];
-  const spaced = layer === "plugin" && !!short && !!RULES[kind].namespaced;
-  return { kind, layer, name: spaced ? `${short}:${i.name}` : i.name, spaced };
+  const spaced = layer === "plugin" && !!short && (!!RULES[kind].namespaced || kind === "mcp");
+  const name = !spaced ? i.name : kind === "mcp" ? `plugin:${short}:${i.name}` : `${short}:${i.name}`;
+  const apart = kind === "mcp" && (layer === "claude-ai" || layer === "desktop");
+  return { kind, layer, name, key: apart ? `${layer}:${name}` : name, spaced };
 }
 
 // Which source applies for each named entry. Without a project, an entry that a project defines has no winner,
@@ -49,10 +54,9 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
   for (const i of live) {
     const place = placeOf(i);
     if (!place) continue;
-    const { kind, layer, name, spaced } = place;
+    const { kind, layer, name, key, spaced } = place;
     if (!spaced && rank(kind, layer) < 0) continue;
-    const short = i.fromPlugin?.split("@")[0];
-    const id = `${kind}:${name}`;
+    const id = `${kind}:${key}`;
     let g = groups.get(id);
     if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set(), sites: new Map() }));
     if (i.project && (layer === "project-shared" || layer === "project-local")) {
@@ -61,8 +65,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
     }
     if (g.sources.has(layer)) continue;
     const record = layer === "plugin" && i.fromPlugin ? records.get(i.fromPlugin) : undefined;
-    // Claude Code names a plugin's server plugin:<plugin>:<server> in its per-project toggles
-    const off = record && pluginOff(record) ? "Plugin disabled here" : layer === "plugin" && kind === "mcp" ? stateOff(states.get(`plugin:${short}:${i.name}`)) : undefined;
+    const off = record && pluginOff(record) ? "Plugin disabled here" : layer === "plugin" && kind === "mcp" ? stateOff(states.get(name)) : undefined;
     g.sources.set(layer, { layer, value: i.value, ...(off ? { off } : {}) });
   }
 

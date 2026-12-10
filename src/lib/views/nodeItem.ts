@@ -15,6 +15,6 @@ export function representative(items: Item[], nodeId: string, project?: string):
     return r < 0 ? Infinity : r;
   };
   return pool
-    .filter((i) => { const p = placeOf(i); return p?.kind === head && p.name === tail; })
+    .filter((i) => { const p = placeOf(i); return p?.kind === head && p.key === tail; })
     .sort((a, b) => order(a) - order(b))[0];
 }

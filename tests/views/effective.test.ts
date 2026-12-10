@@ -27,6 +27,15 @@ describe("effective", () => {
     expect(r.cells).toEqual({ global: { itemId: g.id, value: "a" }, "project-local": { itemId: l.id, value: "b" } });
     expect(r).toMatchObject({ mode: "override", winner: "project-local", result: "b", contributes: ["project-local"], flags: ["overridden"] });
   });
+  it("a key where the strictest value wins has no winner, and every layer counts", () => {
+    const r = setting("maxEffortLevel", "high", "low");
+    expect(r).toMatchObject({ mode: "all", contributes: ["project-local", "global"] });
+    expect(r.winner).toBeUndefined();
+    expect(r.flags).not.toContain("overridden");
+    const managed = row(effective([item({ kind: "setting", name: "maxEffortLevel", value: "high" }), item({ kind: "setting", name: "maxEffortLevel", value: "low", layer: "managed" })], "/p"), "setting:maxEffortLevel");
+    expect(managed).toMatchObject({ managed: true, contributes: ["global"] });
+    expect(managed.winner).toBeUndefined();
+  });
   it("the same value in two layers is not flagged", () => {
     expect(setting("model", "a", "a").flags).toEqual([]);
   });

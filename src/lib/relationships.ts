@@ -29,14 +29,10 @@ export const SETTING_RULES: { whole: ReadonlySet<string>; noSingleWinner: Readon
   whole: new Set(["fallbackModel", "modelPicker"]),
   noSingleWinner: new Map([
     ["disableClaudeAiConnectors", "The strictest value wins, even from a lower source."],
-    ["permissions.blockReadsOutsideWorkingDirectories", "The strictest value wins, even from a lower source."],
-    ["permissions.blockWritesOutsideWorkingDirectories", "The strictest value wins, even from a lower source."],
-    ["permissions.denyInsteadOfPrompting", "The strictest value wins, even from a lower source."],
     ["crossSessionInbound", "The strictest value wins, even from a lower source."],
     ["maxEffortLevel", "The lowest cap wins, even from a lower source."],
     ["availableModels", "The strictest value wins, even from a lower source."],
     ["modelPicker", "Files in a repository are ignored; only managed, --settings and user count."],
-    ["permissions.defaultMode", "The values auto and bypassPermissions never apply from a repository file."],
   ]),
 };
 

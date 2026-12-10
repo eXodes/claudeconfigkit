@@ -25,11 +25,21 @@ describe("relations", () => {
     });
   });
 
-  it("managed MCP beats global, and global beats a claude.ai connector", () => {
+  it("managed MCP beats global", () => {
     expect(entry(relations([item({ kind: "mcp", name: "a" }), item({ kind: "mcp", name: "a", layer: "managed" })], [], "/p"), "mcp:a").winner).toBe("managed");
     const remote = item({ kind: "mcp", name: "a", file: "/h/.claude/remote-settings.json" });
     expect(entry(relations([item({ kind: "mcp", name: "a", ...shared }), remote], [], "/p"), "mcp:a")).toMatchObject({ winner: "managed", sources: ["managed", "project-shared"] });
-    expect(entry(relations([item({ kind: "mcp", name: "c", ...connector }), item({ kind: "mcp", name: "c" })], [], "/p"), "mcp:c")).toMatchObject({ winner: "global", beaten: ["claude-ai"] });
+  });
+
+  it("plugin servers and claude.ai connectors are their own entries, never beating or losing to a same-name server", () => {
+    const es = relations([
+      item({ kind: "mcp", name: "c", ...connector }),
+      item({ kind: "mcp", name: "c" }),
+      item({ kind: "mcp", name: "c", layer: "plugin", fromPlugin: "sp@m" }),
+    ], [], "/p");
+    expect(entry(es, "mcp:c")).toMatchObject({ winner: "global", sources: ["global"], beaten: [] });
+    expect(entry(es, "mcp:claude-ai:c")).toMatchObject({ name: "c", winner: "claude-ai", sources: ["claude-ai"], beaten: [] });
+    expect(entry(es, "mcp:plugin:sp:c")).toMatchObject({ name: "plugin:sp:c", winner: "plugin", sources: ["plugin"], beaten: [] });
   });
 
   it("a local false beats a project true for a plugin and turns it off", () => {
@@ -87,14 +97,14 @@ describe("relations", () => {
     expect(entry(es, "agents:reviewer")).toMatchObject({ winner: "project-shared", beaten: ["global"] });
   });
 
-  it("a server from a plugin that is off here applies nowhere, and a same-name connector then wins", () => {
-    const fromOff = item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" });
-    const alone = entry(relations([fromOff], [off("sp@m")], "/p"), "mcp:x");
-    expect(alone).toMatchObject({ sources: ["plugin"], beaten: [], off: { reason: "Plugin disabled here" } });
-    expect(alone.winner).toBeUndefined();
-    const both = entry(relations([fromOff, item({ kind: "mcp", name: "x", ...connector })], [off("sp@m")], "/p"), "mcp:x");
-    expect(both).toMatchObject({ winner: "claude-ai", sources: ["plugin", "claude-ai"], beaten: [] });
-    expect(both.off).toBeUndefined();
+  it("a server from a plugin that is off here applies nowhere and leaves a same-name connector alone", () => {
+    const es = relations([item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "x", ...connector })], [off("sp@m")], "/p");
+    const fromOff = entry(es, "mcp:plugin:sp:x");
+    expect(fromOff).toMatchObject({ sources: ["plugin"], beaten: [], off: { reason: "Plugin disabled here" } });
+    expect(fromOff.winner).toBeUndefined();
+    const remote = entry(es, "mcp:claude-ai:x");
+    expect(remote).toMatchObject({ winner: "claude-ai", sources: ["claude-ai"], beaten: [] });
+    expect(remote.off).toBeUndefined();
   });
 
   it("a skill from a plugin that is off here is off and never wins", () => {
@@ -123,8 +133,8 @@ describe("relations", () => {
       item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }),
       item({ kind: "mcp-state", name: "plugin:sp:x", value: { origin: "plugin", enabled: false }, layer: "project-local", project: "/p" }),
     ], [], "/p");
-    expect(entry(es, "mcp:x")).toMatchObject({ off: { reason: "Disabled in this project" }, beaten: [] });
-    expect(entry(es, "mcp:x").winner).toBeUndefined();
+    expect(entry(es, "mcp:plugin:sp:x")).toMatchObject({ off: { reason: "Disabled in this project" }, beaten: [] });
+    expect(entry(es, "mcp:plugin:sp:x").winner).toBeUndefined();
   });
 
   it("ignores items with an error and lists a layer once", () => {
@@ -160,13 +170,15 @@ describe("relations", () => {
 
   it("agrees with Effective on which source applies", async () => {
     const host = createMemoryHost(homeFiles());
-    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    const model = await buildModel(host, await listTracked(host, [APP], true));
+    const strict = [item({ kind: "setting", name: "maxEffortLevel", value: "high" }), item({ kind: "setting", name: "maxEffortLevel", value: "low", layer: "project-local", project: APP })];
+    const items = [...model.items, ...strict];
     const es = relations(items, [], APP);
     // Desktop is a separate app with no rank, so rows only Desktop defines have no Map entry
     const rows = effective(items, APP).filter((r) => ["setting", "mcp", "plugin"].includes(r.kind) && !r.managed && r.winner !== "desktop");
-    const checked = rows.filter((r) => !SETTING_RULES.noSingleWinner.has(r.key.slice(r.key.indexOf(":") + 1)));
-    expect(checked.length).toBeGreaterThan(3);
-    for (const r of checked) {
+    expect(rows.some((r) => SETTING_RULES.noSingleWinner.has(r.key.slice(r.key.indexOf(":") + 1)))).toBe(true);
+    expect(rows.length).toBeGreaterThan(3);
+    for (const r of rows) {
       const name = r.key.slice(r.key.indexOf(":") + 1);
       expect(es.find((e) => e.id === `${relKind(r.kind)}:${name}`)?.winner, r.key).toBe(r.winner);
     }
