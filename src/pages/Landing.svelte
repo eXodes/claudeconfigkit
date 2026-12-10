@@ -4,6 +4,7 @@
   import { iconSvg } from "../lib/icon";
   import { desktopLink } from "../lib/platform/desktop-link";
   import { PAGES } from "../lib/router.svelte";
+  import { KIND_LABEL } from "../lib/scan/model";
   import { layerMark, type LayerKey } from "../lib/views/layer";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
@@ -157,7 +158,7 @@
       <strong class="title">model</strong>
       <span class="meta">
         <span class="layer-chip" style="--hue: var({local.token})"><Icon name={local.icon} size={13} /></span>
-        <span class="badge">setting</span>
+        <span class="badge">{KIND_LABEL.setting}</span>
       </span>
       <span class="muted">Override the default model used by Claude Code.</span>
       <em>Layers</em>

@@ -189,3 +189,8 @@ it("the preview marks the Global rows, which mix the global and claude.ai layers
   for (const n of ["model", "permissions", "env", "PreToolUse"]) expect(chip(n)?.getAttribute("style")).toContain("var(--layer-global)");
   expect(chip("claude.ai Drive")?.getAttribute("style")).toContain("var(--layer-claude-ai)");
 });
+
+it("the preview shows the kind badge as the app does", async () => {
+  await show(null);
+  expect(document.querySelector(".preview .inspector .badge")!.textContent).toBe("Setting");
+});
