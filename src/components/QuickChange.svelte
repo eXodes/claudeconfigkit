@@ -8,6 +8,8 @@
 </script>
 
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { getSample, type Sample } from "../lib/platform/claude";
   import { applyEntry } from "../lib/claude/apply";
   import { askState, runTurn, writer } from "../lib/claude/ask.svelte";
@@ -57,18 +59,20 @@
       {/if}
     </div>
     {#if turn}
-      <p class="muted asked">{turn.prompt}</p>
-      {#if v.running}<p class="muted">Working…</p>{/if}
-      {#each v.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
-      {#if v.proposals.length > 1}
-        <ProposalGroup entries={v.proposals} prompt={turn.prompt} {writer} />
-      {:else}
-        {#each v.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, turn?.prompt ?? "")} ondiscard={() => (e.status = "discarded")} />{/each}
-      {/if}
-      {#if v.stopped}<p class="muted">Stopped.</p>{/if}
-      {#if v.truncated}<p class="muted">The answer was cut short.</p>{/if}
-      {#if v.error}<p class="callout err">{v.error}</p>{/if}
-      {#if v.empty}<p class="muted">No changes proposed. <a href={href("ask")}>Ask Claude</a> for details.</p>{/if}
+      <div class="result" transition:slide={{ duration: dur("base") }}>
+        <p class="muted asked">{turn.prompt}</p>
+        {#if v.running}<p class="muted">Working…</p>{/if}
+        {#each v.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
+        {#if v.proposals.length > 1}
+          <ProposalGroup entries={v.proposals} prompt={turn.prompt} {writer} />
+        {:else}
+          {#each v.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, turn?.prompt ?? "")} ondiscard={() => (e.status = "discarded")} />{/each}
+        {/if}
+        {#if v.stopped}<p class="muted">Stopped.</p>{/if}
+        {#if v.truncated}<p class="muted">The answer was cut short.</p>{/if}
+        {#if v.error}<p class="callout err">{v.error}</p>{/if}
+        {#if v.empty}<p class="muted">No changes proposed. <a href={href("ask")}>Ask Claude</a> for details.</p>{/if}
+      </div>
     {/if}
   </div>
 {/if}
@@ -79,6 +83,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s2);
     margin-top: var(--s3);
+  }
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: var(--s2);
   }
   .compose {
     display: flex;

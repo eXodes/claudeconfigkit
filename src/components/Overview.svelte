@@ -7,8 +7,10 @@
   import { checkTitle } from "../lib/checks";
   import type { Entry } from "../lib/history/store";
   import { overview } from "../lib/views/overview";
-  import { relativeTime, shortPath, sourceLabel } from "../lib/views/timeline";
+  import { markFor } from "../lib/views/layer";
+  import { baseName, relativeTime, shortPath, sourceLabel } from "../lib/views/timeline";
   import Icon from "./Icon.svelte";
+  import LayerMark from "./LayerMark.svelte";
   import QuickChange from "./QuickChange.svelte";
 
   const o = $derived(overview(app.findings, app.items));
@@ -60,7 +62,11 @@
             <span class="dot {r.severity}" role="img" aria-label={r.severity}></span>
             {#if r.exists}<a class="name" href={href("home", r.itemId)}>{r.name}</a>{:else}<span class="name">{r.name}</span>{/if}
             <span class="muted message">{r.message}</span>
-            {#if r.file}<span class="faint path" title={r.file}>{shortPath(r.file, home)}</span>{/if}
+            {#if r.file}
+              {@const layer = markFor(app.items, r.file)}
+              {#if layer}<LayerMark {layer} />{/if}
+              <span class="path" title={shortPath(r.file, home)}>{baseName(r.file)}</span>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -70,15 +76,18 @@
   {#if entries?.length}
     <section>
       <h2 class="muted">Recent changes</h2>
-      <ul>
+      <div class="cards">
         {#each entries.slice(0, 5) as e (e.id)}
-          <li class="muted">
-            <span class="message">
-              {sourceLabel(e)} · {relativeTime(e.ts, Date.now())} · {e.files.length === 1 ? shortPath(e.files[0].path, home) : `${e.files.length} files`}
-            </span>
-          </li>
+          {@const first = e.files[0].path}
+          {@const layer = e.files.length === 1 ? markFor(app.items, first) : undefined}
+          <a class="card" href={href("timeline", first)} animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
+            <span class="badge {e.source === 'drift' ? 'warn' : ''}">{sourceLabel(e)}</span>
+            <time datetime={new Date(e.ts).toISOString()}>{relativeTime(e.ts, Date.now())}</time>
+            {#if layer}<LayerMark {layer} />{/if}
+            <span class="files" title={e.files.length === 1 ? shortPath(first, home) : undefined}>{e.files.length === 1 ? baseName(first) : `${e.files.length} files`}</span>
+          </a>
         {/each}
-      </ul>
+      </div>
       <a href={href("timeline")}>View all</a>
     </section>
   {/if}
@@ -138,6 +147,36 @@
   .path {
     flex: 0 1 auto;
     max-width: 35%;
+    font-family: var(--mono);
+    font-size: var(--t-xs);
+    color: var(--text-3);
+  }
+  .cards {
+    display: grid;
+    gap: var(--s2);
+    margin-bottom: var(--s2);
+  }
+  .card {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    padding: var(--s2) var(--s3);
+    border-radius: var(--r-md);
+    background: var(--panel);
+    color: var(--text-2);
+    text-decoration: none;
+    transition: box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .card:hover {
+    box-shadow: var(--shadow-sm);
+  }
+  .files {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   a {
     color: var(--link);
