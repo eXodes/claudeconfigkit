@@ -9,6 +9,8 @@ export type Node = {
   id: string; label: string; group: "source" | Column;
   layer?: LayerKey; project?: string; rank?: number; winner?: LayerKey; beaten: number;
   state?: "on" | "off"; reason?: string; note?: string; detail?: string; plugin?: string;
+  // where it comes from when that is not the layer that decides it: a synced plugin comes from claude.ai
+  origin?: LayerKey;
 };
 export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "loads" | "provides" | "uses" };
 type G = { nodes: Node[]; edges: Edge[] };
@@ -17,6 +19,8 @@ export const columnOf = (k: RelKind): Column | undefined => (k === "settings" ||
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
+// Plugins synced from claude.ai are installed from there, not from a marketplace.
+const synced = (plugin: string) => plugin.endsWith("@synced");
 export const NOUNS: [RelKind, string][] = [["hooks", "hook"], ["mcp", "server"], ["skills", "skill"], ["commands", "command"], ["agents", "agent"]];
 
 const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -84,7 +88,13 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
         if (off) offOwners.add(p);
         edge(`entry:plugins:${p}`, id, "provides");
       }
-    for (const layer of e.sources) {
+    // what only synced plugins provide loads from claude.ai; what a marketplace plugin also provides still loads from Plugin
+    const layers = e.sources.flatMap((l): LayerKey[] => {
+      if (l !== "plugin" || !e.plugins.length) return [l];
+      const cloud = e.plugins.some(synced);
+      return e.plugins.every(synced) ? ["claude-ai"] : cloud ? ["plugin", "claude-ai"] : [l];
+    });
+    for (const layer of layers) {
       // with a winner, a source that neither applies nor is beaten is off and draws nothing;
       // without one, an off source draws nothing unless the whole entry is off and still shown
       const kind: Edge["kind"] | undefined = e.winner
@@ -114,6 +124,12 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     const provided = [...edges.values()].filter((e) => e.from === id).map((e) => nodes.get(e.to)!);
     const reason = offOwners.has(p) ? PLUGIN_OFF : provided.every((n) => n.state === "off") ? provided[0].reason : undefined;
     nodes.set(id, { id, label: p, group: "plugins", beaten: 0, plugin: p, ...(reason ? { state: "off" as const, reason } : {}) });
+  }
+
+  for (const n of nodes.values()) {
+    if (!n.plugin || !synced(n.plugin) || n.group === "source") continue;
+    n.origin = "claude-ai";
+    if (n.group === "plugins") edge(source("claude-ai"), n.id, "loads");
   }
 
   // an agent uses the skills and servers it names; where two sources define the agent, the winner's frontmatter counts

@@ -234,6 +234,31 @@ describe("graph", () => {
   });
 });
 
+describe("synced plugins", () => {
+  const cloud = { layer: "plugin", fromPlugin: "ops@synced" } as const;
+  const market = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
+
+  it("come from claude.ai: the plugin node and its rows carry that origin and load from the claude.ai source", () => {
+    const its = [item({ kind: "skill", name: "run", ...cloud }), item({ kind: "skill", name: "lint", ...market })];
+    const g = graph(its, [], opts);
+    expect(node(g, "entry:plugins:ops@synced")).toMatchObject({ origin: "claude-ai" });
+    expect(node(g, "fold:ops@synced:skills")).toMatchObject({ origin: "claude-ai" });
+    expect(node(g, "fold:fmt@acme:skills")?.origin).toBeUndefined();
+    expect(edges(g)).toContain("src:claude-ai>entry:plugins:ops@synced:loads");
+    expect(edges(g).filter((e) => e.startsWith("src:") && e.includes("fmt@acme"))).toEqual([]);
+  });
+
+  it("load a hook that only synced plugins provide from claude.ai, and one shared with a marketplace plugin from both", () => {
+    const hook = (name: string, o: typeof cloud | typeof market | { layer: "plugin"; fromPlugin: string }) => item({ kind: "hook", name, ...o });
+    const its = [hook("Stop", cloud), hook("Stop", { layer: "plugin", fromPlugin: "dev@synced" }), hook("Start", cloud), hook("Start", market)];
+    const e = edges(graph(its, [], opts)).filter((x) => x.startsWith("src:"));
+    expect(e).toContain("src:claude-ai>entry:hooks:Stop:loads");
+    expect(e).not.toContain("src:plugin>entry:hooks:Stop:loads");
+    expect(e).toContain("src:claude-ai>entry:hooks:Start:loads");
+    expect(e).toContain("src:plugin>entry:hooks:Start:loads");
+  });
+});
+
 describe("plugins installed for other projects", () => {
   it("leave no node, folded row or edge in a project they are not installed for", () => {
     const only = { id: "ck@m", source: "marketplace" as const, enabled: true, projects: ["/e"], enabledIn: ["/e"] };

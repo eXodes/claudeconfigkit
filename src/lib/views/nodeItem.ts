@@ -9,7 +9,9 @@ export function representative(items: Item[], nodeId: string, project?: string):
   const pool = items.filter((i) => !i.error && (!project || !i.project || i.project === project));
   const [type, head, ...rest] = nodeId.split(":");
   const tail = rest.join(":");
-  if (type === "src") return pool.find((i) => (placeOf(i)?.layer ?? i.layer) === head && (!tail || i.project === tail));
+  // the claude.ai source also stands for the plugins synced from there
+  if (type === "src")
+    return pool.find((i) => (placeOf(i)?.layer ?? i.layer) === head && (!tail || i.project === tail)) ?? (head === "claude-ai" ? pool.find((i) => i.fromPlugin?.endsWith("@synced")) : undefined);
   const provided = (plugin: string, col?: string) =>
     pool.find((i) => { const p = placeOf(i); return p?.layer === "plugin" && i.fromPlugin === plugin && (!col || columnOf(p.kind) === col); });
   // the plugin id itself may hold a colon, so the column is whatever follows the last one

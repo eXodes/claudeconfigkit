@@ -395,7 +395,7 @@
 </div>
 
 {#snippet nodeView(n: Node, p: XY, o: number, live: boolean)}
-        {@const chip = n.group === "source" ? n.layer : isFold(n) ? "plugin" : n.winner}
+        {@const chip = n.group === "source" ? n.layer : (n.origin ?? (isFold(n) ? "plugin" : n.winner))}
         {@const m = chip ? layerMark(chip) : undefined}
         {@const tag = n.group === "source" ? (n.rank !== undefined ? String(n.rank + 1) : "") : n.state === "off" ? "off" : n.beaten ? `+${n.beaten}` : ""}
         {@const left = m ? CHIP.x + CHIP.w + 5 : 8}
