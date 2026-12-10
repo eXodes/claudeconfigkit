@@ -1,0 +1,22 @@
+docs/config-relationships.md
+  s_1824ba8a075a70::t_22e95394a35057 62-65
+  s_1824ba8a075a70::t_921193d93ed621 133-134
+  s_1824ba8a075a70::t_362bee038e1ff0 96
+  s_1824ba8a075a70::t_9541c1be5eab2f 154-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "909b1d75c4b2785081bcd0a3d296af4e9b41c75f",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
