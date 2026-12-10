@@ -19,16 +19,33 @@ const desktopConfig = read(DESKTOP);
 const host = createMemoryHost({
   ...home,
   // Layer cases for the Inspector Layers section and Effective cells:
-  // `model` in global, project and project local (local applies, the others are beaten);
-  // `permissions` merges global and project local; `cleanupPeriodDays` is managed, so it beats the project;
-  // a long `env` value truncates; `database` is in Desktop and the project (Desktop neutral), `filesystem` only in Desktop.
-  [MANAGED]: j({ ...read(MANAGED), cleanupPeriodDays: 30 }),
+  // `model` in global, project and project local, all struck under a managed `model`;
+  // `outputStyle` in global and project local is a plain single-value override (local applies, global is struck);
+  // `permissions` merges global, project and project local (local's `defaultMode` beats global's);
+  // `cleanupPeriodDays` is managed, so it beats the project; a long `env` value truncates;
+  // `database` is in Desktop and the project (Desktop neutral), `filesystem` only in Desktop.
+  [MANAGED]: j({ ...read(MANAGED), cleanupPeriodDays: 30, model: "opus" }),
   [`${H}/.claude/settings.json`]: j({
     ...read(`${H}/.claude/settings.json`),
-    env: { NODE_OPTIONS: "--max-old-space-size=8192 --enable-source-maps --trace-warnings --unhandled-rejections=strict" },
+    outputStyle: "Explanatory",
+    permissions: { allow: ["Agent", "Bash", "Edit", "Glob", "Grep", "LSP", "Read", "Skill", "WebFetch", "WebSearch", "Write", "Bash(npm run *)", "Read(~/notes/**)"], deny: ["Bash(rm -rf *)"], defaultMode: "default" },
+    env: { FOO: "0", NODE_OPTIONS: "--max-old-space-size=8192 --enable-source-maps --trace-warnings --unhandled-rejections=strict" },
   }),
-  [`${APP}/.claude/settings.json`]: j({ ...read(`${APP}/.claude/settings.json`), cleanupPeriodDays: 7 }),
-  [`${APP}/.claude/settings.local.json`]: j({ ...read(`${APP}/.claude/settings.local.json`), model: "haiku" }),
+  [`${APP}/.claude/settings.json`]: j({
+    ...read(`${APP}/.claude/settings.json`),
+    cleanupPeriodDays: 7,
+    permissions: { allow: ["Bash(git diff *)"], deny: ["Read(.env)"] },
+  }),
+  // `env` merges all three layers: `FOO` is beaten in global and project and wins in project local, and one value is a 200-character unbroken string;
+  // `PreToolUse` hooks in global and project local run together (all mode, no single result).
+  [`${APP}/.claude/settings.local.json`]: j({
+    ...read(`${APP}/.claude/settings.local.json`),
+    model: "haiku",
+    outputStyle: "Learning",
+    permissions: { allow: ["Bash(./scripts/audit.sh)"], defaultMode: "acceptEdits" },
+    env: { FOO: "2", LONG_TOKEN: "x".repeat(200) },
+    hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "./scripts/audit.sh" }] }] },
+  }),
   [DESKTOP]: j({
     ...desktopConfig,
     mcpServers: { ...desktopConfig.mcpServers, database: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres"] } },

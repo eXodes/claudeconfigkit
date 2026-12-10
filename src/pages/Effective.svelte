@@ -2,11 +2,24 @@
   import { SvelteSet } from "svelte/reactivity";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { cellState, effective, type Column } from "../lib/views/effective";
+  import { cellState, effective, ownedLines, type Column, type OwnedLine } from "../lib/views/effective";
   import { layerMark } from "../lib/views/layer";
   import { fullText, truncate, valueText } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import LayerMark from "../components/LayerMark.svelte";
+
+  // Consecutive lines with the same owner and the same owned/overridden state share one gutter mark.
+  function runsOf(lines: OwnedLine[]) {
+    const runs: { layer?: Column; lost: boolean; lines: OwnedLine[] }[] = [];
+    for (const l of lines) {
+      const last = runs.at(-1);
+      if (last && last.layer === l.layer && last.lost === !!l.lost) last.lines.push(l);
+      else runs.push({ layer: l.layer, lost: !!l.lost, lines: [l] });
+    }
+    return runs;
+  }
 
   const COLS: [Column, string][] = [
     ["desktop", "Desktop"],
@@ -95,21 +108,30 @@
             </td>
           </tr>
           {#if open.has(r.key)}
+            {@const lines = ownedLines(r)}
             <tr>
               <td class="detail" colspan={COLS.length + 2}>
-                {#if r.result !== undefined}
-                  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                  <pre tabindex="0">{fullText(r.result)}</pre>
-                {:else}
-                  {#each r.contributes as col}
-                    <h2>{LABELS[col]}</h2>
+                <div class="panel" transition:slide={{ duration: dur("base") }}>
+                  <pre class="key">{r.key}</pre>
+                  {#if lines.length}
                     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                    <pre tabindex="0">{fullText(r.cells[col]!.value)}</pre>
-                  {/each}
-                {/if}
-                {#if r.managed}
-                  <p class="muted">A managed policy sets this key.{r.contributes.length ? " Its entries are not shown." : ""}</p>
-                {/if}
+                    <div class="lines" tabindex="0" role="region" aria-label="{r.key} value">
+                      {#each runsOf(lines) as run}
+                        <div class="run" class:owned={run.layer && !run.lost} class:lost={run.lost} style={run.layer ? `--hue: var(${layerMark(run.layer).token})` : undefined}>
+                          <span class="gutter">
+                            {#if run.layer}<LayerMark layer={run.layer} /><span class="sr">{run.lost ? ", overridden" : ", applies"}</span>{/if}
+                          </span>
+                          <div class="run-lines">
+                            {#each run.lines as l}<div class="line"><code>{l.text}</code></div>{/each}
+                          </div>
+                        </div>
+                      {/each}
+                    </div>
+                  {/if}
+                  {#if r.managed}
+                    <p class="muted">A managed policy sets this key.{r.contributes.length ? " Its entries are not shown." : ""}</p>
+                  {/if}
+                </div>
               </td>
             </tr>
           {/if}
@@ -166,18 +188,71 @@
     outline-offset: -1px;
   }
   .detail {
+    padding: 0;
     white-space: normal;
   }
-  .detail h2 {
-    margin: var(--s2) 0 var(--s1);
-    font-size: var(--t-sm);
-    color: var(--text-2);
+  .panel {
+    padding: var(--s2) 0;
   }
-  pre {
-    max-height: 20rem;
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .key {
+    margin: 0 var(--s2) var(--s2);
+    padding: 0;
+    background: none;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: var(--t-sm);
+  }
+  .lines {
+    max-height: 20rem;
+    overflow: auto;
+    font: var(--t-sm) var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* The cell clips overflow, so the ring sits inside the block. */
+  .lines:focus-visible {
+    --ring: var(--ring-inset);
+    outline-offset: -1px;
+  }
+  .run {
+    display: grid;
+    grid-template-columns: var(--s7) minmax(0, 1fr);
+  }
+  /* Copying a selection yields the value text only. */
+  .gutter {
+    display: flex;
+    align-self: center;
+    justify-content: flex-end;
+    padding-right: var(--s1);
+    user-select: none;
+  }
+  /* The run's tint already carries the layer, so the mark needs no fill of its own. */
+  .gutter :global(.layer-chip) {
+    background: none;
+  }
+  .line code {
+    padding: 0 var(--s2);
+    background: none;
+    font: inherit;
+  }
+  .run.owned {
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    color: var(--text);
+  }
+  .run.lost {
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text-2);
+  }
+  .run.lost code {
+    text-decoration: line-through;
   }
   /* The link truncates itself, so the cell never crops its focus ring. */
   td a {
@@ -192,19 +267,13 @@
     text-decoration: underline;
   }
   td.applies {
-    background: var(--hue);
-    color: var(--on-layer);
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    color: var(--text);
   }
   td.applies a {
-    color: var(--on-layer);
+    color: var(--text);
     font-weight: 600;
     text-decoration: underline;
-  }
-  /* The default ring is accent, which can vanish on a layer fill; the on-layer colour stays visible on every hue. */
-  td.applies a:focus-visible {
-    --ring: var(--ring-inset);
-    outline: 1px solid var(--on-layer);
-    outline-offset: -1px;
   }
   td.beaten,
   td.neutral {
@@ -220,11 +289,18 @@
   td.neutral a {
     color: var(--text);
   }
-  /* Forced colours drop the solid fill, so the winning cell needs a line of its own. */
+  /* Forced colours drop the tint, so the winning cell needs a line of its own. */
   @media (forced-colors: active) {
     td.applies {
       outline: 2px solid CanvasText;
       outline-offset: -2px;
+    }
+    .run.owned {
+      border-left: 3px solid CanvasText;
+    }
+    /* keeps every line's text in one column beside the owned lines' border */
+    .run:not(.owned) {
+      padding-left: 3px;
     }
   }
   .dash {

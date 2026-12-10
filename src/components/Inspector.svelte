@@ -311,17 +311,17 @@
     background: none;
   }
   li.applies {
-    background: var(--hue);
-    color: var(--on-layer);
+    background: color-mix(in srgb, var(--hue) 18%, var(--bg));
+    color: var(--text);
     box-shadow: none;
   }
   li.applies .band {
-    color: var(--on-layer);
-    background: rgb(0 0 0 / 0.2);
+    color: var(--hue);
+    background: color-mix(in srgb, var(--hue) 32%, var(--bg));
   }
   li.applies .name,
   li.applies .val {
-    color: var(--on-layer);
+    color: var(--text);
   }
   li.beaten .val {
     text-decoration: line-through;
@@ -335,7 +335,7 @@
     font-family: inherit;
     color: var(--text-2);
   }
-  /* Forced colours drop the solid fill, so the applying row needs a line of its own. */
+  /* Forced colours drop the tint, so the applying row needs a line of its own. */
   @media (forced-colors: active) {
     li.applies {
       outline: 2px solid CanvasText;

@@ -91,7 +91,15 @@ A cell's value links to its item. The Effective column is unchanged: the value t
 
 ### Expandable row
 
-Click the row, or its key button, to open a full-width panel under it. Links in the row keep their own action.
+Click the row, or its key button, to open a full-width panel under it. Links in the row keep their own action. On the Effective page the panel shows the full key, then one block of the value with each line marked by the layer that owns it. A managed policy's note stays below.
+
+- **Merged values** (objects and lists): a key one layer sets belongs to that layer. Lists join, and an entry two layers share is one line owned by the higher layer. Where layers set one key to different values, the highest one wins and the beaten values sit struck directly above it, lowest layer first.
+- **Single values:** the winner's lines, with the beaten values struck above them, lowest layer first.
+- In both, a lower layer's value that equals the winning value is not repeated; every other beaten layer's value is shown struck, even when two beaten layers agree.
+- **Hooks and memory** (every layer applies): each layer's lines in turn, lowest precedence first. Nothing is struck.
+- **Desktop** is a separate app: its value is shown only when no Claude Code layer sets the key, and then Desktop owns it.
+- **Managed policy** on a single value: every Claude Code layer's value is struck, and the managed value itself is not shown. Desktop is a separate app, so a Desktop value still shows, owned by Desktop. A key only a managed policy sets shows only the note.
+- Each run of consecutive lines with one layer and state carries one layer mark, centred against the run, read as "Global, applies" or "Global, overridden".
 
 ## Lists
 

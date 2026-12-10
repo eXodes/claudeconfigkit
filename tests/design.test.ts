@@ -208,15 +208,26 @@ test("layer icons meet 3:1 on their tint", () => {
         const under = rgb(hex(scheme, base));
         const tint = hue.map((v, i) => v * 0.14 + under[i] * 0.86);
         expect(contrast(hue, tint), `${scheme} ${name} on ${base}`).toBeGreaterThanOrEqual(3);
+        const band = hue.map((v, i) => v * 0.32 + under[i] * 0.68);
+        expect(contrast(hue, band), `${scheme} ${name} band on ${base}`).toBeGreaterThanOrEqual(3);
       }
+      // the Effective detail gutter mark has no fill of its own and sits on the line's 18% tint over bg
+      const bg = rgb(hex(scheme, "--bg"));
+      expect(contrast(hue, hue.map((v, i) => v * 0.18 + bg[i] * 0.82)), `${scheme} ${name} on a detail line`).toBeGreaterThanOrEqual(3);
       for (const state of ["--err", "--warn", "--ok"]) expect(tokens[scheme][name].toLowerCase()).not.toBe(hex(scheme, state).toLowerCase());
     }
 });
 
-test("text on a solid layer fill meets AA", () => {
+test("text on a winner tint meets AA", () => {
   for (const scheme of SCHEMES)
-    for (const name of LAYERS)
-      expect(contrast(rgb(hex(scheme, "--on-layer")), rgb(hex(scheme, name))), `${scheme} ${name}`).toBeGreaterThanOrEqual(4.5);
+    for (const name of LAYERS) {
+      const hue = rgb(hex(scheme, name));
+      for (const base of ["--bg", "--panel"]) {
+        const under = rgb(hex(scheme, base));
+        const tint = hue.map((v, i) => v * 0.18 + under[i] * 0.82);
+        expect(contrast(rgb(hex(scheme, "--text")), tint), `${scheme} ${name} on ${base}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
 });
 
 const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
@@ -328,7 +339,7 @@ test("DESIGN.md opens with the brief and the five principles", () => {
   const overview = doc.match(/\n## Overview\n([\s\S]*?)\n## /)?.[1] ?? "";
   expect(overview).toContain("Stratified and quiet");
   expect(overview).toContain("Chrome recedes; the config is the content.");
-  for (const name of ["Layers are the story", "Work over chrome", "Structure felt, not seen", "Text is the interface", "The winner is solid"])
+  for (const name of ["Layers are the story", "Work over chrome", "Structure felt, not seen", "Text is the interface", "The winner is tinted"])
     expect(overview).toContain(name);
 });
 
@@ -409,14 +420,17 @@ test("the Inspector lists the layers with the winner filled", () => {
   expect(markup).toMatch(/<li class=\{row\.state\}/);
   for (const sel of ["li.applies", "li.beaten .val", "li.neutral .val", "li.unset .val"]) expect(inspectorRule(sel), sel).not.toBe("");
   const applies = inspectorRule("li.applies");
-  expect(applies).toMatch(/background:\s*var\(--hue\)/);
-  expect(applies).toMatch(/color:\s*var\(--on-layer\)/);
+  expect(applies).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
+  expect(applies).not.toContain("--on-layer");
   expect(applies).not.toMatch(/var\(--text-[23]\)/);
+  const baseStyle = readFileSync("src/components/Inspector.svelte", "utf8").split("<style>")[1].replace(/@media \(forced-colors: active\)\s*\{[\s\S]*?\n  \}/, "");
+  expect(baseStyle.match(/li\.applies\s*\{([^}]*)\}/)?.[1]).not.toMatch(/outline/);
+  expect(inspectorRule("li.applies .band")).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 32%,\s*var\(--bg\)\)/);
   expect(inspectorRule("li.beaten .val")).toContain("text-decoration: line-through");
   const base = inspectorRule("li");
   expect(base).not.toMatch(/background/);
   expect(base).toMatch(/box-shadow:[^;]*var\(--line\)/);
-  expect(inspectorRules((s) => /^li\.beaten(\s|$)/.test(s), "beaten").replace(/text-decoration:[^;]*;/, "")).not.toMatch(/background|--hue|var\(--on-layer\)/);
+  expect(inspectorRules((s) => /^li\.beaten(\s|$)/.test(s), "beaten").replace(/text-decoration:[^;]*;/, "")).not.toMatch(/background|--hue/);
   expect(inspectorRule("li.neutral .val")).not.toContain("line-through");
   expect(inspectorRule("li.unset .val")).toMatch(/font-style:\s*italic/);
 });
@@ -430,7 +444,7 @@ const effectiveRules = (match: (selector: string) => boolean, label: string) => 
 };
 const effectiveRule = (sel: string) => effectiveRules((s) => s === sel, sel);
 
-test("the Effective table fills winners solid and hollows the beaten cells", () => {
+test("the Effective table tints winners and hollows the beaten cells", () => {
   const markup = effectiveSrc.split("<style>")[0];
   expect(markup).toContain("cellState(");
   expect(markup).toContain("layerMark(col).token");
@@ -441,17 +455,29 @@ test("the Effective table fills winners solid and hollows the beaten cells", () 
   expect(markup).toMatch(/<span class="dash" aria-hidden="true">/);
   for (const sel of ["td.applies", "td.applies a", "td.beaten a", "td.neutral a", ".dash"]) expect(effectiveRule(sel), sel).not.toBe("");
   const applies = effectiveRule("td.applies");
-  expect(applies).toMatch(/background:\s*var\(--hue\)/);
-  expect(applies).toMatch(/color:\s*var\(--on-layer\)/);
-  expect(effectiveRule("td.applies a")).toMatch(/color:\s*var\(--on-layer\)/);
+  expect(applies).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
+  expect(applies).not.toContain("--on-layer");
   expect(effectiveRule("td.applies a")).toMatch(/text-decoration:\s*underline/);
+  expect(effectiveRule("td.applies a")).toMatch(/font-weight:\s*600/);
+  expect(effectiveSrc.split("<style>")[1]).not.toContain("td.applies a:focus-visible");
   expect(effectiveRules((s) => /^td\.applies(\s|$)/.test(s), "applies")).not.toMatch(/var\(--text-[23]\)|muted/);
   expect(effectiveRule("td.beaten a")).toContain("text-decoration: line-through");
-  expect(effectiveRules((s) => /^td\.beaten(\s|$)/.test(s), "beaten").replace(/text-decoration:[^;]*;/g, "")).not.toMatch(/background|--hue|var\(--on-layer\)/);
+  expect(effectiveRules((s) => /^td\.beaten(\s|$)/.test(s), "beaten").replace(/text-decoration:[^;]*;/g, "")).not.toMatch(/background|--hue/);
   expect(effectiveRule("td.beaten")).toMatch(/box-shadow:[^;]*var\(--line\)/);
   expect(effectiveRule("td.neutral a")).not.toContain("line-through");
   expect(effectiveRule("td.neutral")).toMatch(/box-shadow:[^;]*var\(--line\)/);
-  expect(effectiveRule("td.applies a:focus-visible")).toMatch(/outline:[^;]*var\(--on-layer\)/);
+});
+
+test("the Landing sample uses the same winner tint", () => {
+  const style = readFileSync("src/pages/Landing.svelte", "utf8").split("<style>")[1];
+  expect(style.match(/\.layer\.applies\s*\{([^}]*)\}/)?.[1]).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
+});
+
+test("--on-layer is gone", () => {
+  expect(appCss).not.toContain("on-layer");
+  expect(readFileSync("DESIGN.md", "utf8")).not.toContain("on-layer");
+  for (const f of readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css|ts)$/.test(f)))
+    expect(readFileSync(`src/${f}`, "utf8"), f).not.toContain("on-layer");
 });
 
 /** The rule body for `sel` inside a component's forced-colours block; throws when the block or the selector is missing. */
@@ -470,4 +496,35 @@ test("an applying layer row and Effective cell keep an outline in forced colours
     expect(body, file).toMatch(/outline:\s*2px solid CanvasText/);
     expect(body, file).toMatch(/outline-offset:\s*-2px/);
   }
+});
+
+test("the Effective detail row shows owned lines in one block and slides with dur", () => {
+  const [markup, style] = effectiveSrc.split("<style>");
+  expect(markup).toContain('transition:slide={{ duration: dur("base") }}');
+  expect(markup).toMatch(/import \{[^}]*\bslide\b[^}]*\} from "svelte\/transition"/);
+  expect(markup).toMatch(/import \{[^}]*\bdur\b[^}]*\} from "\.\.\/lib\/motion"/);
+  const detail = markup.split("{#if open.has(r.key)}")[1] ?? "";
+  expect(detail).toContain("ownedLines(");
+  expect(detail).toContain("<LayerMark");
+  expect(detail).not.toContain("{@html");
+  expect(effectiveRule(".panel")).toMatch(/padding:\s*var\(--s2\) 0;/);
+  expect(effectiveRule(".lines")).toMatch(/max-height/);
+  expect(effectiveRule(".lines")).toMatch(/overflow-wrap:\s*anywhere/);
+  const owned = effectiveRule(".run.owned");
+  expect(owned).toMatch(/background:\s*color-mix\(in srgb,\s*var\(--hue\) 18%,\s*var\(--bg\)\)/);
+  expect(owned).toMatch(/color:\s*var\(--text\)/);
+  const lost = effectiveRules((x) => /^\.run\.lost(\s|$)/.test(x), "lost run");
+  expect(lost).toContain("line-through");
+  expect(lost).toMatch(/box-shadow:[^;]*var\(--line\)/);
+  expect(lost).toMatch(/color:\s*var\(--text-2\)/);
+  expect(forcedRule("src/pages/Effective.svelte", ".run.owned")).toMatch(/border-left:\s*3px solid CanvasText/);
+  expect(forcedRule("src/pages/Effective.svelte", ".run:not(.owned)")).toMatch(/padding-left:\s*3px/);
+  expect(effectiveRule(".run")).toMatch(/display:\s*grid/);
+  expect(effectiveRule(".run")).toMatch(/grid-template-columns:\s*var\(--s7\) minmax\(0, 1fr\)/);
+  expect(effectiveRule(".gutter")).toMatch(/align-self:\s*center/);
+  expect(effectiveRule(".gutter")).toMatch(/display:\s*flex/);
+  expect(effectiveRule(".gutter")).toMatch(/justify-content:\s*flex-end/);
+  expect(effectiveRule(".gutter :global(.layer-chip)")).toMatch(/background:\s*none/);
+  expect(style).not.toMatch(/(^|[\s,{])\.(block|grid)\b/);
+  expect(style).not.toMatch(/[\d.]m?s\b/);
 });

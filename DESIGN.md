@@ -49,7 +49,6 @@ colors:
     layer-local: "#b0287a"
     layer-plugin: "#5e7a1e"
     layer-claude-ai: "#3a6e8f"
-    on-layer: "#fff"
   dark:
     bg: "{colors.grey.900}"
     panel: "{colors.grey.800}"
@@ -77,7 +76,6 @@ colors:
     layer-local: "#f27ac8"
     layer-plugin: "#b4d467"
     layer-claude-ai: "#8cc4e8"
-    on-layer: "{colors.grey.900}"
 typography:
   xs:
     fontFamily: system-ui
@@ -171,7 +169,7 @@ components:
 
 ## Overview
 
-> Stratified and quiet. Warm cream surfaces and dark brown-black text; terracotta marks selection, focus, links and the primary action, and the other strong colours are the colours of the layers. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a solid block while the layers it beat are hollow. Chrome recedes; the config is the content.
+> Stratified and quiet. Warm cream surfaces and dark brown-black text; terracotta marks selection, focus, links and the primary action, and the other strong colours are the colours of the layers. Titles in a serif, body in the system sans, and mono as the second voice for anything you could paste into a file. Every value carries the mark of the layer it lives in, and the layer that wins is a soft tint while the layers it beat are hollow. Chrome recedes; the config is the content.
 
 **Audience.** People who maintain Claude Code and Claude Desktop config daily. They know the files; they come to see what applies, where it comes from, and to fix it.
 
@@ -185,7 +183,7 @@ When a case is not listed here, decide it with these, in this order.
 2. **Work over chrome.** Navigation and tree recede; the selected item and its problems lead.
 3. **Structure felt, not seen.** Spacing and background before lines; elevation only for what floats or presses.
 4. **Text is the interface.** Paths, keys and commands are mono and copyable; labels are plain words.
-5. **The winner is solid.** Where several layers set the same value, the one that applies is a solid block in its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill. The terracotta primary button and the accent selection tint are not layer colours.
+5. **The winner is tinted.** Where several layers set the same value, the one that applies is filled with a soft tint of its layer colour; layers it beat are hollow with struck values. Only winning rows and cells get a layer-hue fill. The terracotta primary button and the accent selection tint are not layer colours.
 
 This file owns how things look. How views order, link and act lives in `@docs/ui-behaviour.md`.
 
@@ -196,7 +194,7 @@ The front matter above is the source of truth for tokens. `src/app.css` mirrors 
 | Token path | CSS custom property |
 |---|---|
 | `colors.grey.N`, `colors.accent.N` | `--grey-N`, `--accent-N` |
-| `colors.light.X` / `colors.dark.X` | `--X` in `:root` / in the dark block (for example `--accent`, `--on-layer`, `--layer-global`) |
+| `colors.light.X` / `colors.dark.X` | `--X` in `:root` / in the dark block (for example `--accent`, `--layer-global`) |
 | `typography.xs` to `typography.xl`, `fontSize` | `--t-xs` to `--t-xl` |
 | `typography.serif.fontFamily`, `typography.mono.fontFamily` | `--serif`, `--mono` |
 | `rounded.X`, `spacing.sN` | `--r-X`, `--sN` |
@@ -233,8 +231,7 @@ Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) m
 - **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
 - **Status** uses `err`, `warn` and `ok`, with 8% tints mixed from them into `bg` in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
 - **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from each other, from the terracotta accent and from `err`, `warn` and `ok`. `local` is a berry plum, at least 60 apart in RGB from the accent (`accent-600` in light, `accent` in dark), `warn` and `err`. Use the hues only in a layer mark, a Map layer node or a winner fill, never for status or emphasis.
-- **`on-layer`** is the text colour on a solid layer fill: `#fff` in light, the dark background (`grey-900`) in dark.
-- **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it), and `on-layer` text on a solid hue clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
+- **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it). `--text` on a winner tint (the hue mixed 18% into `bg`, measured on `bg` and `panel`) clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
 - **Diffs** use `add` and `del` as line backgrounds.
 
 ## Typography
@@ -296,7 +293,7 @@ Motion explains a change; it never decorates. No springs, staggers or hover lift
 | Step | Duration | Easing | Use |
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
-| `base` | 180ms | `--ease-out` | Content entering, disclosure |
+| `base` | 180ms | `--ease-out` | Content entering, disclosure (a table row's panel slides open and shut) |
 | `slow` | 260ms | `--ease-emph` | Dialogs |
 
 The progress fill is the one mix: it glides on the `slow` duration with `--ease-out`.
@@ -318,7 +315,7 @@ Respect `prefers-reduced-motion`: changes become instant. It sets every step to 
 Style native elements globally. Do not wrap one in a component to style it.
 
 - **Button:** `panel` surface, `line` border, `sm` radius, `--shadow-sm`; it sinks 1px with `--inset` when pressed. `primary` fills with deep terracotta and `on-primary` text, for the one main action. A disabled primary is neutral (see Colors); other disabled buttons fade to 50%. `danger` (`err` text) for destructive actions.
-- **Focus ring:** one rule for every focusable element: a 1px `--accent` outline at offset 0 plus the `--ring` glow. Fields draw the edge on their own border; flush rows, summaries and tabs draw it inside with `--ring-inset`; a primary button or checkbox moves the edge 1px out so it does not vanish into the terracotta fill. No component draws its own ring, except over a layer fill, where the edge uses `--on-layer`.
+- **Focus ring:** one rule for every focusable element: a 1px `--accent` outline at offset 0 plus the `--ring` glow. Fields draw the edge on their own border; flush rows, summaries and tabs draw it inside with `--ring-inset`; a primary button or checkbox moves the edge 1px out so it does not vanish into the terracotta fill. No component draws its own ring.
 - **Progress:** native `<progress>`, pill track in `line`, `accent` fill that glides between values and shimmers while waiting.
 - **Input, textarea, select:** `panel` surface, `--inset` cue, `accent` border on focus, `err` border and ring when `aria-invalid`.
 - **Combobox:** `Combobox.svelte`, for free text with suggestions. It is the one custom form control, since `<datalist>` filters by the current text and cannot be styled. Looks like a select (same chevron); the list floats under the field on `panel` with a `line` border, `sm` radius and `--shadow-md`, and the highlighted option uses `sel` with `sel-text`. Use a native `<select>` when only listed values are valid.
@@ -331,6 +328,7 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
 - **Tree:** rows are `--row-h` tall with `sm` radius. Hover uses `hover`; the selected row uses `sel` with `sel-text`, and its detail text follows. Detail text is `xs` in `text-2`. A row that is off, disabled or overridden shows its name in `text-2`, struck through. When a row has a layer mark, the mark leads and never shrinks; the name truncates first.
 - **Inspector:** the name is the serif title; the meta line under it shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label, up to 7rem.
+- **Expandable row:** a table row opens a full-width panel under it that slides on `base`. The `<tr>` is not animated and the padding sits on the inner panel, so a closed row has no height. On Effective the panel holds the full key (mono, wraps), then one scrollable block (`tabindex="0"`, max height 20rem) of the value, one row per line of JSON: a gutter, then the mono text, wrapping anywhere. Each line takes its owner's detail-line state (see Winner treatment); braces and openers of a merged container stay plain. Consecutive lines with the same layer and state form one run: the run carries the tint (or the hollow outline), and its gutter shows the owner's layer mark once, vertically centred against the whole run. The gutter is not selectable, so a copy yields the text only. The mark has no chip fill, since the run's tint or outline already carries the layer. The block is a `region` named after the key.
 - **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not tint.
 
 ### Layer mark
@@ -347,7 +345,7 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 | Plugin | `plug` | Plugin | `--layer-plugin` |
 | claude.ai | `cloud` | claude.ai | `--layer-claude-ai` |
 
-- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its icon centred, so names after a chip line up; `s1` side padding. The icon is 13px in the layer hue; the background is the hue mixed 14% into `panel`.
+- **Anatomy:** `.layer-chip` in `src/app.css`. A 16px-tall pill (`--r-full`) at least 24px wide with its icon centred, so names after a chip line up; `s1` side padding. The icon is 13px in the layer hue; the background is the hue mixed 14% into `panel`. In the Effective detail gutter the chip has no fill: it sits on the line's 18% tint, where the icon still meets 3:1.
 - **Never colour alone.** Every mark is an icon, plus `title` and `aria-label` with the full layer name. Beside a text label that already names the layer (Effective headers, override links) it is decorative and `aria-hidden`.
 - **Where it shows:** the Inspector meta line, before the badges, its "Defined in" row and its override links; Effective column headers; Timeline file lines whose path matches a tracked item; Map layer nodes (hue stroke plus the icon); Tree rows in mixed sections.
 - **In the tree,** a section shows marks only when its rows come from more than one layer; then every row in it has one.
@@ -357,16 +355,16 @@ A small chip that says which layer a value or file comes from. `LayerMark.svelte
 
 Where several layers set one value, the Inspector "Layers" section and the Effective table show which one applies. Which rows and cells get which state is in `@docs/ui-behaviour.md`; this is how each state looks.
 
-| State | Inspector layer row | Effective cell |
-|---|---|---|
-| Applies | Solid fill in the layer hue (`--hue`); name, value and band in `--on-layer`; the band darkens the hue by 20% black; the name is followed by a bold "applies" | Solid fill in the layer hue; the value link is `--on-layer`, weight 600, underlined, with an inset `--on-layer` focus ring |
-| Beaten | Hollow: 1px `line` outline, no fill; name in `text-2`; mono value in `text-2`, struck through | Hollow `line` outline; value in `text-2`, struck through |
-| Neutral (Desktop beside a Claude Code layer) | Hollow, value in `text`, not struck | Hollow, value in `text`, not struck |
-| Not set / empty | Hollow; "not set" in italic sans, `text-2` | A faint `–` in `text-3`, `aria-hidden` |
+| State | Inspector layer row | Effective cell | Effective detail line |
+|---|---|---|---|
+| Applies | Soft tint: the layer hue (`--hue`) mixed 18% into `bg`; name and value in `--text`; the band holds the icon in the hue on a stronger 32% mix; the name is followed by a bold "applies" | Same 18% tint; the value link is `--text`, weight 600, underlined | Same 18% tint, text in `--text` |
+| Beaten | Hollow: 1px `line` outline, no fill; name in `text-2`; mono value in `text-2`, struck through | Hollow `line` outline; value in `text-2`, struck through | Hollow `line` outline; text in `text-2`, struck through; sits just above the line that beat it |
+| Neutral (Desktop beside a Claude Code layer) | Hollow, value in `text`, not struck | Hollow, value in `text`, not struck | Not shown |
+| Not set / empty | Hollow; "not set" in italic sans, `text-2` | A faint `–` in `text-3`, `aria-hidden` | No line |
 
 - **Anatomy of a layer row:** `[band] [name] [value]`, at least `--row-h` tall with `sm` radius, at `sm` size. The band holds the layer icon at 16px in the hue, on the hue mixed 14% into `bg`. The value is mono, right-aligned and truncates.
 - **Not colour alone.** A fill always sits with the layer icon and name, and the Inspector row says "applies". Screen readers hear ", applies" or ", overridden" after the layer.
-- **Forced colours** drop the solid fill, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px.
+- **Forced colours** drop the tint, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px, and an owned detail line a 3px `CanvasText` left border; a lost line keeps its strike-through.
 - **Hollow outlines** are decoration only, so their low contrast is fine: layer identity comes from the icon and the name.
 
 ### Icons

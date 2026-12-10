@@ -53,7 +53,6 @@
   --layer-local: #b0287a;
   --layer-plugin: #5e7a1e;
   --layer-claude-ai: #3a6e8f;
-  --on-layer: #fff;
 
   --s1: 4px;
   --s2: 8px;
@@ -122,7 +121,6 @@
     --layer-local: #f27ac8;
     --layer-plugin: #b4d467;
     --layer-claude-ai: #8cc4e8;
-    --on-layer: var(--grey-900);
   }
 }
 
