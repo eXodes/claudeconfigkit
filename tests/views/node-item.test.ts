@@ -66,6 +66,17 @@ describe("representative", () => {
     expect(representative([item({ kind: "skill", name: "a", layer: "plugin", fromPlugin: "x:y@m" })], "fold:x:y@m:skills")).toBeDefined();
   });
 
+  it("resolves what a plugin provides when another plugin shares its name", () => {
+    const its = [
+      item({ kind: "skill", name: "brainstorming", layer: "plugin", fromPlugin: "sp@official" }),
+      item({ kind: "skill", name: "brainstorming", layer: "plugin", fromPlugin: "sp@synced" }),
+    ];
+    const g = graph(its, [], { project: "/p", showOff: true, name: (p) => p, expanded: "sp@synced" });
+    for (const x of g.nodes) expect(representative(its, x.id, "/p"), x.id).toBeDefined();
+    expect(representative(its, "entry:skills:sp:brainstorming@synced")?.id).toBe(its[1].id);
+    expect(representative(its, "fold:sp@official:skills")?.id).toBe(its[0].id);
+  });
+
   it("skips items with an error", () => {
     expect(representative([item({ kind: "mcp", name: "a", error: "x" })], "entry:mcp:a")).toBeUndefined();
   });

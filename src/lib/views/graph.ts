@@ -2,7 +2,7 @@ import type { Item } from "../scan/model";
 import type { Plugin } from "../scan/plugins";
 import { RULES, rank, type RelKind } from "../relationships";
 import { layerMark, type LayerKey } from "./layer";
-import { PLUGIN_OFF, placeOf, relations } from "./relations";
+import { PLUGIN_OFF, clashes, placeOf, relations } from "./relations";
 
 export type Column = "plugins" | "hooks" | "mcp" | "skills" | "agents";
 export type Node = {
@@ -49,6 +49,7 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   // entry id to the node that shows it, for the entries that made it into the graph
   const shown = new Map<string, string>();
   const entries = relations(items, plugins, opts.project);
+  const clash = clashes(items);
 
   for (const e of entries) {
     const group = columnOf(e.kind);
@@ -98,8 +99,9 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   for (const [id, f] of folds) {
     const counts = NOUNS.map(([k, noun]) => [f.kinds.filter((x) => x === k).length, noun] as const).filter(([c]) => c > 0);
     const allOff = f.off.length === f.kinds.length;
+    const [short, market] = f.plugin.split("@");
     nodes.set(id, {
-      id, label: `${f.plugin.split("@")[0]} · ${counts.map(([c, noun]) => `${c} ${noun}${c === 1 ? "" : "s"}`).join(", ")}`,
+      id, label: `${clash.has(short) ? `${short} (${market})` : short} · ${counts.map(([c, noun]) => `${c} ${noun}${c === 1 ? "" : "s"}`).join(", ")}`,
       group: f.group, beaten: 0, plugin: f.plugin,
       ...(allOff ? { state: "off" as const, reason: f.off[0].reason } : {}),
     });
@@ -116,6 +118,9 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
 
   // an agent uses the skills and servers it names; where two sources define the agent, the winner's frontmatter counts
   const winners = new Map(entries.map((e) => [e.id, e.winner]));
+  // two plugins that share a name carry the same entry names, so a name can match more than one entry
+  const byName = new Map<string, string[]>();
+  for (const e of entries) (byName.get(`${e.kind}:${e.name}`) ?? byName.set(`${e.kind}:${e.name}`, []).get(`${e.kind}:${e.name}`)!).push(e.id);
   for (const i of items) {
     const place = placeOf(i);
     if (i.error || i.kind !== "agent" || !place || (opts.project !== undefined && i.project && i.project !== opts.project)) continue;
@@ -124,10 +129,11 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     if (!to || (winners.get(id) && winners.get(id) !== place.layer)) continue;
     const { skills, servers } = agentUses(i);
     for (const [kind, list] of [["skills", skills], ["mcp", servers]] as const)
-      for (const n of list) {
-        const from = shown.get(`${kind}:${n}`);
-        if (from && from !== to) edge(from, to, "uses");
-      }
+      for (const n of list)
+        for (const match of byName.get(`${kind}:${n}`) ?? []) {
+          const from = shown.get(match);
+          if (from && from !== to) edge(from, to, "uses");
+        }
   }
 
   // Claude Desktop runs its own servers: it loads them and never takes part in which source applies

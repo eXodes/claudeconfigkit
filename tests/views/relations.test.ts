@@ -117,6 +117,26 @@ describe("relations", () => {
     expect(entry(es, "hooks:Stop").plugin).toBeUndefined();
   });
 
+  it("two plugins that share a name stay apart, each owning its own entries", () => {
+    const a = { layer: "plugin", fromPlugin: "sp@official" } as const;
+    const b = { layer: "plugin", fromPlugin: "sp@synced" } as const;
+    const es = relations([
+      item({ kind: "skill", name: "brainstorming", ...a }),
+      item({ kind: "skill", name: "brainstorming", ...b }),
+      item({ kind: "mcp", name: "db", ...a }),
+      item({ kind: "mcp", name: "db", ...b }),
+      item({ kind: "skill", name: "solo", ...a }),
+      item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "fmt@acme" }),
+    ], [], "/p");
+    expect(entry(es, "skills:sp:brainstorming@official")).toMatchObject({ name: "sp:brainstorming", sources: ["plugin"], plugin: "sp@official" });
+    expect(entry(es, "skills:sp:brainstorming@synced")).toMatchObject({ name: "sp:brainstorming", sources: ["plugin"], plugin: "sp@synced" });
+    expect(entry(es, "mcp:plugin:sp:db@official")).toMatchObject({ plugin: "sp@official" });
+    expect(entry(es, "mcp:plugin:sp:db@synced")).toMatchObject({ plugin: "sp@synced" });
+    expect(entry(es, "skills:sp:solo@official")).toMatchObject({ plugin: "sp@official" });
+    // a plugin whose name nobody else uses keeps the plain key
+    expect(entry(es, "skills:fmt:deploy")).toMatchObject({ plugin: "fmt@acme" });
+  });
+
   it("a hook from several plugins is on while any of them is on, and lists every plugin behind it", () => {
     const a = item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "a@m" });
     const b = item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "b@m" });

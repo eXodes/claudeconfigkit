@@ -234,6 +234,41 @@ describe("graph", () => {
   });
 });
 
+describe("plugins that share a name", () => {
+  const official = { layer: "plugin", fromPlugin: "sp@official" } as const;
+  const synced = { layer: "plugin", fromPlugin: "sp@synced" } as const;
+  const its = [
+    item({ kind: "skill", name: "brainstorming", ...official }),
+    item({ kind: "skill", name: "brainstorming", ...synced }),
+    item({ kind: "skill", name: "debugging", ...official }),
+    item({ kind: "skill", name: "debugging", ...synced }),
+    item({ kind: "agent", name: "rev", value: { frontmatter: { skills: ["sp:brainstorming"] }, body: "" }, ...shared }),
+  ];
+  const uses = (g: ReturnType<typeof graph>) => edges(g).filter((e) => e.endsWith(":uses"));
+
+  it("folds each plugin into its own row, labelled with its marketplace", () => {
+    const g = graph(its, [], opts);
+    expect(node(g, "fold:sp@official:skills")).toMatchObject({ label: "sp (official) · 2 skills", plugin: "sp@official" });
+    expect(node(g, "fold:sp@synced:skills")).toMatchObject({ label: "sp (synced) · 2 skills", plugin: "sp@synced" });
+    expect(g.nodes.filter((x) => x.label.startsWith("sp:"))).toEqual([]);
+    expect(g.edges.filter((e) => e.from === "src:plugin")).toEqual([]);
+    expect(edges(g)).toContain("entry:plugins:sp@official>fold:sp@official:skills:provides");
+    expect(edges(g)).toContain("entry:plugins:sp@synced>fold:sp@synced:skills:provides");
+  });
+
+  it("opens only the selected plugin's own members", () => {
+    const g = graph(its, [], { ...opts, expanded: "sp@official" });
+    expect(node(g, "entry:skills:sp:brainstorming@official")).toMatchObject({ label: "sp:brainstorming", plugin: "sp@official" });
+    expect(node(g, "entry:skills:sp:brainstorming@synced")).toBeUndefined();
+    expect(node(g, "fold:sp@official:skills")).toBeUndefined();
+    expect(node(g, "fold:sp@synced:skills")).toBeDefined();
+  });
+
+  it("an agent naming such a skill uses it from each plugin's row", () => {
+    expect(uses(graph(its, [], opts))).toEqual(["fold:sp@official:skills>entry:agents:rev:uses", "fold:sp@synced:skills>entry:agents:rev:uses"]);
+  });
+});
+
 describe("only", () => {
   const its = [...three, item({ kind: "hook", name: "Stop", ...shared })];
   const g = graph(its, [], opts);

@@ -38,28 +38,41 @@ const stateOff = (s?: McpState) => (s && !s.enabled ? (s.locked ?? s.localLocked
 // <plugin>:<name> and a plugin's server plugin:<plugin>:<name>, as Claude Code names them, so neither meets another source.
 // Claude Code matches plugin servers and claude.ai connectors to other servers by endpoint, which Map does not compare,
 // so connectors keep their own key too. A Claude Desktop server belongs to another app and has its own key.
-export function placeOf(i: Item): { kind: RelKind; layer: LayerKey; name: string; key: string; spaced: boolean } | undefined {
+// Plugins from different marketplaces can share a name (one installed, one synced); the names of the entries then
+// match, so their keys carry the marketplace and each plugin keeps its own.
+export function placeOf(i: Item, clash: ReadonlySet<string> = new Set()): { kind: RelKind; layer: LayerKey; name: string; key: string; spaced: boolean } | undefined {
   const kind = relKind(i.kind);
   if (!kind) return undefined;
   const layer = isManaged(i) ? "managed" : itemLayer(i);
-  const short = i.fromPlugin?.split("@")[0];
+  const [short, market = ""] = i.fromPlugin?.split("@") ?? [];
   const spaced = layer === "plugin" && !!short && (!!RULES[kind].namespaced || kind === "mcp");
   const name = !spaced ? i.name : kind === "mcp" ? `plugin:${short}:${i.name}` : `${short}:${i.name}`;
   const apart = kind === "mcp" && (layer === "claude-ai" || layer === "desktop");
-  return { kind, layer, name, key: apart ? `${layer}:${name}` : name, spaced };
+  return { kind, layer, name, key: apart ? `${layer}:${name}` : spaced && clash.has(short) ? `${name}@${market}` : name, spaced };
+}
+
+// The plugin names that more than one installed plugin carries.
+export function clashes(items: Item[]): Set<string> {
+  const ids = new Map<string, Set<string>>();
+  for (const i of items) {
+    const short = !i.error && i.fromPlugin?.split("@")[0];
+    if (short) (ids.get(short) ?? ids.set(short, new Set()).get(short)!).add(i.fromPlugin!);
+  }
+  return new Set([...ids].filter(([, set]) => set.size > 1).map(([short]) => short));
 }
 
 // Which source applies for each named entry. Without a project, an entry that a project defines has no winner,
 // since which one applies depends on the project.
 export function relations(items: Item[], plugins: Plugin[], project?: string): Entry[] {
   const live = items.filter((i) => !i.error && (project === undefined || !i.project || i.project === project));
+  const clash = clashes(items);
   const records = new Map(plugins.map((p) => [p.id, p]));
   const states = new Map(live.filter((i) => i.kind === "mcp-state" && project !== undefined).map((i) => [i.name, i.value as McpState]));
   const pluginOff = (r: Plugin) => (project === undefined ? !r.enabled : !pluginOn(r, live, project));
 
   const groups = new Map<string, Group>();
   for (const i of live) {
-    const place = placeOf(i);
+    const place = placeOf(i, clash);
     if (!place) continue;
     const { kind, layer, name, key, spaced } = place;
     // plugin hooks run with the rest but have no place in the hooks order
