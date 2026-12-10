@@ -1,0 +1,21 @@
+DESIGN.md
+  s_1824ba8a075a70::t_76e11d148dec6e 383,386
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_76e11d148dec6e 113,120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f4818044534c7a29d8ec37bc0efee545aa3b9847",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
