@@ -96,6 +96,8 @@
 
 ### Task 3: One merged block with per-line owners (replaces Task 2's grid)
 
+Note: Task 4 supersedes this task's gutter and `.line.owned` / `.line.lost` styling. The mark is now one per run, centred against the run, and the tint, outline and strike live on `.run`.
+
 Tasks 1 and 2 are shipped on this branch. This task removes Task 2's per-layer grid (it wasted space: most layers do not set most keys) and keeps its slide, sr state text idea, panel padding rule and tests' intent. Chosen from the mockup: option B, overridden lines struck.
 
 **Files:**
