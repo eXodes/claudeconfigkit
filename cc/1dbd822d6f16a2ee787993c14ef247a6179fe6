@@ -1,0 +1,21 @@
+src/lib/claude/ask.svelte.ts
+  s_a8a07da30389ce::t_81e81a692c15c0 61
+tests/claude/ask.test.ts
+  s_a8a07da30389ce::t_81e81a692c15c0 24,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc1dbd822d6f16a2ee787993c14ef247a6179fe6",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
