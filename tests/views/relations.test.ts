@@ -117,6 +117,14 @@ describe("relations", () => {
     expect(entry(es, "hooks:Stop").plugin).toBeUndefined();
   });
 
+  it("a plugin installed only for other projects is absent from this one", () => {
+    const only: Plugin = { id: "ck@m", source: "marketplace", enabled: true, projects: ["/e"], enabledIn: ["/e"] };
+    const its = [item({ kind: "skill", name: "go", layer: "plugin", fromPlugin: "ck@m" }), item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "ck@m" }), item({ kind: "skill", name: "mine", ...shared })];
+    expect(relations(its, [only], "/p").map((e) => e.id).sort()).toEqual(["skills:mine"]);
+    expect(relations(its, [only], "/e").map((e) => e.id).sort()).toEqual(["hooks:Stop", "skills:ck:go"]);
+    expect(relations(its, [only]).map((e) => e.id)).toContain("skills:ck:go");
+  });
+
   it("two plugins that share a name stay apart, each owning its own entries", () => {
     const a = { layer: "plugin", fromPlugin: "sp@official" } as const;
     const b = { layer: "plugin", fromPlugin: "sp@synced" } as const;

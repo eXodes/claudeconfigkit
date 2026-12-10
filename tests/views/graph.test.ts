@@ -234,6 +234,16 @@ describe("graph", () => {
   });
 });
 
+describe("plugins installed for other projects", () => {
+  it("leave no node, folded row or edge in a project they are not installed for", () => {
+    const only = { id: "ck@m", source: "marketplace" as const, enabled: true, projects: ["/e"], enabledIn: ["/e"] };
+    const its = [item({ kind: "skill", name: "go", layer: "plugin", fromPlugin: "ck@m" })];
+    const g = graph(its, [only], opts);
+    expect(g.nodes.filter((n) => n.group !== "source")).toEqual([]);
+    expect(graph(its, [only], { ...opts, project: "/e" }).nodes.map((n) => n.id)).toContain("fold:ck@m:skills");
+  });
+});
+
 describe("plugins that share a name", () => {
   const official = { layer: "plugin", fromPlugin: "sp@official" } as const;
   const synced = { layer: "plugin", fromPlugin: "sp@synced" } as const;

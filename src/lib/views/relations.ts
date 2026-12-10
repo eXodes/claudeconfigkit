@@ -64,9 +64,11 @@ export function clashes(items: Item[]): Set<string> {
 // Which source applies for each named entry. Without a project, an entry that a project defines has no winner,
 // since which one applies depends on the project.
 export function relations(items: Item[], plugins: Plugin[], project?: string): Entry[] {
-  const live = items.filter((i) => !i.error && (project === undefined || !i.project || i.project === project));
-  const clash = clashes(items);
   const records = new Map(plugins.map((p) => [p.id, p]));
+  // a plugin installed only for other projects is not part of this one, so what it provides is not either
+  const away = (i: Item) => project !== undefined && !!i.fromPlugin && !!records.get(i.fromPlugin)?.projects && !records.get(i.fromPlugin)!.projects!.includes(project);
+  const live = items.filter((i) => !i.error && !away(i) && (project === undefined || !i.project || i.project === project));
+  const clash = clashes(items);
   const states = new Map(live.filter((i) => i.kind === "mcp-state" && project !== undefined).map((i) => [i.name, i.value as McpState]));
   const pluginOff = (r: Plugin) => (project === undefined ? !r.enabled : !pluginOn(r, live, project));
 
