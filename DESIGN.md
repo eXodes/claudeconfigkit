@@ -298,6 +298,8 @@ Every interaction that changes what is on screen moves: something that appears g
 | `base` | 180ms | `--ease-out` | Content entering, disclosure (a table row's panel slides open and shut) |
 | `slow` | 260ms | `--ease-emph` | Dialogs, the Map re-laying out (nodes fan out from what they hang from) |
 
+Disclosure: a panel that opens slides on `base` and folds back into its trigger; a list that filters moves rows with `flip` on `base`.
+
 The progress fill is the one mix: it glides on the `slow` duration with `--ease-out`.
 
 Respect `prefers-reduced-motion`: changes become instant. It sets every step to 0ms and skips view transitions, so time all motion with a step, never a literal. A browser without a CSS feature gets the instant change too, never a broken control.
@@ -325,11 +327,14 @@ Style native elements globally. Do not wrap one in a component to style it.
 - **Badge:** `.badge`, a pill at `xs`, weight 500, `text-2` on `hover`. `err` and `warn` badges take the status colour on its tint.
 - **Callout:** `.callout`, a 3px left rule in the text colour on `panel`, `sm` radius. `err`, `warn` and `ok` callouts take the status colour for text and rule, on its tint.
 - **Tab:** text only in `text-2`; the selected tab is `text` with a 2px `accent` underline.
-- **Dialog:** `panel` surface, `line` border, `lg` radius, `--shadow-lg`; it fades and scales in on `slow`.
+- **Dialog:** `panel` surface, `line` border, `lg` radius, `--shadow-lg`; a floating dialog fades and scales in on `slow`. An inline panel (the restore panel) is not a dialog: it slides open on `base`.
 - **Empty state:** `.empty-state`, a centred column with `s7` padding, a 32px icon in `text-3`, an `h2` at `lg`, then an optional sentence or one link. Loading and error messages are not empty states.
 - **Diff:** no border; `side` mixed with 4% `text`, so it stands out on `bg` and `panel` in both schemes. Added and removed lines carry a 3px left bar in `ok` and `err`.
 - **Tree:** rows are `--row-h` tall with `sm` radius. Hover uses `hover`; the selected row uses `sel` with `sel-text`, and its detail text follows. Detail text is `xs` in `text-2`. A row that is off, disabled or overridden shows its name in `text-2`, struck through. When a row has a layer mark, the mark leads and never shrinks; the name truncates first.
 - **Inspector:** the name is the serif title; the meta line under it shows the layer mark, then the badges. Commands and URLs are mono. The definition list's label column is as wide as its longest label, up to 7rem.
+- **Layer pill:** `.layer-pill`, a `line`-outlined pill at `sm` in `text-2`, no fill, with a layer mark leading (2px left padding, `s2` right). It names a layer beside a value or file.
+- **Tool line:** `.tool-line`, an inline row at `sm` in `text-2` with an icon and the tool name or input in mono. `.bad` (a failed call) takes `warn` text on `warn-bg`, `sm` radius.
+- **Prompt card:** `.prompt-card`, the user's prompt in a transcript: `panel` surface, `line` border, `md` radius, aligned to the end and at most 80% wide.
 - **Expandable row:** a table row opens a full-width panel under it that slides on `base`. The `<tr>` is not animated and the padding sits on the inner panel, so a closed row has no height. On Effective the panel holds the full key (mono, wraps), then one scrollable block (`tabindex="0"`, max height 20rem) of the value, one row per line of JSON: a gutter, then the mono text, wrapping anywhere. Each line takes its owner's detail-line state (see Winner treatment); braces and openers of a merged container stay plain. Consecutive lines with the same layer and state form one run: the run carries the tint (or the hollow outline), and its gutter shows the owner's layer mark once, vertically centred against the whole run. The gutter is not selectable, so a copy yields the text only. The mark has no chip fill, since the run's tint or outline already carries the layer. The block is a `region` named after the key.
 - **List rows:** no dividing lines; spacing separates them. A finding row tints with `side` under the pointer (`hover` would drop faint text below AA); rows with nothing to open do not tint.
 
