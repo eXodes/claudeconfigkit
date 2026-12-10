@@ -1,0 +1,27 @@
+.claude/settings.json
+  s_6ae8b056471122::t_e8808daf6b8e2f 7-9,11-12
+README.md
+  s_6ae8b056471122::t_5bf3c887c68c98 110
+  s_6ae8b056471122::t_83297c44ea6abd 102-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5b235b942746c2b3230aa8f122e3226aaa27614",
+  "prompts": {},
+  "humans": {
+    "h_88d401a01dbd20": {
+      "author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_6ae8b056471122": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b4d6d52-a7b4-4429-a30c-7c7a10d23ba8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
