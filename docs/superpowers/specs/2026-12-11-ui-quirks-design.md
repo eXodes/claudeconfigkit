@@ -50,3 +50,7 @@ Tree group labels (Plugins, Projects, a user's label groups, Other) read as head
 
 ### Left to the builder
 If the extra row overflows the preview's fixed height, drop a row elsewhere rather than resize the preview.
+
+## Addendum: preview kind badge
+
+The landing preview hardcodes the Inspector kind badge as "setting" (`src/pages/Landing.svelte:160`), so the README screenshot shows the raw value the app no longer shows. The badge reads `KIND_LABEL.setting` ("Setting"), the same record the real Inspector uses, so the preview cannot drift from it again. Approach: reuse `KIND_LABEL` (chosen) vs hardcode "Setting" (drifts again). Goal: the screenshot shows "Setting". Non-goal: no other preview copy changes.
