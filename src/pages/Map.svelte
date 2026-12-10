@@ -57,6 +57,8 @@
   const dimmed = (id: string) => lit !== null && !lit.has(id);
   const label = (l: LayerKey) => layerMark(l).label;
   const isFold = (n: Node) => n.id.startsWith("fold:");
+  // a plugin node discloses what it provides; a folded row is a closed disclosure for its plugin
+  const opens = $derived(new Set(g.edges.filter((e) => e.kind === "provides").map((e) => e.from)));
 
   // counted with the plugin open, where each thing it provides is its own node
   const provided = $derived.by(() => {
@@ -303,7 +305,7 @@
           tabindex="0"
           data-id={n.id}
           aria-pressed={pinned === n.id}
-          aria-expanded={n.group === "plugins" && n.plugin ? pin?.plugin === n.plugin : undefined}
+          aria-expanded={isFold(n) ? false : opens.has(n.id) ? pin?.plugin === n.plugin : undefined}
           onpointerenter={() => (hover = n.id)}
           onpointerleave={() => (hover = null)}
           onfocus={() => (hover = n.id)}
