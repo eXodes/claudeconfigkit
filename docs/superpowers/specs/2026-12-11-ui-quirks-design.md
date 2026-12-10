@@ -54,3 +54,7 @@ If the extra row overflows the preview's fixed height, drop a row elsewhere rath
 ## Addendum: preview kind badge
 
 The landing preview hardcodes the Inspector kind badge as "setting" (`src/pages/Landing.svelte:160`), so the README screenshot shows the raw value the app no longer shows. The badge reads `KIND_LABEL.setting` ("Setting"), the same record the real Inspector uses, so the preview cannot drift from it again. Approach: reuse `KIND_LABEL` (chosen) vs hardcode "Setting" (drifts again). Goal: the screenshot shows "Setting". Non-goal: no other preview copy changes.
+
+## Addendum: "Overridden by" link spacing
+
+In the Inspector, each "Overridden by" entry puts the layer mark and the space after it inside the underlined link (`src/components/Inspector.svelte:177`), so the gap between the mark and the text is underlined. The mark sits outside the link with a plain space, as the Defined-in row already does (`Inspector.svelte:163`). Approaches: mark outside the link, existing pattern (chosen) vs an inline-flex link with a gap (keeps the mark clickable, new pattern for a decorative mark). Goal: the link text starts at its first letter and only the words are underlined. Non-goals: no other link or mark changes; the only other site with a mark inside a link is a Timeline row that is not underlined text.
