@@ -73,7 +73,7 @@
       [
         ["Settings", [["model", undefined, "global"], ["permissions", undefined, "global"], ["env", undefined, "global"]]],
         ["Hooks", [["PreToolUse", "error", "global"]]],
-        ["MCP servers", [["claude.ai Calendar", undefined, "claude-ai"]]],
+        ["MCP servers", [["claude.ai Drive", undefined, "claude-ai"]]],
       ],
     ],
     [

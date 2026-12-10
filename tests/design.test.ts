@@ -401,8 +401,8 @@ test("page title and Inspector item name use the serif, and no label is uppercas
   const inspector = readFileSync("src/components/Inspector.svelte", "utf8").match(/\n\s*h2\s*{([^}]*)}/)?.[1] ?? "";
   expect(inspector).toContain("font-family: var(--serif)");
   expect(inspector).toContain("letter-spacing: -0.01em");
-  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css)$/.test(f) && f !== "components/Tree.svelte");
-  for (const file of files) expect(readFileSync(`src/${file}`, "utf8"), file).not.toMatch(/text-transform:\s*uppercase/);
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css)$/.test(f));
+  for (const file of files) expect(readFileSync(`src/${file}`, "utf8").replace(/\n  \.grp \{[^}]*\}/, ""), file).not.toMatch(/text-transform:\s*uppercase/);
 });
 
 /** Bodies of the Inspector rules whose selector passes `match`; throws when none does, so an assertion cannot pass on nothing. */
