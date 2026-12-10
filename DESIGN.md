@@ -380,10 +380,10 @@ The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then o
 | Applies edge | 1.8px, in the winner's hue |
 | Beaten edge | 1.2px, dashed `5 3`, in `text-3` |
 | Loads edge | 1px solid `text-3` |
-| Provides edge | 1px solid, in `--layer-plugin`, from a plugin node to its folded row or its members |
+| Provides edge | 1px solid, in `--layer-plugin`, from a plugin node to its folded row or its members, and to a hook it shares with other plugins |
 | Uses edge | 1px dotted `1 3` with round caps, in `text-3`, from a skill or MCP server to the agent that names it |
 | Folded node | An ordinary entry row labelled `<plugin> · 3 skills` (counts per noun, singular at 1), in the plugin's own column. It takes the same hollow or off look as any entry |
-| Expanded members | The folded row is replaced by one ordinary entry row per member, so the column grows taller, never wider. The plugin node shows `aria-expanded` |
+| Expanded members | The folded row is replaced by one ordinary entry row per member, so the column grows taller, never wider. Members sit near the plugin's row. A plugin node that provides something shows `aria-expanded`; a folded row shows `aria-expanded="false"` |
 
 - Labels truncate first, since the chip and the tag never shrink. The full name is in the node's `title` and the detail line.
 - Hover, focus and a pinned node take `sel` with `sel-text`. Nodes and edges outside the highlighted set fade to 15%.

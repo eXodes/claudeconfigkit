@@ -110,13 +110,14 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 - **Sources:** one node per layer that defines something: Managed, Project local, Project, Global, Plugin, claude.ai and Claude Desktop. Sorted by rank (the MCP order, shown as 1, 2, 3 on the node), then by name. Claude Desktop has no rank and sorts last.
 - **One column per kind**, in this order: Memory, Plugins, Hooks, MCP servers, Skills and commands, Agents. Commands sit in Skills. A kind with no entries has no column.
 - **Hooks are drawn, settings keys are not.** There is no Settings column; Effective shows settings keys.
-- **Order inside a column:** by the mean row of the entry's sources, so entries line up with their sources; ties by name.
+- **Order inside a column:** by the mean row of the entry's sources, so entries line up with their sources; ties by name. An entry with no source, such as a member of an open plugin, follows the row of the node it hangs off, so it sits near its plugin.
 
 ### Plugin contents
 
 - What a plugin provides (hooks, servers, skills, commands, agents) is folded into one row per column, labelled like `<plugin> · 3 skills`, joined to the plugin node by `provides` edges.
 - Selecting the plugin, a folded row or one of its members opens that plugin into its members. Selecting another node, the same node again, or pressing Escape closes it. Only one plugin is open at a time.
 - An entry that also has another source (a plugin agent with the same name as a project agent) is not folded.
+- A hook that two or more plugins provide (hooks are named only by event and matcher) has no single owner. It is not folded: it stays its own row, loaded from the Plugin source, with a `provides` edge from each plugin, and each plugin's Provides count includes it. It is on while any of those plugins is on.
 - Agents show the skills and MCP servers named in their frontmatter (`skills`, and string entries of `mcpServers`) as dotted `uses` edges. Plugin agents ignore `mcpServers`.
 
 ### Edges and winners
