@@ -1,0 +1,44 @@
+src/lib/views/relations.ts
+  s_1824ba8a075a70::t_b2c0f845e133a5 50-52,54,57-61
+  s_1824ba8a075a70::t_da90e1216632c9 92
+  s_1824ba8a075a70::t_b59f0ffbfa65db 83
+  s_1824ba8a075a70::t_c7dcdafaa8c1f4 69
+  s_1824ba8a075a70::t_6d784c8db2dca1 19,23,30-38
+  s_1824ba8a075a70::t_659b937d658662 39
+tests/views/graph.test.ts
+  s_1824ba8a075a70::t_6199a572cae6b6 130
+  s_1824ba8a075a70::t_8f90d336f3c52e 2,4,8-15,18-21,23-33,35-40,42-47,49-53,55-65,67-91,93-98,100-108,110-112,114-117,121-126,128-129,132-138,140-148
+src/lib/views/layout.ts
+  s_1824ba8a075a70::t_094ceb12e382a0 17,21
+  s_1824ba8a075a70::t_eb9e66fa87843e 9
+tests/views/node-item.test.ts
+  s_1824ba8a075a70::t_6ec03bbf1c5c70 2,9-11,13,16,18-21,24-41,44-45
+src/lib/views/nodeItem.ts
+  s_1824ba8a075a70::t_b1a6bb5b9c0d1c 3,5-6,8-10,12-13,15,17-19
+  s_1824ba8a075a70::t_94bbf71eaccc62 2,11,14
+src/pages/Map.svelte
+  s_1824ba8a075a70::t_c0b523f8700d8e 1
+  s_1824ba8a075a70::t_8a3cc925308f9f 4
+tests/views/relations.test.ts
+  s_1824ba8a075a70::t_8c627874ddafba 150-160
+tests/design.test.ts
+  s_1824ba8a075a70::t_7b27e382c6474c 138,140-143
+src/lib/views/graph.ts
+  s_1824ba8a075a70::t_c4fb64c69829df 2-5,7-16,19,21,24-33,36-52,55-61,63,91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a427bab7b0ae93d47e760decda384db14a5cdaad",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
