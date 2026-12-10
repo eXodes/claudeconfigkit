@@ -1,0 +1,47 @@
+tests/mock/main.ts
+  s_1824ba8a075a70::t_ba858fa6068e9c 117-120
+  s_1824ba8a075a70::t_be01c5b42fc1a2 40
+  s_1824ba8a075a70::t_86514b698d3c0e 14-15
+  s_1824ba8a075a70::t_c4b64596472c66 87
+  s_1824ba8a075a70::t_028efc28bbb4cf 51
+  s_1824ba8a075a70::t_e2d4e00adb8765 57-61,64-65
+src/lib/views/layout.ts
+  s_1824ba8a075a70::t_1bdb4745755c98 9
+src/lib/views/graph.ts
+  s_1824ba8a075a70::t_8b93e85b5d07ac 3
+  s_1824ba8a075a70::t_b47faa77b8df1e 70-93
+tests/design.test.ts
+  s_1824ba8a075a70::t_8ed6a8c72fdb09 142
+src/pages/Map.svelte
+  s_1824ba8a075a70::t_1476b1cb3b92e8 5
+  s_1824ba8a075a70::t_404f3010906728 488
+  s_1824ba8a075a70::t_a2b00436ed7a87 1-4,6-12,14,16-48,51-126,144-193,196,202-249,251-271,273-277,279-297,299-327,329,331-373,375-381,383-385,387-389,393-401,403-405,423-487,489-493
+  s_1824ba8a075a70::t_aac7b3309692f9 328,330
+  s_1824ba8a075a70::t_39ede691dbd738 278
+  s_1824ba8a075a70::t_e1057f457e481c 127-143
+  s_1824ba8a075a70::t_f52fb05c86c1f6 15
+  s_1824ba8a075a70::t_a7f78c0fe31120 272
+  s_1824ba8a075a70::t_eb221eb3fe88c7 374,382,386,390-392,402,406-422
+  s_1824ba8a075a70::t_fddd494d36f5e7 49-50
+  s_1824ba8a075a70::t_b583dcc5eaee66 194-195,197-201
+  s_1824ba8a075a70::t_62b2363c4fe2e6 250
+tests/views/graph.test.ts
+  s_1824ba8a075a70::t_2800fc4f8b8251 2
+  s_1824ba8a075a70::t_bd6b316fddaa47 121-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d07e57953974fc4feab6bfb67d0a605e3d25a52",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
