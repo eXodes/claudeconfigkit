@@ -117,16 +117,17 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 - **Beaten:** dashed grey, from a source that sets the entry but lost. The entry shows `+N` for N beaten sources. A source that is off draws nothing.
 - **Loads or merges:** thin solid lines from every source, for a kind where nothing is beaten: memory and hooks load, a merged settings key merges. The entry has no winner and is hollow.
 - **Override kinds** (MCP servers, plugins, skills, agents, commands, settings keys taken whole): the highest source that is not off wins, by the order in `docs/config-relationships.md`.
-- **Entries without a winner:** a settings key where the rule is unverified or the strictest value wins (the detail line says which), and any entry a project defines when All projects is chosen.
+- **Entries without a winner:** a settings key with its own rule (`SETTING_RULES.noSingleWinner` in `src/lib/relationships.ts`: the strictest value or lowest cap wins, or repository files are ignored; the detail line says which), and any entry a project defines when All projects is chosen. Effective shows the same keys with every layer applying and no winner.
 - **Namespaced plugin entries** (`plugin:name`) never meet another source, so they have no beaten edges.
-- **Claude Desktop** loads its own MCP servers. Its node draws loads edges only and takes no part in who wins.
+- **Plugin servers and claude.ai connectors** are their own entries (`plugin:<plugin>:<server>` and the connector's name). Claude Code matches them by endpoint, which Map does not compare, so they never beat or lose to a same-name server.
+- **Claude Desktop** loads its own MCP servers into their own entries, apart from a Claude Code server of the same name. Its node draws loads edges only and takes no part in who wins.
 - **Off entries** (a disabled plugin, a server disabled in the project) keep their winner chip but are hollow, struck through and tagged `off`; the detail line gives the reason.
 
 ### All projects and one project
 
-- **All projects** shows every visible project. Each project gets its own Project and Project local node, labelled with the project name. Which entry applies depends on the project, so an entry a project defines has no winner; the detail line says "Pick a project to see which applies".
+- **All projects** shows every visible project. Each project gets its own Project and Project local node, labelled `Project · name` (only in All projects; with one project chosen the label is the layer alone). Which entry applies depends on the project, so an entry a project defines has no winner; the detail line says "Pick a project to see which applies".
 - **One project** shows that project's nodes and the Global, Managed and other sources that reach it. Winners are resolved for that project. "Show disabled" (on by default) hides off entries when cleared. The checkbox appears only with a project chosen.
-- A hidden project, and a plugin installed only in hidden projects, are left out.
+- A hidden project, and a plugin installed only in hidden projects, are left out, including from "Open on Home".
 - Changing the project clears the selection and fits the map again.
 
 ### Selection and highlight
@@ -134,18 +135,18 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 - Hover or focus a node to highlight it with everything linked to it, up and down the edges; the rest fades. Click, Enter or Space pins the node. Click it again, click empty space or press Escape to clear.
 - The detail line above the map names the node, which layers apply, which it beats, which it loads or merges from, the off reason, the rule in one sentence, and an "Open on Home" link for a pinned entry. It reserves two lines, so the map does not shift.
 - Node labels cut first; the full name is in the node's tooltip and the detail line.
-- Search dims nodes whose name does not match, keeping their linked nodes lit. "Conflicts only" lights entries that have a beaten source. With neither a match nor a conflict the page says "No match" or "No conflicts". Search and the filters clear the pinned node.
+- Search dims nodes whose name does not match, keeping their linked nodes lit. "Conflicts only" lights entries that have a beaten source. With neither a match nor a conflict the page says "No match" or "No conflicts". With no nodes at all it says "Nothing to show for this selection." Search and the filters clear the pinned node.
 
 ### Kind filter
 
-The Kind select keeps one column and the sources that feed it. It lists only kinds that have entries. Changing it clears the selection.
+The Kind select keeps one column and the sources that feed it. It lists only kinds that have entries. When the chosen kind has no column for the current project, it falls back to All kinds and comes back once the column does. Changing it clears the selection.
 
 ### Zoom and pan
 
 - **Range:** 50% to 200%, in steps of 10%.
 - **Fit:** the largest zoom between 50% and 100% at which the whole graph fits the box. A very large graph does not fully fit at 50% and scrolls. Fit scrolls to the top left.
-- **Reset:** the map fits when the page opens, again when the project changes, and when Fit or the percentage button is pressed. The Kind select, search and filters do not reset it.
-- **Controls:** `−`, the percentage, `+` and `Fit`, in the toolbar. They disable at the limits.
+- **Reset:** until the user zooms (buttons, keys, wheel or pinch), the map keeps fitting: when the page opens, when the box is resized, and when the layout or data change. After a manual zoom it stays put; Fit, the percentage button, `0` or a project change resume fitting.
+- **Controls:** `−`, the percentage, `+` and `Fit`, in the toolbar. Only `−` and `+` disable, at 50% and 200%.
 - **Wheel and pinch:** hold Ctrl or Cmd and scroll, or pinch on a trackpad, to zoom one step per 50 units of scroll. The point under the pointer stays put. A plain wheel scrolls.
 - **Keys:** with the graph box focused, `+` or `=` zooms in, `-` zooms out and `0` fits. Escape clears the pinned node.
 - **Pan:** scroll the box; the map has no drag.

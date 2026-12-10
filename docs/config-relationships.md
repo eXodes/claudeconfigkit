@@ -54,10 +54,11 @@ Mode: override
 
 - Same name: one server applies, the whole entry from the highest source; fields are not merged.
 - Duplicates across local, project and user match by name. Plugins and connectors match by endpoint (same URL or command as an enabled server above counts as a duplicate).
+- Map does not detect endpoint duplicates, so plugin servers (named `plugin:<plugin>:<server>`) and claude.ai connectors never beat or lose to a same-name server; each is its own entry.
 - URL spellings equal when they differ only in scheme or host case, default port, or a trailing slash.
 - `managedMcpServers` ranks above all of these (v2.1.259+).
 - claude.ai connectors outrank plugin servers in `claude -p`, Agent SDK and VS Code sessions.
-- Local scope lives in `~/.claude.json` under `projects[<path>]`, project in `.mcp.json`, user at top level of `~/.claude.json`. Both local and user map to the app's `global` layer; local carries the project.
+- Local scope lives in `~/.claude.json` under `projects[<path>]`, project in `.mcp.json`, user at top level of `~/.claude.json`. Local maps to the app's `project-local` layer and carries the project; user maps to `global`.
 - Opt-out is per project and per server, not per source: `disabledMcpServers` / `enabledMcpServers` in `~/.claude.json`; `.mcp.json` servers use `enabledMcpjsonServers`, `disabledMcpjsonServers`, `enableAllProjectMcpServers` in settings.
 - Desktop: `claude_desktop_config.json` `mcpServers` belong to Claude Desktop and do not combine with Claude Code's. A Desktop server and a Code server of the same name are two servers, one per app.
 - Desktop has its own order, highest first: `managedMcpServers` (admin), organization plugins, then user extensions and local servers. A user's local server whose name matches or resembles a managed one (`Acme-Tools` and `acme_tools`, `acme` and `acme (prod)`) stays off and shows as "Replaced by organization's server" (Desktop v6.28899.2).
@@ -126,7 +127,7 @@ Sources: `/skills` (command files).
 
 ## Hooks
 
-Order: managed > project-local > project-shared > global
+Load: managed > project-local > project-shared > global
 Mode: all
 Also fire: plugin `hooks/hooks.json` while enabled, skill and subagent frontmatter while that component runs.
 
@@ -141,7 +142,7 @@ Sources: `/hooks` (hook locations, hooks in skills and agents), `/hooks-guide`, 
 
 ## Output styles
 
-Order: global > project-shared
+Order: project-shared > global
 Mode: override
 
 - Same name: the project's style wins over the user's.
