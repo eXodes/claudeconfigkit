@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellState, effective, ownedLines, type OwnedLine } from "../../src/lib/views/effective";
+import { cellState, effective, mergeable, ownedLines, type OwnedLine } from "../../src/lib/views/effective";
 import type { Item } from "../../src/lib/scan/model";
 
 let n = 0;
@@ -11,6 +11,15 @@ const setting = (name: string, global: unknown, other: unknown, at: typeof local
   row(effective([item({ kind: "setting", name, value: global }), item({ kind: "setting", name, value: other, ...at })], "/p"), `setting:${name}`);
 
 describe("effective", () => {
+  it("a whole-value setting overrides even when both values are arrays", () => {
+    expect(setting("fallbackModel", ["a"], ["b"]).mode).toBe("override");
+  });
+  it("only all-array or all-object values are mergeable", () => {
+    expect(mergeable([[1], [2]])).toBe(true);
+    expect(mergeable([{ a: 1 }, { b: 2 }])).toBe(true);
+    expect(mergeable([[1], { a: 1 }])).toBe(false);
+    expect(mergeable(["a", "b"])).toBe(false);
+  });
   it("the closest layer overrides a single value", () => {
     const g = item({ kind: "setting", name: "model", value: "a" });
     const l = item({ kind: "setting", name: "model", value: "b", ...local });
