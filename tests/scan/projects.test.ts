@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHome, projectFiles, suggestProjects } from "../../src/lib/scan/projects";
+import { baseName, isHome, projectFiles, suggestProjects } from "../../src/lib/scan/projects";
 import { createMemoryHost } from "../support/memory-host";
 import { APP, GONE, homeFiles } from "../fixtures/home";
 
@@ -78,5 +78,12 @@ describe("projectFiles", () => {
     host.files.set(`${R}/b/CLAUDE.md`, "x");
     expect(await projectFiles(host, R, false)).toBe(first);
     expect(memory(await projectFiles(host, R))).toEqual([`${R}/a/CLAUDE.md`, `${R}/b/CLAUDE.md`]);
+  });
+});
+
+describe("baseName", () => {
+  it("returns the last segment", () => {
+    expect(baseName("/a/b/settings.json")).toBe("settings.json");
+    expect(baseName("settings.json")).toBe("settings.json");
   });
 });

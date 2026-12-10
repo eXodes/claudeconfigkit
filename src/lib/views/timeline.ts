@@ -38,4 +38,3 @@ export const fileLabel = (f: { path: string; keyPath?: string[] }, home: string)
 
 export const sourceLabel = (e: Entry): string => (e.source === "baseline" && e.note ? "Started tracking" : SOURCE_LABEL[e.source]);
 
-export const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);

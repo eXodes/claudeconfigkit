@@ -8,7 +8,8 @@
   import type { Entry } from "../lib/history/store";
   import { overview } from "../lib/views/overview";
   import { markFor } from "../lib/views/layer";
-  import { baseName, relativeTime, shortPath, sourceLabel } from "../lib/views/timeline";
+  import { baseName } from "../lib/scan/projects";
+  import { relativeTime, shortPath, sourceLabel } from "../lib/views/timeline";
   import Icon from "./Icon.svelte";
   import LayerMark from "./LayerMark.svelte";
   import QuickChange from "./QuickChange.svelte";

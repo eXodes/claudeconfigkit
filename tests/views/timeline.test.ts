@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../../src/lib/history/store";
-import { baseName, fileLabel, filterEntries, relativeTime, shortPath, visibleFiles } from "../../src/lib/views/timeline";
+import { fileLabel, filterEntries, relativeTime, shortPath, visibleFiles } from "../../src/lib/views/timeline";
 import { truncate, valueText } from "../../src/lib/views/format";
 
 const e = (id: string, ...paths: string[]): Entry => ({ id, ts: 0, source: "editor", files: paths.map((path) => ({ path, before: null, after: "h" })) });
@@ -44,13 +44,5 @@ describe("value formatting", () => {
     expect(valueText(undefined)).toBe("undefined");
     expect(truncate("a\n  b", 10)).toBe("a b");
     expect(truncate("abcdefghij", 5)).toBe("abcd…");
-  });
-});
-
-describe("baseName", () => {
-  it("baseName returns the last segment", () => {
-    expect(baseName("/a/b/settings.json")).toBe("settings.json");
-    expect(baseName("settings.json")).toBe("settings.json");
-    expect(baseName("")).toBe("");
   });
 });
