@@ -8,7 +8,7 @@ export type Column = "memory" | "plugins" | "hooks" | "mcp" | "skills" | "agents
 export type Node = {
   id: string; label: string; group: "source" | Column;
   layer?: LayerKey; project?: string; rank?: number; winner?: LayerKey; beaten: number;
-  state?: "on" | "off"; reason?: string; note?: string; detail?: string;
+  state?: "on" | "off"; reason?: string; note?: string; detail?: string; plugin?: string;
 };
 export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "loads" | "provides" | "uses" };
 type G = { nodes: Node[]; edges: Edge[] };
@@ -17,8 +17,9 @@ export const columnOf = (k: RelKind): Column | undefined => (k === "settings" ? 
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
+const NOUNS: [RelKind, string][] = [["hooks", "hook"], ["mcp", "server"], ["skills", "skill"], ["commands", "command"], ["agents", "agent"]];
 
-export function graph(items: Item[], plugins: Plugin[], opts: { project?: string; showOff: boolean; name: (p: string) => string }): G {
+export function graph(items: Item[], plugins: Plugin[], opts: { project?: string; showOff: boolean; name: (p: string) => string; expanded?: string }): G {
   const nodes = new Map<string, Node>();
   const edges = new Map<string, Edge>();
   const source = (layer: LayerKey, project?: string) => {
@@ -33,16 +34,32 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   };
   const edge = (from: string, to: string, kind: Edge["kind"]) => edges.set(`${from}>${to}:${kind}`, { from, to, kind });
 
+  // what each plugin provides, by folded node id
+  const folds = new Map<string, { plugin: string; group: Column; kinds: RelKind[]; off: { reason: string }[] }>();
+  const owners = new Set<string>();
+
   for (const e of relations(items, plugins, opts.project)) {
     const group = columnOf(e.kind);
     if (!group || (e.off && !opts.showOff)) continue;
+    if (e.plugin) owners.add(e.plugin);
+    if (e.plugin && e.plugin !== opts.expanded) {
+      const id = `fold:${e.plugin}:${group}`;
+      const f = folds.get(id) ?? folds.set(id, { plugin: e.plugin, group, kinds: [], off: [] }).get(id)!;
+      f.kinds.push(e.kind);
+      if (e.off) f.off.push(e.off);
+      continue;
+    }
     const id = `entry:${e.id}`;
+    const plugin = e.plugin ?? (e.kind === "plugins" ? e.name : undefined);
     nodes.set(id, {
       id, label: e.name, group, beaten: e.beaten.length,
       ...(e.winner ? { winner: e.winner } : {}),
       ...(e.off ? { state: "off" as const, reason: e.off.reason } : {}),
       ...(e.note ? { note: e.note } : {}),
+      ...(plugin ? { plugin } : {}),
     });
+    // what a plugin alone provides hangs off the plugin, not the Plugin source
+    if (e.plugin) { edge(`entry:plugins:${e.plugin}`, id, "provides"); continue; }
     for (const layer of e.sources) {
       // with a winner, a source that neither applies nor is beaten is off and draws nothing
       const kind: Edge["kind"] | undefined = e.winner
@@ -52,6 +69,27 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
       const from = isProject(layer) ? e.projectSources.filter((s) => s.layer === layer).map((s) => source(layer, s.project)) : [source(layer)];
       for (const f of from) edge(f, id, kind);
     }
+  }
+
+  for (const [id, f] of folds) {
+    const counts = NOUNS.map(([k, noun]) => [f.kinds.filter((x) => x === k).length, noun] as const).filter(([c]) => c > 0);
+    const allOff = f.off.length === f.kinds.length;
+    nodes.set(id, {
+      id, label: `${f.plugin.split("@")[0]} · ${counts.map(([c, noun]) => `${c} ${noun}${c === 1 ? "" : "s"}`).join(", ")}`,
+      group: f.group, beaten: 0, plugin: f.plugin,
+      ...(allOff ? { state: "off" as const, reason: f.off[0].reason } : {}),
+    });
+    edge(`entry:plugins:${f.plugin}`, id, "provides");
+  }
+  // a plugin known only through what it provides still gets its node, off when all it provides is off
+  for (const p of owners) {
+    const id = `entry:plugins:${p}`;
+    if (nodes.has(id)) continue;
+    const provided = [...edges.values()].filter((e) => e.from === id).map((e) => nodes.get(e.to)!);
+    nodes.set(id, {
+      id, label: p, group: "plugins", beaten: 0, plugin: p,
+      ...(provided.every((n) => n.state === "off") ? { state: "off" as const, reason: provided[0].reason } : {}),
+    });
   }
 
   // Claude Desktop runs its own servers: it loads them and never takes part in which source applies
@@ -81,14 +119,17 @@ const order = (k: RelKind) => RULES[k].order.map((l) => layerMark(l).label).join
 // The rule behind an entry, as one sentence.
 export function rule(g: G, n: Node): string | undefined {
   if (n.group === "source") return undefined;
+  const short = n.plugin?.split("@")[0];
+  if (n.id.startsWith("fold:")) return `Provided by plugin ${short} and defined nowhere else, so none of these overrides or loses to another source.`;
   const [, kind, ...rest] = n.id.split(":") as [string, RelKind, ...string[]];
   const into = g.edges.filter((e) => e.to === n.id);
+  if (kind === "plugins" && !into.length) return `No settings file in view enables plugin ${short}; it shows for what it provides.`;
   const from = (...ids: string[]) => into.length > 0 && into.every((e) => ids.includes(e.from));
   if (from("src:desktop")) return "Claude Desktop runs its own servers and takes no part in which source applies.";
   // checked before the note: "pick a project" means nothing where every source counts anyway
   if (RULES[kind].mode === "all") return `All of these ${kind === "hooks" ? "run" : "load"}; none overrides another.`;
   if (RULES[kind].namespaced && rest.length > 1) return "A plugin's own entries carry the plugin's name, so they never clash with others.";
-  if (kind === "mcp" && from("src:plugin", "src:claude-ai"))
+  if (kind === "mcp" && (n.plugin || from("src:plugin", "src:claude-ai")))
     return "Plugin servers and claude.ai connectors are matched by endpoint, not name; Map does not compare endpoints, so this one never beats or loses to another.";
   if (n.note) return n.note;
   return `The first source in this order applies: ${order(kind)}.`;

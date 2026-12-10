@@ -49,6 +49,22 @@ describe("representative", () => {
     expect(representative(its, "entry:mcp:claude-ai:x")?.id).toBe(its[2].id);
   });
 
+  it("resolves a folded node and a plugin node to an item that plugin provides", () => {
+    const its = [
+      item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }),
+      item({ kind: "command", name: "go", layer: "plugin", fromPlugin: "sp@m" }),
+      item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "sp@m" }),
+      item({ kind: "plugin", name: "on@m", value: true }),
+    ];
+    const g = graph(its, [], { project: "/p", showOff: true, name: (p) => p });
+    for (const x of g.nodes) expect(representative(its, x.id, "/p"), x.id).toBeDefined();
+    expect(representative(its, "fold:sp@m:skills")?.id).toBe(its[1].id);
+    expect(representative(its, "fold:sp@m:mcp")?.id).toBe(its[0].id);
+    expect(representative(its, "entry:plugins:sp@m")?.id).toBe(its[0].id);
+    expect(representative(its, "entry:plugins:on@m")?.id).toBe(its[3].id);
+    expect(representative(its, "fold:sp@m:agents")).toBeUndefined();
+  });
+
   it("skips items with an error", () => {
     expect(representative([item({ kind: "mcp", name: "a", error: "x" })], "entry:mcp:a")).toBeUndefined();
   });

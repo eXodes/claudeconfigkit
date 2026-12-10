@@ -15,12 +15,13 @@ export type Entry = {
   beaten: LayerKey[];
   off?: { reason: string };
   note?: string;
+  plugin?: string;
   projects: string[];
   projectSources: { layer: LayerKey; project: string }[];
 };
 
 type Source = { layer: LayerKey; value: unknown; off?: string };
-type Group = { kind: RelKind; name: string; sources: Map<LayerKey, Source>; projects: Set<string>; sites: Map<string, { layer: LayerKey; project: string }> };
+type Group = { kind: RelKind; name: string; sources: Map<LayerKey, Source>; projects: Set<string>; sites: Map<string, { layer: LayerKey; project: string }>; plugins: Set<string> };
 
 const PICK = "Pick a project to see which applies";
 const OFF_HERE = "Disabled in this project";
@@ -55,10 +56,12 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
     const place = placeOf(i);
     if (!place) continue;
     const { kind, layer, name, key, spaced } = place;
-    if (!spaced && rank(kind, layer) < 0) continue;
+    // plugin hooks run with the rest but have no place in the hooks order
+    if (!spaced && rank(kind, layer) < 0 && !(kind === "hooks" && layer === "plugin")) continue;
     const id = `${kind}:${key}`;
     let g = groups.get(id);
-    if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set(), sites: new Map() }));
+    if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set(), sites: new Map(), plugins: new Set() }));
+    if (layer === "plugin" && i.fromPlugin) g.plugins.add(i.fromPlugin);
     if (i.project && (layer === "project-shared" || layer === "project-local")) {
       g.projects.add(i.project);
       g.sites.set(`${layer}\0${i.project}`, { layer, project: i.project });
@@ -69,8 +72,9 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
     g.sources.set(layer, { layer, value: i.value, ...(off ? { off } : {}) });
   }
 
-  return [...groups].sort(([a], [b]) => cmp(a, b)).map(([id, { kind, name, sources: map, projects, sites }]): Entry => {
-    const sources = [...map.values()].sort((a, b) => rank(kind, a.layer) - rank(kind, b.layer));
+  return [...groups].sort(([a], [b]) => cmp(a, b)).map(([id, { kind, name, sources: map, projects, sites, plugins }]): Entry => {
+    const order = (l: LayerKey) => { const r = rank(kind, l); return r < 0 ? Infinity : r; };
+    const sources = [...map.values()].sort((a, b) => order(a.layer) - order(b.layer));
     const on = sources.filter((s) => !s.off);
     let mode = RULES[kind].mode;
     if (mode === "merge" && (SETTING_RULES.whole.has(name) || !mergeable(sources.map((s) => s.value)))) mode = "override";
@@ -84,6 +88,8 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
         ? "Disabled"
         : kind === "mcp" ? stateOff(states.get(name)) : undefined;
     const note = strict ?? (open ? PICK : undefined);
+    // an entry that two plugins both provide belongs to neither
+    const plugin = sources.length === 1 && sources[0].layer === "plugin" && plugins.size === 1 ? [...plugins][0] : undefined;
     return {
       id, kind, name, mode,
       sources: sources.map((s) => s.layer),
@@ -91,6 +97,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
       beaten: winner ? on.slice(1).map((s) => s.layer) : [],
       ...(off ? { off: { reason: off } } : {}),
       ...(note ? { note } : {}),
+      ...(plugin ? { plugin } : {}),
       projects: [...projects].sort(cmp),
       projectSources: [...sites].sort(([a], [b]) => cmp(a, b)).map(([, s]) => s),
     };

@@ -56,14 +56,17 @@ describe("graph", () => {
   });
 
   it("an off entry is marked, and showOff: false drops it with its edges", () => {
-    const list: Plugin[] = [{ id: "sp@m", source: "marketplace", enabled: false }];
-    const its = [item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "on" })];
-    const g = graph(its, list, opts);
-    expect(node(g, "entry:mcp:plugin:sp:x")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
-    expect(edges(g)).toContain("src:plugin>entry:mcp:plugin:sp:x:loads");
-    const h = graph([...its, item({ kind: "mcp", name: "plugin:sp:x", layer: "desktop" })], list, { ...opts, showOff: false });
-    expect(node(h, "entry:mcp:plugin:sp:x")).toBeUndefined();
-    expect(h.edges.some((e) => e.to === "entry:mcp:plugin:sp:x")).toBe(false);
+    const its = [
+      item({ kind: "mcp", name: "x" }),
+      item({ kind: "mcp-state", name: "x", value: { origin: "user", enabled: false }, ...local }),
+      item({ kind: "mcp", name: "on" }),
+    ];
+    const g = graph(its, [], opts);
+    expect(node(g, "entry:mcp:x")).toMatchObject({ state: "off", reason: "Disabled in this project" });
+    expect(edges(g)).toContain("src:global>entry:mcp:x:applies");
+    const h = graph(its, [], { ...opts, showOff: false });
+    expect(node(h, "entry:mcp:x")).toBeUndefined();
+    expect(h.edges.some((e) => e.to === "entry:mcp:x")).toBe(false);
     expect(node(h, "entry:mcp:on")).toBeDefined();
   });
 
@@ -112,6 +115,80 @@ describe("graph", () => {
     expect(node(g, "entry:mcp:desktop:github")).toMatchObject({ label: "github", group: "mcp", beaten: 0 });
   });
 
+  describe("plugin folding", () => {
+    const fmt = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
+    const lint = { layer: "plugin", fromPlugin: "lint@acme" } as const;
+    const its = [
+      item({ kind: "plugin", name: "fmt@acme", value: true }),
+      item({ kind: "skill", name: "deploy", ...fmt }),
+      item({ kind: "skill", name: "build", ...fmt }),
+      item({ kind: "skill", name: "test", ...fmt }),
+      item({ kind: "command", name: "go", ...fmt }),
+      item({ kind: "mcp", name: "db", ...fmt }),
+      item({ kind: "mcp", name: "web", ...fmt }),
+      item({ kind: "hook", name: "Stop", ...fmt }),
+      item({ kind: "agent", name: "reviewer", ...fmt }),
+      item({ kind: "agent", name: "reviewer", ...shared }),
+      item({ kind: "skill", name: "deploy", ...lint }),
+    ];
+    const members = ["entry:skills:fmt:deploy", "entry:skills:fmt:build", "entry:skills:fmt:test", "entry:commands:fmt:go", "entry:mcp:plugin:fmt:db", "entry:mcp:plugin:fmt:web", "entry:hooks:Stop"];
+    const into = (g: ReturnType<typeof graph>, id: string) => edges(g).filter((e) => e.split(">")[1].startsWith(`${id}:`));
+
+    it("folds what a plugin provides into one node per column, joined to the plugin node", () => {
+      const g = graph(its, [], opts);
+      expect(node(g, "fold:fmt@acme:skills")).toMatchObject({ label: "fmt · 3 skills, 1 command", group: "skills", plugin: "fmt@acme", beaten: 0 });
+      expect(node(g, "fold:fmt@acme:mcp")).toMatchObject({ label: "fmt · 2 servers", group: "mcp", plugin: "fmt@acme" });
+      expect(node(g, "fold:fmt@acme:hooks")).toMatchObject({ label: "fmt · 1 hook", group: "hooks" });
+      expect(node(g, "fold:fmt@acme:agents")).toBeUndefined();
+      expect(node(g, "fold:fmt@acme:memory")).toBeUndefined();
+      for (const c of ["skills", "mcp", "hooks"]) expect(into(g, `fold:fmt@acme:${c}`)).toEqual([`entry:plugins:fmt@acme>fold:fmt@acme:${c}:provides`]);
+      for (const m of members) expect(node(g, m), m).toBeUndefined();
+      expect(node(g, "entry:plugins:fmt@acme")).toMatchObject({ plugin: "fmt@acme", group: "plugins" });
+    });
+
+    it("keeps two plugins with a skill of the same short name as two folded rows, with a plugin node for each", () => {
+      const g = graph(its, [], opts);
+      expect(node(g, "fold:lint@acme:skills")).toMatchObject({ label: "lint · 1 skill", plugin: "lint@acme" });
+      expect(node(g, "entry:plugins:lint@acme")).toMatchObject({ label: "lint@acme", group: "plugins", plugin: "lint@acme", beaten: 0 });
+      expect(edges(g)).toContain("entry:plugins:lint@acme>fold:lint@acme:skills:provides");
+    });
+
+    it("does not fold a plugin agent that another source also defines", () => {
+      const g = graph(its, [], opts);
+      expect(node(g, "entry:agents:reviewer")).toMatchObject({ winner: "project-shared", beaten: 1 });
+      expect(into(g, "entry:agents:reviewer")).toEqual(["src:plugin>entry:agents:reviewer:beaten", "src:project-shared:/p>entry:agents:reviewer:applies"]);
+    });
+
+    it("draws nothing from the Plugin source to a folded node or a member", () => {
+      for (const g of [graph(its, [], opts), graph(its, [], { ...opts, expanded: "fmt@acme" })])
+        expect(g.edges.filter((e) => e.from === "src:plugin").map((e) => e.to)).toEqual(["entry:agents:reviewer"]);
+    });
+
+    it("unfolds the expanded plugin into one node per member and leaves others folded", () => {
+      const g = graph(its, [], { ...opts, expanded: "fmt@acme" });
+      expect(g.nodes.some((x) => x.id.startsWith("fold:fmt@acme:"))).toBe(false);
+      for (const m of members) {
+        expect(node(g, m), m).toMatchObject({ plugin: "fmt@acme" });
+        expect(into(g, m)).toEqual([`entry:plugins:fmt@acme>${m}:provides`]);
+      }
+      expect(node(g, "entry:skills:fmt:deploy")).toMatchObject({ label: "fmt:deploy", group: "skills" });
+      expect(node(g, "fold:lint@acme:skills")).toBeDefined();
+      expect(node(g, "entry:skills:lint:deploy")).toBeUndefined();
+    });
+
+    it("an off plugin's folded nodes are off, and hidden without showOff", () => {
+      const list: Plugin[] = [{ id: "lint@acme", source: "marketplace", enabled: false }];
+      const g = graph(its, list, opts);
+      expect(node(g, "fold:lint@acme:skills")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
+      expect(node(g, "entry:plugins:lint@acme")).toMatchObject({ state: "off" });
+      expect(node(g, "fold:fmt@acme:skills")?.state).toBeUndefined();
+      const h = graph(its, list, { ...opts, showOff: false });
+      expect(node(h, "fold:lint@acme:skills")).toBeUndefined();
+      expect(node(h, "entry:plugins:lint@acme")).toBeUndefined();
+      expect(node(h, "fold:fmt@acme:skills")).toBeDefined();
+    });
+  });
+
   it("ignores items with an error", () => {
     expect(graph([item({ kind: "mcp", name: "bad", error: "invalid-json: x" })], [], opts)).toEqual({ nodes: [], edges: [] });
   });
@@ -151,7 +228,7 @@ describe("rule", () => {
     item({ kind: "mcp", name: "github", keyPath: ["claudeAiMcpEverConnected"] }),
   ];
   const at = (g: ReturnType<typeof graph>, id: string) => rule(g, node(g, id)!);
-  const g = graph(its, [], opts);
+  const g = graph(its, [], { ...opts, expanded: "fmt@acme" });
 
   it("names the order for an entry with a winner", () => {
     expect(at(g, "entry:mcp:github")).toBe("The first source in this order applies: Managed, Project local, Project, Global, Plugin, claude.ai.");
@@ -176,6 +253,14 @@ describe("rule", () => {
 
   it("keeps Claude Desktop out of the order", () => {
     expect(at(g, "entry:mcp:desktop:fs")).toBe("Claude Desktop runs its own servers and takes no part in which source applies.");
+  });
+
+  it("explains a folded node and a plugin known only through what it provides", () => {
+    const f = graph(its, [], opts);
+    expect(at(f, "fold:fmt@acme:skills")).toBe("Provided by plugin fmt and defined nowhere else, so none of these overrides or loses to another source.");
+    expect(at(f, "entry:plugins:fmt@acme")).toBe("No settings file in view enables plugin fmt; it shows for what it provides.");
+    const enabled = graph([...its, item({ kind: "plugin", name: "fmt@acme", value: true })], [], opts);
+    expect(at(enabled, "entry:plugins:fmt@acme")).toBe("The first source in this order applies: Managed, Project local, Project, Global.");
   });
 
   it("has no rule for a source", () => {

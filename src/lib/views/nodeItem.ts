@@ -1,5 +1,6 @@
 import type { Item } from "../scan/model";
 import { rank, type RelKind } from "../relationships";
+import { columnOf } from "./graph";
 import { placeOf } from "./relations";
 
 // The first item behind a Map node, using the same project filter the graph applies.
@@ -9,12 +10,17 @@ export function representative(items: Item[], nodeId: string, project?: string):
   const [type, head, ...rest] = nodeId.split(":");
   const tail = rest.join(":");
   if (type === "src") return pool.find((i) => (placeOf(i)?.layer ?? i.layer) === head && (!tail || i.project === tail));
+  const provided = (plugin: string, col?: string) =>
+    pool.find((i) => { const p = placeOf(i); return p?.layer === "plugin" && i.fromPlugin === plugin && (!col || columnOf(p.kind) === col); });
+  if (type === "fold") return provided(head, tail);
   if (type !== "entry") return undefined;
   const order = (i: Item) => {
     const r = rank(head as RelKind, placeOf(i)!.layer);
     return r < 0 ? Infinity : r;
   };
-  return pool
+  const found = pool
     .filter((i) => { const p = placeOf(i); return p?.kind === head && p.key === tail; })
     .sort((a, b) => order(a) - order(b))[0];
+  // a plugin that no settings file names is still behind what it provides
+  return found ?? (head === "plugins" ? provided(tail) : undefined);
 }

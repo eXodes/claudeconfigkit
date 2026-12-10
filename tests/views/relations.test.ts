@@ -97,6 +97,26 @@ describe("relations", () => {
     expect(entry(es, "agents:reviewer")).toMatchObject({ winner: "project-shared", beaten: ["global"] });
   });
 
+  it("an entry whose only source is one plugin belongs to that plugin", () => {
+    const p = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
+    const es = relations([
+      item({ kind: "skill", name: "deploy", ...p }),
+      item({ kind: "mcp", name: "db", ...p }),
+      item({ kind: "hook", name: "PreToolUse:Bash", ...p }),
+      item({ kind: "agent", name: "linter", ...p }),
+      item({ kind: "agent", name: "reviewer", ...p }),
+      item({ kind: "agent", name: "reviewer", ...shared }),
+      item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "a@m" }),
+      item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "b@m" }),
+    ], [], "/p");
+    for (const id of ["skills:fmt:deploy", "mcp:plugin:fmt:db", "hooks:PreToolUse:Bash", "agents:linter"])
+      expect(entry(es, id), id).toMatchObject({ sources: ["plugin"], plugin: "fmt@acme" });
+    expect(entry(es, "agents:reviewer")).toMatchObject({ winner: "project-shared", beaten: ["plugin"] });
+    expect(entry(es, "agents:reviewer").plugin).toBeUndefined();
+    expect(entry(es, "hooks:Stop").sources).toEqual(["plugin"]);
+    expect(entry(es, "hooks:Stop").plugin).toBeUndefined();
+  });
+
   it("a server from a plugin that is off here applies nowhere and leaves a same-name connector alone", () => {
     const es = relations([item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "x", ...connector })], [off("sp@m")], "/p");
     const fromOff = entry(es, "mcp:plugin:sp:x");
