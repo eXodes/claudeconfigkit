@@ -1,0 +1,25 @@
+docs/config-relationships.md
+  s_1824ba8a075a70::t_ad7fc57966579d 107
+  s_1824ba8a075a70::t_48744526b267cd 56
+  s_1824ba8a075a70::t_d5406f2559cb88 94
+  s_1824ba8a075a70::t_9f3727c3379a37 43
+  s_1824ba8a075a70::t_4c09d17c43126f 153,155-158
+docs/superpowers/specs/2026-12-10-map-relationships-design.md
+  s_1824ba8a075a70::t_c78be436c1c693 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56270cafcc6c9e2bc26785a1475b88415b890658",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
