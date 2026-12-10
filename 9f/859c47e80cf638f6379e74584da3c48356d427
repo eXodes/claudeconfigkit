@@ -1,0 +1,21 @@
+docs/superpowers/specs/2026-12-10-map-relationships-design.md
+  s_1824ba8a075a70::t_3548f426eec3d0 82,103,107,113,130
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_699374eef59a81 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9f859c47e80cf638f6379e74584da3c48356d427",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
