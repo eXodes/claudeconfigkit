@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LayerMark from "./LayerMark.svelte";
   import Combobox from "./Combobox.svelte";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
@@ -137,6 +138,7 @@
       {@const m = app.prefs.projectMeta[p] ?? {}}
       <li
         class="proj"
+        transition:slide={{ duration: dur("base") }}
         class:dim={m.hidden}
         draggable="true"
         ondragstart={(e) => {
@@ -153,7 +155,7 @@
           dragFrom = -1;
         }}
       >
-        <span>{p}</span>
+        <span class="path"><LayerMark layer="project-shared" />{p}</span>
         <input value={m.name ?? ""} placeholder={baseName(p)} aria-label="Name for {p}" onchange={(e) => meta(p, { name: e.currentTarget.value })} />
         <Combobox value={m.label ?? ""} options={labels} placeholder="Label" aria-label="Label for {p}" oncommit={(v) => meta(p, { label: v })} />
         <label class="check"><input type="checkbox" checked={!m.hidden} onchange={(e) => meta(p, { hidden: !e.currentTarget.checked })} />Show</label>
@@ -302,6 +304,9 @@
     flex-wrap: wrap;
   }
   .proj span {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
     flex: 1 1 100%;
     font-size: var(--t-sm);
     color: var(--text-2);

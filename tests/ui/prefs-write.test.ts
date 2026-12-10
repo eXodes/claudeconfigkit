@@ -1,5 +1,10 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, type App } from "../../src/lib/state.svelte";
+import { flushSync, mount, unmount } from "svelte";
+import ClaudeSettings from "../../src/components/ClaudeSettings.svelte";
+import Preferences from "../../src/pages/Preferences.svelte";
+import { go } from "../../src/lib/router.svelte";
+import { app, createApp, type App } from "../../src/lib/state.svelte";
 import { createMemoryHost } from "../support/memory-host";
 import { fakeDesktop } from "../support/fake-desktop";
 import { APP, homeFiles } from "../fixtures/home";
@@ -79,5 +84,59 @@ describe("app writes for Ask and Preferences", () => {
     const saved = JSON.parse(host.files.get(`${DATA}/prefs.json`)!);
     expect(saved).toMatchObject({ projects: [APP], driftMs: 5000, disabledChecks: [off], claude: { modelTier: "quick", effort: "low" } });
     expect(a.findings.some((f) => f.check === off)).toBe(false);
+  });
+});
+
+describe("Preferences page", () => {
+  let cmp: ReturnType<typeof mount> | undefined;
+  afterEach(() => {
+    if (cmp) unmount(cmp);
+    cmp = undefined;
+    document.body.innerHTML = "";
+    app.stop();
+  });
+
+  async function boot(extra: Record<string, string> = {}) {
+    const host = createMemoryHost({ ...homeFiles(), ...extra, [`${DATA}/prefs.json`]: JSON.stringify({ projects: [APP] }) });
+    await app.boot(fakeDesktop(host).desktop);
+  }
+  const over = JSON.stringify({ model: "opus" });
+  const mountSettings = () => {
+    cmp = mount(ClaudeSettings, { target: document.body });
+    flushSync();
+  };
+
+  it("overridden by shows one layer pill per beating layer", async () => {
+    await boot({ [`${APP}/.claude/settings.json`]: over, [`${APP}/.claude/settings.local.json`]: over });
+    mountSettings();
+    const note = [...document.querySelectorAll(".notes")].find((n) => n.textContent?.includes("Overridden by"))!;
+    const pills = note.querySelectorAll(".layer-pill");
+    expect(pills).toHaveLength(2);
+    pills.forEach((p) => expect(p.querySelector("[role=img]") ?? p.querySelector("[aria-hidden=true]")).not.toBeNull());
+    expect([...pills].map((p) => p.textContent?.trim())).toEqual(["app (local)", "app (shared)"]);
+    expect(document.querySelector(".badge.warn")?.textContent ?? "").not.toContain("Overridden by");
+  });
+
+  it("write target shows its layer mark", async () => {
+    await boot();
+    mountSettings();
+    const row = document.querySelector("#write-target")!.closest(".field")!;
+    expect(row.querySelector("[role=img]")?.getAttribute("aria-label")).toBe("Global");
+  });
+
+  it("unsaved App tab edits survive a tab switch", async () => {
+    await boot();
+    go("preferences", "app");
+    cmp = mount(Preferences, { target: document.body });
+    flushSync();
+    const input = document.querySelector<HTMLInputElement>("#app-drift")!;
+    input.value = "9";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    go("preferences", "claude");
+    flushSync();
+    go("preferences", "app");
+    flushSync();
+    expect(document.querySelector<HTMLInputElement>("#app-drift")!.value).toBe("9");
   });
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { slide } from "svelte/transition";
+  import { flip } from "svelte/animate";
   import { dur } from "../lib/motion";
   import { app, canEdit } from "../lib/state.svelte";
   import { sha256 } from "../lib/history/hash";
@@ -9,6 +10,7 @@
   import { formFields, parseField, PINNED, showField, type Field } from "../lib/schema/settings";
   import { effective } from "../lib/views/effective";
   import { layerFile, overriddenBy, setFrontmatterKey, targets } from "../lib/views/prefs";
+  import LayerMark from "./LayerMark.svelte";
   import SettingInput from "./SettingInput.svelte";
   import Combobox from "./Combobox.svelte";
 
@@ -66,6 +68,13 @@
     return typeof m === "string" ? m : "";
   };
   let filter = $state("");
+  let open = $state(false);
+  let want = $state(false);
+  const toggle = (e: Event) => {
+    e.preventDefault();
+    if (want) want = false;
+    else open = want = true;
+  };
   const shownRest = $derived.by(() => {
     const q = filter.trim().toLowerCase();
     return q ? rest.filter((f) => `${id(f)} ${f.description ?? ""}`.toLowerCase().includes(q)) : rest;
@@ -93,7 +102,7 @@
     <select id="write-target" bind:value={targetId} onchange={() => ((drafts = {}), (status = null))}>
       {#each options as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
     </select>
-    <span class="help"><code>{file.replace(app.host.home, "~")}</code></span>
+    <span class="help"><LayerMark layer={target.layer} /> <code>{file.replace(app.host.home, "~")}</code></span>
   </div>
 
 
@@ -109,7 +118,14 @@
       </div>
       {#if over.length || ignored || f.description}
         <span class="help notes">
-          {#if over.length}<span class="badge warn">Overridden by {over.map((o) => o.label).join(", ")}</span>{/if}
+          {#if over.length}
+            <span class="over">
+              <span class="over-lead">Overridden by</span>
+              {#each over as o (o.layer + o.label)}
+                <span class="layer-pill"><LayerMark layer={o.layer} decorative />{o.layer === "managed" ? "Managed policy" : o.label}</span>
+              {/each}
+            </span>
+          {/if}
           {#if ignored}
             <span class="badge warn">Ignored from project files</span>
           {/if}
@@ -123,13 +139,17 @@
     {#each common as f (id(f))}{@render row(f)}{/each}
   </div>
 
-  <details>
-    <summary>All settings <span class="muted">{rest.length}</span></summary>
-    <input class="filter" type="search" bind:value={filter} placeholder="Filter settings" aria-label="Filter settings" />
-    <div class="fields">
-      {#each shownRest as f (id(f))}{@render row(f)}{/each}
-    </div>
-    <p class="muted">Lists, objects, hooks and env are edited from Home.</p>
+  <details {open}>
+    <summary onclick={toggle}>All settings <span class="muted">{rest.length}</span></summary>
+    {#if want}
+      <div transition:slide={{ duration: dur("base") }} onoutroend={() => (open = false)}>
+        <input class="filter" type="search" bind:value={filter} placeholder="Filter settings" aria-label="Filter settings" />
+        <div class="fields">
+          {#each shownRest as f (id(f))}<div animate:flip={{ duration: dur("base") }}>{@render row(f)}</div>{/each}
+        </div>
+        <p class="muted">Lists, objects, hooks and env are edited from Home.</p>
+      </div>
+    {/if}
   </details>
 
   <fieldset>
@@ -138,7 +158,7 @@
       <div class="fields">
         {#each agents as a, i (a.id)}
           <div class="field">
-            <label for="agent-{i}" title={a.file}>{a.name} <small>{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></label>
+            <label for="agent-{i}" title={a.file}>{a.name} <small class="where"><LayerMark layer={a.layer} />{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></label>
             <div class="inline">
               <Combobox id="agent-{i}" value={agentDrafts[a.file] ?? agentModel(a.value)} options={AGENT_MODELS} oninput={(v) => (agentDrafts[a.file] = v)} placeholder="Not set" />
               <button onclick={() => saveAgent(a.file, a.name)} disabled={busy || agentDrafts[a.file] === undefined || agentDrafts[a.file] === agentModel(a.value)}>Save</button>
@@ -168,7 +188,9 @@
     padding: 0;
   }
   legend {
+    font-size: var(--t-sm);
     font-weight: 600;
+    color: var(--text-2);
     padding: 0;
     margin-bottom: var(--s2);
   }
@@ -200,9 +222,21 @@
     gap: var(--s2);
     align-items: center;
   }
+  .over,
+  .where {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s2);
+    align-items: center;
+  }
+  .over-lead {
+    color: var(--text-2);
+  }
   summary {
     cursor: default;
+    font-size: var(--t-sm);
     font-weight: 600;
+    color: var(--text-2);
     margin: var(--s2) 0;
   }
   .filter {
