@@ -150,3 +150,33 @@ Tasks 1 and 2 are shipped on this branch. This task removes Task 2's per-layer g
 - An array whose elements are objects (hooks arrays): equal objects collapse by `stable()`, distinct ones keep their own owner and their nested lines inherit it.
 - Trailing commas stay valid after lost lines are removed (the non-lost text parses to `r.result`).
 - A merged container with a lost scalar conflict inside it keeps the container's braces plain.
+
+---
+
+### Task 4: Centre the gutter mark against the whole run
+
+The mark was centred on its own line, which is the first line of a run, so on a 12-line Global block it sat at the top. The user wants it centred against the whole run of same-layer, same-state lines.
+
+**Files:**
+- Modify: `src/pages/Effective.svelte` (group lines into runs; run markup and styles)
+- Modify: `tests/ui/effective.svelte.test.ts`, `tests/design.test.ts`
+- Modify: `tests/mock/main.ts` (a long same-layer run, so the real page shows it)
+- Modify: `DESIGN.md` (Expandable row, Layer mark anatomy), `docs/ui-behaviour.md` only if it describes the gutter
+
+**Interfaces:**
+- Consumes: `ownedLines(r): OwnedLine[]` (unchanged), `LayerMark`, `layerMark(col).token`.
+- Produces: no new exports. A local derived grouping in the component turns the `OwnedLine[]` into runs `{ layer?: Column; lost: boolean; lines: OwnedLine[] }`, breaking where `layer` or `lost` changes. Structural lines (no layer) are runs of their own.
+
+- [ ] **Step 1: Failing tests.** UI: a row with a three-line same-layer run renders one gutter mark for that run (not three, not on the first line only), the mark's run element contains all three lines, and its sr text appears once; a one-line run and a structural run behave as before; the existing owned/lost/line assertions keep passing. Design: the run's gutter cell is `align-self: center`, the run is a grid with the gutter and a lines column, lines inside a run have no extra gutter, and the earlier `.line`/`.gutter` centring assertions are rewritten for the new structure.
+- [ ] **Step 2: Run both files; expect FAIL.**
+- [ ] **Step 3: Implement.** In `Effective.svelte` group `ownedLines(r)` into runs and render `.run` (grid: gutter column `var(--s7)`, lines column `minmax(0, 1fr)`) with one `.gutter` (`align-self: center`, `LayerMark` plus sr text, empty for structural runs) and the run's `.line` rows in the second column. Keep the tint, hollow outline, strike and forced-colours rules working per line (the tint must still fill the gutter area, so put the run's background on `.run` for owned runs and keep per-line outline for lost lines). Keep the `.lines` scroll container, role and aria-label.
+- [ ] **Step 4: Mock.** Add a global `permissions.allow` list of about twelve entries (as in the user's real config) with a project-local run after it.
+- [ ] **Step 5: Docs.** DESIGN.md Expandable row and Layer mark: one mark per run, centred against the run.
+- [ ] **Step 6: Gates** `npm run check`, `npx vitest run`, `npx vite build`.
+- [ ] **Step 7: Controller looks at it** on `/tests/mock/#/effective` in light and dark: the mark sits at the vertical middle of the 12-line block, a one-line run and a lost run still centre, wrapped lines still look right.
+- [ ] **Step 8: Commit** `fix(effective): centre the layer mark against its whole run`.
+
+## Task 4 review focus
+- A run taller than the 20rem scroll area: the centred mark may be scrolled out of sight. Check it is still reachable and decide if a sticky centre is needed.
+- Copying a selection still yields the value text only (gutter `user-select: none`).
+- The 18% tint fills the gutter area under the mark, not just the text column.
