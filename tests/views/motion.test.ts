@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hold, mix } from "../../src/lib/views/motion";
+import { hold, mix, ms } from "../../src/lib/views/motion";
 
 describe("mix", () => {
   it("moves a point part of the way", () => {
@@ -21,5 +21,14 @@ describe("hold", () => {
   it("stays inside what can scroll", () => {
     expect(hold({ x: 0, y: 300 }, { x: 0, y: 100 }, { x: 0, y: 50 }, 1, max).y).toBe(0);
     expect(hold({ x: 0, y: 300 }, { x: 0, y: 900 }, { x: 0, y: 50 }, 1, { x: 0, y: 400 }).y).toBe(400);
+  });
+});
+
+describe("ms", () => {
+  it("reads a duration in either unit, as the build minifies 260ms to .26s", () => {
+    expect(ms("260ms")).toBe(260);
+    expect(ms(" .26s")).toBe(260);
+    expect(ms("0s")).toBe(0);
+    expect(ms("")).toBe(0);
   });
 });

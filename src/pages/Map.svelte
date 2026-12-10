@@ -7,7 +7,7 @@
   import { NOUNS, agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
   import { layout, KINDS, ROW_H, HEAD, GAP, PAD_L } from "../lib/views/layout";
   import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
-  import { hold, mix, type XY } from "../lib/views/motion";
+  import { hold, mix, ms, type XY } from "../lib/views/motion";
   import { representative } from "../lib/views/nodeItem";
   import { projectName } from "../lib/scan/projects";
   import { layerMark, type LayerKey } from "../lib/views/layer";
@@ -102,7 +102,7 @@
   let last: Frame = none;
   let clicked: string | null = null;
   let slide: { s0: XY; s1: XY; id: string } | null = null;
-  const duration = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur-slow")) * 2 || 0;
+  const duration = () => ms(getComputedStyle(document.documentElement).getPropertyValue("--dur-slow")) * 2;
 
   function place(id: string, start: Frame, end: Frame, t: number): XY | undefined {
     const b = end.pos[id];
