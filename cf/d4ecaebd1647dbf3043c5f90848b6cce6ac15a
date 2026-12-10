@@ -1,0 +1,27 @@
+src/components/ClaudeSettings.svelte
+  s_a8a07da30389ce::t_a0c4cfee07cf02 3,13,71-77,105,121-128,142-152,161,191,193,225-234,237,239
+tests/ui/prefs-write.test.ts
+  s_a8a07da30389ce::t_a760b7b8c9456a 1,3-7,89-141
+  s_a8a07da30389ce::t_087505455907d8 142
+src/pages/Preferences.svelte
+  s_a8a07da30389ce::t_a0c4cfee07cf02 33-35,47-58
+src/components/AppPrefs.svelte
+  s_a8a07da30389ce::t_16055d7aed540d 307-309
+  s_a8a07da30389ce::t_a0c4cfee07cf02 2,141,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cfd4ecaebd1647dbf3043c5f90848b6cce6ac15a",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
