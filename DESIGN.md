@@ -249,7 +249,7 @@ System stacks only, so the app reads as native: `--serif` (`ui-serif`, New York 
 | Code: paths, keys, values, commands, URLs | `mono` (`--mono`) | inherits the role's size |
 
 - **The serif** is for the page title (`.page-head h1`, and the landing page hero) and the Inspector item name only. Nothing else uses it.
-- **Sentence case** everywhere, including finding titles. No uppercase or tracked labels. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`.
+- **Sentence case** everywhere, including finding titles. No uppercase or tracked labels, except tree group labels (Plugins, Projects, a user's label groups, Other): uppercase at `xs`, weight 600, `text-2`, with no letter-spacing. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`.
 - **Set a size** with a `--t-*` token, never a pixel literal.
 
 ## Layout
@@ -418,7 +418,7 @@ The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then o
 - Do keep the layer-hue fill for the value that applies.
 - Don't mark a layer by colour alone; the mark always is an icon with a label.
 - Don't add a second accent colour; terracotta is the only one, and it never marks a layer.
-- Don't use uppercase or tracked labels, or the serif outside page titles and the Inspector item name.
+- Don't use uppercase or tracked labels (the one exception is tree group labels: Plugins, Projects, a user's label groups, Other, uppercase at `xs`, weight 600, `text-2`, no letter-spacing), or the serif outside page titles and the Inspector item name.
 - Don't use layout size literals (200px, 36px, 28px, 260px) in components; use `--side-w`, `--bar-h`, `--row-h` and `--inspector-min`.
 - Don't use layer hues for status, or status colours for layers.
 - Don't load remote fonts, images, scripts or styles.

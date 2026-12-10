@@ -197,6 +197,7 @@
     font-size: var(--t-xs);
     font-weight: 600;
     color: var(--text-2);
+    text-transform: uppercase;
   }
   details .plugin {
     margin-left: var(--s3);
