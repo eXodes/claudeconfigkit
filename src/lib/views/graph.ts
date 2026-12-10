@@ -118,9 +118,13 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
 
   // an agent uses the skills and servers it names; where two sources define the agent, the winner's frontmatter counts
   const winners = new Map(entries.map((e) => [e.id, e.winner]));
-  // two plugins that share a name carry the same entry names, so a name can match more than one entry
+  // two plugins that share a name carry the same entry names, so a name matches each entry whose key is that name
+  // or that name plus a marketplace; a connector or Desktop server of the same name is another entry
   const byName = new Map<string, string[]>();
-  for (const e of entries) (byName.get(`${e.kind}:${e.name}`) ?? byName.set(`${e.kind}:${e.name}`, []).get(`${e.kind}:${e.name}`)!).push(e.id);
+  for (const e of entries) {
+    const base = `${e.kind}:${e.name}`;
+    if (e.id === base || e.id.startsWith(`${base}@`)) (byName.get(base) ?? byName.set(base, []).get(base)!).push(e.id);
+  }
   for (const i of items) {
     const place = placeOf(i);
     if (i.error || i.kind !== "agent" || !place || (opts.project !== undefined && i.project && i.project !== opts.project)) continue;

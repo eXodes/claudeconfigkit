@@ -386,6 +386,11 @@ describe("agent relations", () => {
     expect(uses(g)).toEqual(["entry:mcp:github>entry:agents:rev:uses", "entry:skills:deploy>entry:agents:rev:uses"]);
   });
 
+  it("a server name never reaches a claude.ai connector of the same name", () => {
+    const its = [item({ kind: "mcp", name: "github" }), item({ kind: "mcp", name: "github", keyPath: ["claudeAiMcpEverConnected"] }), agent({ mcpServers: ["github"] }, shared)];
+    expect(uses(graph(its, [], opts))).toEqual(["entry:mcp:github>entry:agents:rev:uses"]);
+  });
+
   it("a name that matches nothing draws none", () => {
     expect(uses(graph([...base, agent({ skills: ["missing"], mcpServers: ["missing"] }, shared)], [], opts))).toEqual([]);
   });
