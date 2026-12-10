@@ -109,7 +109,7 @@
       </div>
       {#if over.length || ignored || f.description}
         <span class="help notes">
-          {#if over.length}<span class="badge warn">Overridden by {over.join(", ")}</span>{/if}
+          {#if over.length}<span class="badge warn">Overridden by {over.map((o) => o.label).join(", ")}</span>{/if}
           {#if ignored}
             <span class="badge warn">Ignored from project files</span>
           {/if}
