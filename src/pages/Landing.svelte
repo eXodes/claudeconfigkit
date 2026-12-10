@@ -95,7 +95,7 @@
     ["Preferences", "Change Claude Code settings, agent models and tracked projects through forms; settings follow the official schema."],
     ["Local checks", "Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings."],
     ["Actions", "Enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project."],
-    ["Quick open", "Press ⌘K to jump to any page or config item."],
+    ["Find config","Press ⌘K to jump to any page or config item."],
   ];
 </script>
 
@@ -130,7 +130,7 @@
       {/each}
     </div>
     <div class="tree">
-      <span class="btn search">Quick open<kbd>⌘K</kbd></span>
+      <span class="btn search">Find config<kbd>⌘K</kbd></span>
       <span class="toggle"><Icon name="collapse" size={12} />Collapse all</span>
       {#each TREE as [section, groups]}
         <span class="row label"><Icon name="chevron" size={10} />{section}</span>

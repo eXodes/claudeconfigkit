@@ -70,13 +70,13 @@
 
 <svelte:window onkeydown={onWindowKey} />
 
-<dialog bind:this={dlg} aria-label="Quick open" onkeydown={(e) => e.key === "Escape" && e.stopPropagation()}>
+<dialog bind:this={dlg} aria-label="Find config" closedby="any"onkeydown={(e) => e.key === "Escape" && e.stopPropagation()}>
   <input
     bind:this={input}
     bind:value={query}
     oninput={() => (sel = 0)}
     onkeydown={onKey}
-    aria-label="Quick open"
+    aria-label="Find config"
     placeholder="Jump to a page or item…"
     role="combobox"
     aria-expanded="true"

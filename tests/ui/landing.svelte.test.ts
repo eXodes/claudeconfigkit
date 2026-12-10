@@ -144,7 +144,7 @@ it("does not read the state while a click is in flight", async () => {
 it("lists the same features as the app has", async () => {
   await show(null);
   expect([...document.querySelectorAll(".features strong")].map((e) => e.textContent)).toEqual([
-    "Home", "Map", "Effective", "Timeline", "Ask Claude", "Preferences", "Local checks", "Actions", "Quick open",
+    "Home", "Map", "Effective", "Timeline", "Ask Claude", "Preferences", "Local checks", "Actions", "Find config",
   ]);
 });
 

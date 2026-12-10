@@ -6,7 +6,6 @@
   import type { ProjectMeta } from "../lib/scan/projects";
   import { rowDetail, sectionMixes, treeSections, type Row, type Section } from "../lib/views/tree";
   import { href } from "../lib/router.svelte";
-  import { openQuickOpen } from "./QuickOpen.svelte";
   import { dur } from "../lib/motion";
   import Icon from "./Icon.svelte";
   import LayerMark from "./LayerMark.svelte";
@@ -21,7 +20,6 @@
     selected,
   }: { items: Item[]; findings: Finding[]; projects: string[]; missing: string[]; meta?: Record<string, ProjectMeta>; plugins?: Plugin[]; selected?: string } = $props();
 
-  const mac = navigator.platform.startsWith("Mac");
   let expanded = false; // what a section that appears later starts as
   let anyOpen = $state(false);
 
@@ -136,9 +134,6 @@
 <!-- toggle does not bubble, so listen on the way down -->
 <div class="tree" bind:this={root} ontogglecapture={sync}>
   <div class="head" bind:this={head}>
-    <button type="button" class="search" onclick={openQuickOpen}>
-      <span>Quick open</span><kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
-    </button>
     <button type="button" class="toggle" onclick={toggleAll}>
       <Icon name={anyOpen ? "collapse" : "expand"} size={12} />{anyOpen ? "Collapse all" : "Expand all"}
     </button>
@@ -165,15 +160,6 @@
     gap: var(--s1);
     padding: var(--s2) 0 var(--s1);
     background: var(--bg);
-  }
-  .search {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 0.35rem var(--s2);
-    color: var(--text-2);
-    text-align: left;
   }
   .toggle {
     display: inline-flex;
