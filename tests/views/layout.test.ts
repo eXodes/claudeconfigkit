@@ -63,6 +63,22 @@ describe("layout", () => {
     expect(pos["entry:early"].y).toBeLessThan(pos["entry:late"].y);
   });
 
+  it("puts what an opened plugin provides near the plugin's row, not at the bottom of the column", () => {
+    const srcs = [0, 1, 2, 3, 4, 5].map((i) => node(`src:${i}`, "source", { rank: i }));
+    const skills = srcs.map((s) => node(`entry:skills:${s.id}`, "skills"));
+    const g = {
+      nodes: [...srcs, ...skills, node("entry:plugins:p", "plugins"), node("entry:skills:p:a", "skills"), node("entry:skills:p:b", "skills")],
+      edges: [
+        ...skills.map((n, i) => edge(`src:${i}`, n.id)),
+        edge("src:0", "entry:plugins:p"),
+        { from: "entry:plugins:p", to: "entry:skills:p:a", kind: "provides" as const },
+        { from: "entry:plugins:p", to: "entry:skills:p:b", kind: "provides" as const },
+      ],
+    };
+    const { pos } = layout(g, 1080);
+    for (const m of ["entry:skills:p:a", "entry:skills:p:b"]) expect(pos[m].y, m).toBeLessThan(pos["entry:skills:src:3"].y);
+  });
+
   it("gives no two nodes in a column the same y", () => {
     const g = full();
     g.nodes.push(node("entry:b", "memory"), node("entry:c", "memory"), node("src:b", "source"));

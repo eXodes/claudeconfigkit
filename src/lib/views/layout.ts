@@ -29,13 +29,17 @@ export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
   const row = new Map(sources.map((n, i) => [n.id, i]));
   const parents = new Map<string, string[]>();
   for (const e of g.edges) (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
+  const isSource = new Set(sources.map((n) => n.id));
+  // a node with no source parent, such as what a plugin provides, follows the rows of its other parents
   const mean = (n: Node) => {
-    const rows = (parents.get(n.id) ?? []).flatMap((p) => (row.has(p) ? [row.get(p)!] : []));
-    return rows.length ? rows.reduce((a, b) => a + b) / rows.length : Infinity;
+    const known = (parents.get(n.id) ?? []).filter((p) => row.has(p));
+    const from = known.some((p) => isSource.has(p)) ? known.filter((p) => isSource.has(p)) : known;
+    return from.length ? from.reduce((a, p) => a + row.get(p)!, 0) / from.length : Infinity;
   };
   for (const c of cols.slice(1)) {
     const k = new Map(c.nodes.map((n) => [n.id, mean(n)]));
     c.nodes.sort((a, b) => k.get(a.id)! - k.get(b.id)! || cmp(a.label, b.label) || cmp(a.id, b.id));
+    c.nodes.forEach((n, i) => row.set(n.id, i));
   }
 
   const colW = Math.max(100, (width - PAD_L - PAD_R - (cols.length - 1) * GAP) / cols.length);
