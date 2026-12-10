@@ -104,11 +104,20 @@
   let slide: { s0: XY; s1: XY; id: string } | null = null;
   const duration = () => ms(getComputedStyle(document.documentElement).getPropertyValue("--dur-slow")) * 2;
 
+  // What a node grows out of, or folds back into: its plugin's folded row in its own column, else the node it hangs from.
+  // A folded row itself stays put and fades.
+  function home(n: Node | undefined, f: Frame, edges: Edge[]): XY | undefined {
+    if (!n || n.id.startsWith("fold:")) return undefined;
+    const fold = n.plugin && f.pos[`fold:${n.plugin}:${n.group}`];
+    if (fold) return fold;
+    const parent = (edges.find((e) => e.to === n.id && e.kind === "provides") ?? edges.find((e) => e.to === n.id))?.from;
+    return parent ? f.pos[parent] : undefined;
+  }
   function place(id: string, start: Frame, end: Frame, t: number): XY | undefined {
     const b = end.pos[id];
     if (!b) return undefined;
-    const parent = (end.edges.find((e) => e.to === id && e.kind === "provides") ?? end.edges.find((e) => e.to === id))?.from;
-    return mix(start.pos[id] ?? (parent && (start.pos[parent] ?? end.pos[parent])) ?? b, b, t);
+    const n = end.nodes.find((x) => x.id === id);
+    return mix(start.pos[id] ?? home(n, start, end.edges) ?? home(n, end, end.edges) ?? b, b, t);
   }
   const nowFrame = $derived<Frame>({ pos: lay.pos, nodes: g.nodes, edges: g.edges });
   const share = (t: number, p: XY | undefined) => {
@@ -124,8 +133,8 @@
   // a gone node heads for the plugin it was provided by, if that is still on the map
   const ghost = (n: Node) => {
     const was = from.pos[n.id];
-    const parent = (from.edges.find((e) => e.to === n.id && e.kind === "provides") ?? from.edges.find((e) => e.to === n.id))?.from;
-    return parent && lay.pos[parent] ? mix(was, lay.pos[parent], share(prog.current, was)) : was;
+    const to = home(n, nowFrame, from.edges);
+    return to ? mix(was, to, share(prog.current, was)) : was;
   };
 
   $effect.pre(() => {
