@@ -1,0 +1,32 @@
+docs/config-relationships.md
+  s_1824ba8a075a70::t_2d08a2ece50e50 68,70
+  s_1824ba8a075a70::t_0109bd81da6955 84-85
+  s_1824ba8a075a70::t_619242b1bcc6be 100,102
+  s_1824ba8a075a70::t_35a183ab6edd2f 115-116
+  s_1824ba8a075a70::t_da9033301bd81a 38,40
+  s_1824ba8a075a70::t_8801127d147610 1-14,18-37,39,41-67,69,71-83,86-99,101,103-114,117-152
+  s_1824ba8a075a70::t_b255520cb5c8e4 15-17
+docs/superpowers/specs/2026-12-10-map-relationships-design.md
+  s_1824ba8a075a70::t_b0ada2c6d4a6f8 107
+  s_1824ba8a075a70::t_eb88a1712d22fc 83
+  s_1824ba8a075a70::t_c04a80e6da4e7d 1-22,24-65,71,73,75-82,84-89,91-106,108-136
+  s_1824ba8a075a70::t_4eae7a059a2180 23
+  s_1824ba8a075a70::t_f00c3443cb0078 66-70,72,74
+  s_1824ba8a075a70::t_e8871052e133ab 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f17cb8985f1f033c66b838a4460ef2367a4d9313",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
