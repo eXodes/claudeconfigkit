@@ -120,7 +120,10 @@
   .ask {
     display: flex;
     flex-direction: column;
-    gap: var(--s3);
+  }
+  /* Spacing is a margin, not a flex gap, so a line that slides in carries its own space instead of shifting what follows */
+  .ask > :global(:not(:first-child)) {
+    margin-top: var(--s3);
   }
   .page-head {
     margin-bottom: 0;
