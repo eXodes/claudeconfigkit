@@ -128,9 +128,9 @@
       {#each NAV as [label, icon], i}
         <span class="row" class:active={i === 0}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
       {/each}
+      <span class="row find"><Icon name="search" />Find config<kbd>⌘K</kbd></span>
     </div>
     <div class="tree">
-      <span class="btn search">Find config<kbd>⌘K</kbd></span>
       <span class="toggle"><Icon name="collapse" size={12} />Collapse all</span>
       {#each TREE as [section, groups]}
         <span class="row label"><Icon name="chevron" size={10} />{section}</span>
@@ -327,18 +327,11 @@
   .tree {
     border-right: 1px solid var(--line);
   }
-  .btn {
-    padding: var(--s1) var(--s3);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    background: var(--panel);
-    box-shadow: var(--shadow-sm);
+  .side .find {
+    margin-top: auto;
   }
-  .search {
-    display: flex;
-    justify-content: space-between;
-    padding-inline: var(--s2);
-    color: var(--text-2);
+  .side kbd {
+    margin-left: auto;
   }
   .toggle {
     display: flex;

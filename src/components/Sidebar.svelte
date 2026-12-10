@@ -83,6 +83,9 @@
     text-align: left;
     transition: background var(--dur-fast) var(--ease-out);
   }
+  .find:active {
+    transform: none;
+  }
   .find:hover {
     background: var(--hover);
     color: var(--text);
