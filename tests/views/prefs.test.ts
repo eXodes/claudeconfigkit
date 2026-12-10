@@ -31,19 +31,31 @@ describe("overriddenBy", () => {
     it_({ layer: "project-shared", project: P, name: "permissions", value: { defaultMode: "plan" } }),
     it_({ layer: "managed", name: "effortLevel", value: "low" }),
   ];
+  const L = (label: string, layer: string) => ({ layer, label });
   it("names higher layers that set the key", () => {
-    expect(overriddenBy(items, { layer: "global" }, ["model"], [P])).toEqual(["app (local)"]);
-    expect(overriddenBy(items, { layer: "project-shared", project: P }, ["model"], [P])).toEqual(["app (local)"]);
+    expect(overriddenBy(items, { layer: "global" }, ["model"], [P])).toEqual([L("app (local)", "project-local")]);
+    expect(overriddenBy(items, { layer: "project-shared", project: P }, ["model"], [P])).toEqual([L("app (local)", "project-local")]);
     expect(overriddenBy(items, { layer: "project-local", project: P }, ["model"], [P])).toEqual([]);
   });
+  it("reports the layer key with each label", () => {
+    expect(overriddenBy(items, { layer: "global" }, ["model"], [P])).toEqual([{ layer: "project-local", label: "app (local)" }]);
+  });
   it("checks nested keys and managed policy", () => {
-    expect(overriddenBy(items, { layer: "global" }, ["permissions", "defaultMode"], [P])).toEqual(["app (shared)"]);
+    expect(overriddenBy(items, { layer: "global" }, ["permissions", "defaultMode"], [P])).toEqual([L("app (shared)", "project-shared")]);
     expect(overriddenBy(items, { layer: "global" }, ["permissions", "allow"], [P])).toEqual([]);
-    expect(overriddenBy(items, { layer: "global" }, ["effortLevel"], [P])).toEqual(["managed policy"]);
+    expect(overriddenBy(items, { layer: "global" }, ["effortLevel"], [P])).toEqual([L("Managed policy", "managed")]);
+  });
+  it("a managed value comes first as managed policy", () => {
+    const both = [...items, it_({ layer: "managed", name: "model", value: "haiku" })];
+    expect(overriddenBy(both, { layer: "global" }, ["model"], [P])[0]).toEqual({ layer: "managed", label: "Managed policy" });
+  });
+  it("lists project-local before project-shared above a global target", () => {
+    const both = [...items, it_({ layer: "project-shared", project: P, name: "model", value: "haiku" })];
+    expect(overriddenBy(both, { layer: "global" }, ["model"], [P]).map((o) => o.layer)).toEqual(["project-local", "project-shared"]);
   });
   it("uses precomputed effective rows when given", () => {
     const rows = new Map([[P, effective(items, P)]]);
-    expect(overriddenBy(items, { layer: "global" }, ["model"], [P], rows)).toEqual(["app (local)"]);
+    expect(overriddenBy(items, { layer: "global" }, ["model"], [P], rows)).toEqual([L("app (local)", "project-local")]);
     expect(overriddenBy(items, { layer: "global" }, ["model"], [P], new Map([[P, []]]))).toEqual([]);
   });
 });

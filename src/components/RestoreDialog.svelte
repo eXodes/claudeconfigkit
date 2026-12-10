@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { fade, slide } from "svelte/transition";
+  import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
+  import { markFor } from "../lib/views/layer";
   import { fileLabel } from "../lib/views/timeline";
   import type { RestoreChange, RestorePlan, Scope } from "../lib/history/restore";
   import DiffView from "./DiffView.svelte";
+  import LayerMark from "./LayerMark.svelte";
 
   let { entryId, scope, title, undo = false, onclose }: { entryId: string; scope: Scope; undo?: boolean; title: string; onclose: () => void } = $props();
 
@@ -64,7 +66,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && !running && onclose()} />
 
-<div class="dialog" role="dialog" aria-label={title} tabindex="-1" bind:this={el} in:fade|global={{ duration: dur("base") }}>
+<div class="dialog" role="dialog" aria-label={title} tabindex="-1" bind:this={el} in:slide|global={{ duration: dur("base") }}>
   <h2>{title}</h2>
   {#if loadError}
     <p class="callout err">{loadError}</p>
@@ -77,8 +79,9 @@
     {#if secret}<p class="callout warn">This restores an older secret. It may have been rotated.</p>{/if}
     {#if undo && plan.later}<p class="callout warn">Later changes to these files are also reverted.</p>{/if}
     {#each shown as s}
+      {@const layer = markFor(app.items, s.change.path)}
       <div class="change">
-        <p class="label"><code>{fileLabel(s.change, app.host.home)}</code> <span class="muted">{what(s.change)}</span></p>
+        <p class="label">{#if layer}<LayerMark {layer} />{/if}<code>{fileLabel(s.change, app.host.home)}</code> <span class="muted">{what(s.change)}</span></p>
         <DiffView before={s.before} after={s.after} />
       </div>
     {/each}
@@ -124,6 +127,10 @@
   .label {
     margin: 0 0 var(--s1);
     word-break: break-all;
+  }
+  .label :global(.layer-chip) {
+    margin-right: var(--s2);
+    vertical-align: middle;
   }
   code {
     font-size: var(--t-sm);

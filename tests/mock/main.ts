@@ -2,6 +2,7 @@
 import { paths } from "../../src/lib/platform/paths";
 import { app } from "../../src/lib/state.svelte";
 import { APP, homeFiles } from "../fixtures/home";
+import type { Sample, SampleMessage, SampleOptions } from "../../src/lib/platform/claude";
 import { fakeDesktop } from "../support/fake-desktop";
 import { createMemoryHost } from "../support/memory-host";
 
@@ -22,6 +23,7 @@ const desktopConfig = read(DESKTOP);
 
 const host = createMemoryHost({
   ...home,
+  // Findings: an unknown setting with a very long name in global, an unknown one in project local, and a `~/.claude.json` key in the project settings file.
   // Layer cases for the Inspector Layers section and Effective cells:
   // `model` in global, project and project local, all struck under a managed `model`;
   // `outputStyle` in global and project local is a plain single-value override (local applies, global is struck);
@@ -32,6 +34,7 @@ const host = createMemoryHost({
   [`${H}/.claude/settings.json`]: j({
     ...read(`${H}/.claude/settings.json`),
     outputStyle: "Explanatory",
+    someVeryLongUnknownSettingNameInTheGlobalLayerThatKeepsGoingPastTheRow: true,
     permissions: { allow: ["Agent", "Bash", "Edit", "Glob", "Grep", "LSP", "Read", "Skill", "WebFetch", "WebSearch", "Write", "Bash(npm run *)", "Read(~/notes/**)"], deny: ["Bash(rm -rf *)"], defaultMode: "default" },
     env: { FOO: "0", NODE_OPTIONS: "--max-old-space-size=8192 --enable-source-maps --trace-warnings --unhandled-rejections=strict" },
     enabledPlugins: { ...read(`${H}/.claude/settings.json`).enabledPlugins, "kit@acme": true },
@@ -39,6 +42,7 @@ const host = createMemoryHost({
   [`${APP}/.claude/settings.json`]: j({
     ...read(`${APP}/.claude/settings.json`),
     cleanupPeriodDays: 7,
+    autoConnectIde: true,
     permissions: { allow: ["Bash(git diff *)"], deny: ["Read(.env)"] },
     enabledPlugins: { "fmt@acme": true },
   }),
@@ -48,6 +52,7 @@ const host = createMemoryHost({
     ...read(`${APP}/.claude/settings.local.json`),
     model: "haiku",
     outputStyle: "Learning",
+    projectLocalExperiment: 1,
     permissions: { allow: ["Bash(./scripts/audit.sh)"], defaultMode: "acceptEdits" },
     env: { FOO: "2", LONG_TOKEN: "x".repeat(200) },
     hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "./scripts/audit.sh" }] }] },
@@ -142,6 +147,78 @@ const host = createMemoryHost({
   [`${paths(H).appData}/prefs.json`]: j({ projects: [APP, EMPTY] }),
 });
 
+// Ask: a fake `sample` that runs the real tools, so the tool lines and proposal cards are the app's own.
+// The first turn reads an item, fails on a missing one, lists findings and proposes three changes; later turns answer in text.
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let asked = 0;
+const sample: Sample = async (_input: string | SampleMessage[], o: SampleOptions = {}) => {
+  let text = "";
+  const say = async (more: string) => {
+    for (const w of more.match(/\S+\s*/g) ?? []) {
+      text += w;
+      o.onText?.({ text, delta: w });
+      await wait(25);
+    }
+  };
+  const call = async (name: string, i: unknown) => {
+    try {
+      await o.tools?.find((t) => t.name === name)?.execute(i);
+    } catch {}
+    await wait(300);
+  };
+  const find = (name: string, layer: string) => app.items.find((i) => i.name === name && i.layer === layer)?.id;
+  if (asked++ === 0) {
+    await say("Looking at your **model** setting first.\n\n");
+    await call("read_item", { item_id: find("model", "global") });
+    await call("read_item", { item_id: "gone-item-id" });
+    await call("list_findings", {});
+    await say("The global `model` is beaten by the managed one, and two settings can be tidied. Three changes:\n");
+    await call("propose_change", { item_id: find("model", "global"), new_value: "opus", reason: "Match the managed model" });
+    await call("propose_change", { item_id: find("outputStyle", "global"), new_value: "Learning", reason: "Same style as the project" });
+    await call("propose_change", { item_id: find("cleanupPeriodDays", "project-shared"), new_value: 30, reason: "Keep history longer" });
+    // A key that does not exist yet (a card with no item), and a file that is not tracked (refused, shown as a callout).
+    await call("propose_change", { file: `${APP}/.claude/settings.local.json`, key_path: ["spinnerTipsEnabled"], new_value: false, reason: "Turn the tips off here" });
+    await call("propose_change", { file: `${H}/work/gone/.claude/settings.json`, key_path: ["model"], new_value: "opus", reason: "Set it for the old project" });
+  } else {
+    await call("list_items", { query: "model" });
+    await say("Nothing else needs changing. The **managed** layer wins for `model`.");
+  }
+  return { text, truncated: false, modelApplied: "claude-sonnet-5-5" };
+};
+
 const { desktop } = fakeDesktop(host);
-Object.assign(window, { claude: { use: async (name: string) => (name === "desktop" ? desktop : null) }, mockApp: app });
+Object.assign(window, {
+  claude: { use: async (name: string) => (name === "desktop" ? desktop : name === "sample" ? sample : null) },
+  mockApp: app,
+});
+// Timeline: entries take their time from Date.now, so it is held in the past while the history is seeded.
+const realNow = Date.now.bind(Date);
+const DAY = 86_400_000;
+let clock: number | null = realNow() - 3 * DAY;
+Date.now = () => clock ?? realNow();
 await import("../../src/main");
+
+// Once the app is ready: a tool change, an editor change, an outside edit of several files (one removed),
+// a second outside edit, and an entry for a file that is no longer tracked.
+while (app.phase !== "ready") {
+  if (app.phase === "error") {
+    console.error("mock boot failed:", app.error);
+    break;
+  }
+  await wait(50);
+}
+clock = realNow() - 2 * DAY;
+await app.writeKey(`${H}/.claude/settings.json`, ["outputStyle"], "Concise", "Explanatory", "claude", "Make answers shorter");
+clock = realNow() - DAY;
+await app.writeKey(`${APP}/.claude/settings.json`, ["cleanupPeriodDays"], 14, 7, "editor");
+clock = realNow() - 3 * 3_600_000;
+await host.write(`${APP}/CLAUDE.md`, "# App\n\nUse pnpm.\n");
+await host.write(`${H}/.claude/CLAUDE.md`, "# Global rules\n\nBe brief.\n");
+await host.remove(`${APP}/CLAUDE.local.md`);
+await app.tick();
+clock = realNow() - 600_000;
+await host.write(`${APP}/.claude/settings.local.json`, j({ ...read(`${APP}/.claude/settings.local.json`), theme: "light" }));
+await app.tick();
+clock = realNow() - 60_000;
+await app.store.append({ source: "editor", files: [{ path: `${H}/work/gone/.claude/settings.json`, keyPath: ["model"], before: null, after: await app.store.put('"opus"') }] });
+clock = null;

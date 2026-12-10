@@ -1,8 +1,9 @@
 <script lang="ts">
   import { flip } from "svelte/animate";
-  import { fade } from "svelte/transition";
+  import { fade, slide } from "svelte/transition";
   import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
+  import { markFor } from "../lib/views/layer";
   import { href, route } from "../lib/router.svelte";
   import type { Entry } from "../lib/history/store";
   import type { Scope } from "../lib/history/restore";
@@ -10,6 +11,7 @@
   import FileDiff from "../components/FileDiff.svelte";
   import RestoreDialog from "../components/RestoreDialog.svelte";
   import Icon from "../components/Icon.svelte";
+  import LayerMark from "../components/LayerMark.svelte";
 
   const PAGE = 50;
 
@@ -80,31 +82,35 @@
 
   {#each shown.slice(0, limit) as e (e.id)}
     {@const files = visibleFiles(e, file)}
+    {@const layer = files.length === 1 ? markFor(app.items, files[0].path) : undefined}
     <article class="entry" animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>
       <button class="summary" aria-expanded={!!open[e.id]} onclick={() => (open[e.id] = !open[e.id])}>
         <span class="chev"><Icon name="chevron" /></span>
         <span class="badge {e.source === 'drift' ? 'warn' : ''}">{sourceLabel(e)}</span>
         <time datetime={new Date(e.ts).toISOString()} title={new Date(e.ts).toLocaleString()}>{relativeTime(e.ts, now)}</time>
         <span class="files">
+          {#if layer}<LayerMark {layer} />{/if}
           {files.length === 1 ? shortPath(files[0].path, home) : `${files.length} files`}
         </span>
       </button>
       {#if e.note}<p class="note">{e.note}</p>{/if}
       {#if e.prompt}<p class="note prompt">{e.prompt}</p>{/if}
       {#if open[e.id]}
-        <div class="body">
-          {#each files as f (`${f.path}#${f.keyPath?.join(".") ?? ""}`)}
-            <FileDiff
-              file={f}
-              open={files.length <= 3}
-              onrestore={() => (restoring = { entryId: e.id, scope: { path: f.path, ...(f.keyPath ? { keyPath: f.keyPath } : {}) }, title: "Restore file" })}
-            />
-          {/each}
-          <div class="all">
-            <button onclick={() => (restoring = { entryId: e.id, scope: "all", title: entryTitle(e) })}>Restore to here</button>
-            {#if e.source !== "baseline"}
-              <button onclick={() => (restoring = { entryId: e.id, scope: "all", title: "Undo this change", undo: true })}>Undo this change</button>
-            {/if}
+        <div class="panel" transition:slide={{ duration: dur("base") }}>
+          <div class="body">
+            {#each files as f (`${f.path}#${f.keyPath?.join(".") ?? ""}`)}
+              <FileDiff
+                file={f}
+                open={files.length <= 3}
+                onrestore={() => (restoring = { entryId: e.id, scope: { path: f.path, ...(f.keyPath ? { keyPath: f.keyPath } : {}) }, title: "Restore file" })}
+              />
+            {/each}
+            <div class="all">
+              <button onclick={() => (restoring = { entryId: e.id, scope: "all", title: entryTitle(e) })}>Restore to here</button>
+              {#if e.source !== "baseline"}
+                <button onclick={() => (restoring = { entryId: e.id, scope: "all", title: "Undo this change", undo: true })}>Undo this change</button>
+              {/if}
+            </div>
           </div>
         </div>
       {/if}
@@ -169,6 +175,10 @@
   .files {
     color: var(--text-2);
   }
+  .files :global(.layer-chip) {
+    margin-right: var(--s2);
+    vertical-align: middle;
+  }
   .files {
     flex: 1;
     min-width: 0;
@@ -181,6 +191,9 @@
     color: var(--text-2);
     white-space: pre-wrap;
     word-break: break-word;
+  }
+  .panel {
+    display: flow-root;
   }
   .body {
     padding: 0 0 var(--s2) var(--s5);

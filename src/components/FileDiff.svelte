@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { app } from "../lib/state.svelte";
   import { markFor } from "../lib/views/layer";
   import { fileLabel } from "../lib/views/timeline";
@@ -39,9 +41,11 @@
     <button onclick={onrestore}>Restore file</button>
   </div>
   {#if shown}
-    {#if error}<p class="callout err">{error}</p>
-    {:else if texts}<DiffView before={texts.before} after={texts.after} />
-    {:else}<p class="muted">Loading…</p>{/if}
+    <div class="panel" transition:slide={{ duration: dur("base") }}>
+      {#if error}<p class="callout err">{error}</p>
+      {:else if texts}<DiffView before={texts.before} after={texts.after} />
+      {:else}<p class="muted">Loading…</p>{/if}
+    </div>
   {/if}
 </div>
 
@@ -89,6 +93,9 @@
   }
   .kind {
     color: var(--text-2);
+  }
+  .panel {
+    display: flow-root;
   }
   .callout {
     margin-top: var(--s1);

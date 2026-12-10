@@ -552,6 +552,43 @@ pre {
   background: color-mix(in srgb, var(--hue) 14%, var(--panel));
 }
 
+.layer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 0 var(--s2) 0 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  font-size: var(--t-sm);
+  color: var(--text-2);
+}
+
+.tool-line {
+  display: inline-flex;
+  gap: var(--s2);
+  align-items: center;
+  font-size: var(--t-sm);
+  color: var(--text-2);
+}
+.tool-line code {
+  font-family: var(--mono);
+}
+.tool-line.bad {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-radius: var(--r-sm);
+  padding: 0 var(--s2);
+}
+
+.prompt-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s2) var(--s3);
+  justify-self: end;
+  max-width: 80%;
+}
+
 .callout {
   margin: 0;
   border-left: 3px solid currentColor;

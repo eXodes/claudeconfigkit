@@ -30,9 +30,11 @@
       </button>
     {/each}
   </div>
-  <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" hidden={tab !== "claude"}><ClaudeSettings /></div>
-  <div role="tabpanel" id="panel-projects" aria-labelledby="tab-projects" hidden={tab !== "projects"}><AppPrefs section="projects" /></div>
-  <div role="tabpanel" id="panel-app" aria-labelledby="tab-app" hidden={tab !== "app"}><AppPrefs section="app" bind:dirty={appDirty} /></div>
+  <div class="panels">
+    <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" hidden={tab !== "claude"} data-active={tab === "claude"}><ClaudeSettings /></div>
+    <div role="tabpanel" id="panel-projects" aria-labelledby="tab-projects" hidden={tab !== "projects"} data-active={tab === "projects"}><AppPrefs section="projects" /></div>
+    <div role="tabpanel" id="panel-app" aria-labelledby="tab-app" hidden={tab !== "app"} data-active={tab === "app"}><AppPrefs section="app" bind:dirty={appDirty} /></div>
+  </div>
 </div>
 
 <style>
@@ -43,6 +45,25 @@
   }
   .page-head {
     margin-bottom: 0;
+  }
+  .panels {
+    display: grid;
+  }
+  [role="tabpanel"] {
+    grid-area: 1 / 1;
+    min-width: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      display var(--dur-fast) allow-discrete;
+  }
+  [role="tabpanel"][data-active="true"] {
+    opacity: 1;
+    pointer-events: auto;
+    @starting-style {
+      opacity: 0;
+    }
   }
   .sr {
     position: absolute;

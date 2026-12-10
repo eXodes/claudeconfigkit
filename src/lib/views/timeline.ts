@@ -37,3 +37,4 @@ export const fileLabel = (f: { path: string; keyPath?: string[] }, home: string)
   f.keyPath ? `${shortPath(f.path, home)} · ${f.keyPath.join(".")}` : shortPath(f.path, home);
 
 export const sourceLabel = (e: Entry): string => (e.source === "baseline" && e.note ? "Started tracking" : SOURCE_LABEL[e.source]);
+
