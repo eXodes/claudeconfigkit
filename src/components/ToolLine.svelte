@@ -6,9 +6,11 @@
 
   let { e }: { e: ToolEvent } = $props();
   const item = $derived(e.itemId ? app.items.find((i) => i.id === e.itemId) : undefined);
+  const parts = $derived(e.label.split(" · "));
+  const target = $derived(parts.slice(1).join(" · "));
 </script>
 
 <span class="tool-line" class:bad={!e.ok}>
   {#if item}<LayerMark layer={itemLayer(item)} />{/if}
-  {e.label}
+  {parts[0]}{#if target}<code>{target}</code>{/if}
 </span>
