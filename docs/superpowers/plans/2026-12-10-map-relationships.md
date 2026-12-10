@@ -2,13 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Map draws which source applies for every config kind, using one shared rules table, in the DESIGN.md language, with zoom and pan.
+**Goal:** Map draws which source applies for memory, plugins, hooks, MCP servers, skills, commands and agents, using one shared rules table, in the DESIGN.md language, with zoom and pan. What a plugin provides is folded into one row per column that opens when the plugin is selected.
 
 **Architecture:** `src/lib/relationships.ts` holds the per-kind rules (order, mode, settings exceptions) and is checked against `docs/config-relationships.md` by a test. `views/effective.ts` and a new pure resolver `views/relations.ts` read it. `views/graph.ts` turns resolved entries into source nodes, entry nodes and edges; `views/layout.ts` places them in one column per kind; `views/zoom.ts` holds the zoom math; `pages/Map.svelte` draws it.
 
 **Tech Stack:** Svelte 5 runes, TypeScript, Vitest, vite (single-file build).
 
 **Spec:** `docs/superpowers/specs/2026-12-10-map-relationships-design.md`. Reference rules: `docs/config-relationships.md`.
+
+**Status:** Tasks 1-7 are built (PR open). Tasks 8-12 revise Map after first use on a real home folder: no Settings column, a Hooks column after Plugins, plugin contents folded and expanded on selection, agent relations, and a 100% default zoom.
 
 ## Global Constraints
 
@@ -28,6 +30,9 @@
 - A plugin that is off in the selected project: its servers and skills are `off`, never winners, and a lower-ranked same-name entry then applies. (Task 3)
 - A project with nothing set, no projects at all, or a filter that matches nothing: empty-state text, no thrown error, layout height at least `HEAD`. (Tasks 4, 5)
 - Zoom at the limits and on huge maps: clamps to 50%..200%, Fit never exceeds 100%, the point under the pointer stays put, `ctrl+wheel` does not zoom the whole window. (Tasks 5, 6)
+- A plugin that provides nothing, one that provides only hooks, and two plugins that provide a skill with the same short name: no empty folded rows, one folded row per column, and no merged members. (Task 9)
+- An agent whose `skills` or `mcpServers` name something that does not exist, a plugin agent listing `mcpServers`, and an agent naming a skill that sits inside a folded plugin row: no edge for the unknown name, no server edges from a plugin agent, the edge lands on the folded row. (Task 10)
+- Expanding then selecting another node, selecting the plugin twice, a pinned plugin that disappears when the project changes, and a plugin with hundreds of members: one plugin open at a time, no stale selection, the map only gets taller. (Task 11)
 
 ---
 
@@ -174,6 +179,96 @@ Behaviour the tests pin (one `it` each, built from small `Item` literals as in `
 - [ ] **Step 2: `docs/ui-behaviour.md`.** New Map section: what each column shows, the winner rules and the all-projects note, selection and highlight, kind filter, zoom and pan (range, steps, wheel, keys, reset).
 - [ ] **Step 3: `README.md`** Map line; **`docs/claude-config-reference.md`** sections 2, 6, 7: add a pointer to `config-relationships.md` and mark overlapping passages as superseded by it.
 - [ ] **Step 4: Gates** (`npx vitest run` covers `design.test.ts`), then commit `docs(map): design language, behaviour and reference pointers`.
+
+---
+
+### Task 8: Columns, hooks and edge kinds
+
+**Files:**
+- Modify: `src/lib/views/graph.ts`, `src/lib/views/layout.ts`
+- Test: `tests/views/graph.test.ts`, `tests/views/layout.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `type Column = "memory" | "plugins" | "hooks" | "mcp" | "skills" | "agents"`.
+  - `const columnOf: (k: RelKind) => Column | undefined`: `settings` gives `undefined`, `commands` gives `skills`, every other kind its own column.
+  - `Edge["kind"]` is `"applies" | "beaten" | "loads" | "provides" | "uses"` (`merges` is removed; `provides` and `uses` are produced in Tasks 9 and 10).
+  - `KINDS` in `layout.ts` in this order: Memory, Plugins, Hooks, MCP servers, Skills and commands, Agents.
+
+- [ ] **Step 1: Write failing tests.** Graph: an entry of kind `settings` produces no node and no edge; a hook defined in global and in project-shared gets one `loads` edge from each and no winner; no edge has kind `merges`. Layout: columns come out in the `KINDS` order; six populated kind columns plus Sources fit `layout(g, 1080)` with `width <= 1080 + 0.001` and `colW >= 100`.
+- [ ] **Step 2: Run** `npx vitest run tests/views/graph.test.ts tests/views/layout.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement.** `graph()` skips entries whose `columnOf` is `undefined` (the resolver is unchanged: Effective still needs settings); mode `all` and hooks draw `loads`; delete the `merges` branch and the settings sentence in `rule()`. Reorder `KINDS`.
+- [ ] **Step 4: Run** the tests; PASS. Fix `tests/views/relations.test.ts` and any other test that read the removed behaviour only if it fails.
+- [ ] **Step 5: Gates, then commit** `feat(map): drop the settings column, add hooks`.
+
+### Task 9: Fold what a plugin provides
+
+**Files:**
+- Modify: `src/lib/views/relations.ts` (`Entry`), `src/lib/views/graph.ts`, `src/lib/views/nodeItem.ts`
+- Test: `tests/views/relations.test.ts`, `tests/views/graph.test.ts`, `tests/views/node-item.test.ts`
+
+**Interfaces:**
+- Consumes: Task 8's `Column`, `columnOf`, `provides` edge kind.
+- Produces:
+  - `Entry.plugin?: string`: the full plugin id (`fromPlugin`) when the entry's only source is the plugin layer; unset otherwise.
+  - `graph(items, plugins, opts: { project?: string; showOff: boolean; name: (p: string) => string; expanded?: string })`, where `expanded` is a plugin id.
+  - `Node.plugin?: string` on plugin nodes, folded nodes and members; folded node id `fold:<pluginId>:<column>`; a plugin node keeps `entry:plugins:<id>` (created even when only its members exist).
+  - Folded node label `<short name> · <counts>` with counts by noun (`3 hooks, 4 skills`), `group` the column.
+  - `representative(items, nodeId, project?)` resolves `fold:` ids to the first item that plugin provides in that column.
+
+- [ ] **Step 1: Write failing tests.**
+  - relations: a plugin skill, server, hook and agent each get `plugin` set to their `fromPlugin`; a plugin agent that also exists as a project agent keeps `plugin` unset.
+  - graph: a plugin with 3 skills, 2 servers and 1 hook gives one folded node in each of Skills, MCP and Hooks (counts in the label) and `provides` edges from the plugin node; none of the member nodes exist; with `expanded` set to that plugin the folded nodes are replaced by one node per member, each with a `provides` edge from the plugin node, and a second plugin stays folded; no folded node for a plugin with no members in that column; two plugins providing a skill of the same short name stay two folded rows; a plugin agent that also exists in a project is not folded and keeps its edges; `src:plugin` has no edge to a folded or member node.
+  - `representative` returns an item for a `fold:` id and for the plugin node.
+- [ ] **Step 2: Run** the three test files. Expected: FAIL.
+- [ ] **Step 3: Implement** the signatures above in the files listed. Members of an expanded plugin keep their ordinary `entry:<kind>:<name>` ids.
+- [ ] **Step 4: Run** the tests; PASS.
+- [ ] **Step 5: Gates, then commit** `feat(map): fold what a plugin provides into one row per column`.
+
+### Task 10: Agent relations
+
+**Files:**
+- Modify: `src/lib/views/graph.ts`
+- Test: `tests/views/graph.test.ts`
+
+**Interfaces:**
+- Consumes: Task 9's folded nodes and ids; agent items whose `value` is `{ frontmatter, body }`.
+- Produces:
+  - `const agentUses: (agent: Item) => { skills: string[]; servers: string[] }` exported from `graph.ts`: the string entries of `frontmatter.skills` and of `frontmatter.mcpServers`; object (inline) entries are ignored; a plugin agent (`layer` `plugin`) returns no servers.
+  - `uses` edges from the matching skill or server node (the folded row when that member is folded) to the agent node (the agent's folded row when folded).
+
+- [ ] **Step 1: Write failing tests:** `agentUses` on frontmatter with strings, with an inline server object, with missing fields and on a plugin agent; graph: a project agent naming a global skill and a server draws one `uses` edge from each; a name that matches nothing draws none; a skill named `fmt:deploy` that sits in a folded plugin row draws the edge from that folded node; selecting the agent lights both through `related`.
+- [ ] **Step 2: Run** `npx vitest run tests/views/graph.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement** `agentUses` and the edge pass in `graph()`. Match skills by entry name (`<plugin>:<name>` for plugin skills) and servers by entry name (`plugin:<plugin>:<name>` for plugin servers). Do not read `tools` or `disallowedTools`.
+- [ ] **Step 4: Run** the tests; PASS.
+- [ ] **Step 5: Gates, then commit** `feat(map): show the skills and servers an agent uses`.
+
+### Task 11: Map page: expansion, 100% default, new anatomy
+
+**Files:**
+- Modify: `src/pages/Map.svelte`, `tests/mock/main.ts`, `tests/design.test.ts` only if a Map assertion legitimately changes
+
+**Interfaces:**
+- Consumes: `graph(..., { expanded })`, `Node.plugin`, `fold:` ids, `uses` and `provides` edges, `agentUses`, `KINDS`, `zoom.ts` (`step`, `anchor`, `clamp`, `MIN`, `MAX`, `fit`).
+
+- [ ] **Step 1: Implement the page.**
+  - **Expansion:** the pinned node's `plugin` is passed as `expanded`; selecting a plugin node, a folded node or a member of an expanded plugin pins it and keeps that plugin open; selecting another node, the same node again, or pressing Escape closes it. If the pinned id disappears (project change, collapse) clear the pin.
+  - **Zoom:** the map opens at 100% and returns to 100% on a project change. Remove the fit-on-open and refit effects and the `manual` flag; `Fit` stays a button that calls `fit()`, the percent button resets to 100%.
+  - **Nodes:** a folded node shows the plugin chip (Plugin layer mark), the label with counts and no beaten tag; a member of an expanded plugin is an ordinary entry node. `provides` edges thin solid in `--layer-plugin`; `uses` edges thin dotted `--text-3`; legend gains one entry for each. The kind filter lists Hooks and no Settings; the svg `aria-label` names the new kinds.
+  - **Detail line:** a plugin or folded node lists what the plugin provides by kind; an agent lists the skills and servers it uses (by name); everything else as before.
+  - Tokens only, no new colours, no `{@html}`.
+- [ ] **Step 2: Mock cases** in `tests/mock/main.ts`: a plugin that provides 12 skills, 3 hooks, 2 servers and an agent; a project agent whose frontmatter names a plugin skill and a global server; hooks in global settings; keep the earlier cases that still apply.
+- [ ] **Step 3: Gates.** `npm run check` (0/0), `npx vitest run`, `npx vite build`.
+- [ ] **Step 4: Look at it** on `/tests/mock/#/map` in light and dark at 900px and 1280px (same-origin iframe at exact widths if `resize_window` does nothing): opens at 100%; plugin rows fold and open on click and close on another click or Escape; `uses` edges light on selecting an agent; no overload; zoom controls and `ctrl+wheel` still work. State plainly if the browser tools fail.
+- [ ] **Step 5: Commit** `feat(map): fold plugin contents, open at 100%, show agent relations`.
+
+### Task 12: Docs
+
+**Files:**
+- Modify: `DESIGN.md`, `docs/ui-behaviour.md`, `README.md` if its Map line names the columns
+
+- [ ] **Step 1: Update in place** (edit the existing Map passages, do not append new sections): `DESIGN.md` Map components (folded node, expanded members, `provides` and `uses` edge looks, no Settings column, Hooks column); `docs/ui-behaviour.md` Map section (columns and their order, folding and expansion rule, agent relations, 100% default and that Fit is only a button, no refit on resize, hooks drawn and settings keys not).
+- [ ] **Step 2: Gates** (`npx vitest run` covers `tests/design.test.ts`), then commit `docs(map): plugin folding, hooks column and 100% default`.
 
 ---
 
