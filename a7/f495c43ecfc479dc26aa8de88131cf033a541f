@@ -1,0 +1,23 @@
+src/pages/Timeline.svelte
+  s_a8a07da30389ce::t_f08a058ee34a16 99,195-196
+  s_a8a07da30389ce::t_d7b089ea8b745c 197
+src/components/FileDiff.svelte
+  s_a8a07da30389ce::t_f08a058ee34a16 44,97-98
+  s_a8a07da30389ce::t_9eba07e9b05d4d 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7f495c43ecfc479dc26aa8de88131cf033a541f",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
