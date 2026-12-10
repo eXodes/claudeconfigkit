@@ -71,7 +71,7 @@ Three ways to keep the rules honest:
 
 The doc's `Order:` and `Load:` and `Mode:` lines per section are the parse target for the test. `views/effective.ts` reads `order`, `mode` and the exception lists from this table instead of its own constants (its resolver is extended, not replaced). Desktop is deliberately outside every `order`: it renders as a neutral node, never a loser.
 
-`claude-ai` is already a `LayerKey` in `views/layer.ts` but not a scanner `Layer`. No scanning is added in this change: the node appears only when an item carries it, which today is never, so the claude.ai rank exists in the table and the doc but not on screen. Tests cover the table entry only.
+`claude-ai` is a `LayerKey` in `views/layer.ts`, not a scanner `Layer`: `itemLayer()` maps synced skills and claude.ai connector MCP entries to it. Map takes each item's layer from `itemLayer()`, so the claude.ai node appears whenever such items exist. No scanning is added in this change. Desktop stays a neutral node; its own order (managed servers, organization plugins, user extensions) is documented only.
 
 ### Graph model (`views/graph.ts`, `lens.ts`)
 
