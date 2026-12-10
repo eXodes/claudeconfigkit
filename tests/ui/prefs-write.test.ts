@@ -139,4 +139,32 @@ describe("Preferences page", () => {
     flushSync();
     expect(document.querySelector<HTMLInputElement>("#app-drift")!.value).toBe("9");
   });
+
+  it("All settings opens, closes and survives a double click", async () => {
+    await boot();
+    mountSettings();
+    const details = document.querySelector("details")!;
+    const summary = details.querySelector("summary")!;
+    const content = () => details.querySelector(".filter");
+    // happy-dom toggles <details> before the delegated handler can cancel the click; browsers do not.
+    summary.addEventListener("click", (e) => e.preventDefault());
+    const click = () => (summary.click(), flushSync());
+    expect(details.open).toBe(false);
+    expect(content()).toBeNull();
+    click();
+    expect(details.open).toBe(true);
+    expect(content()).not.toBeNull();
+    click();
+    await new Promise((r) => setTimeout(r, 20));
+    flushSync();
+    expect(content()).toBeNull();
+    expect(details.open).toBe(false);
+    click();
+    click();
+    click();
+    await new Promise((r) => setTimeout(r, 20));
+    flushSync();
+    expect(details.open).toBe(true);
+    expect(content()).not.toBeNull();
+  });
 });
