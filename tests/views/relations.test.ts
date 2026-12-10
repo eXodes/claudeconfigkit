@@ -97,6 +97,12 @@ describe("relations", () => {
     expect(both.off).toBeUndefined();
   });
 
+  it("a skill from a plugin that is off here is off and never wins", () => {
+    const es = relations([item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "sp@m" })], [off("sp@m")], "/p");
+    expect(entry(es, "skills:sp:deploy")).toMatchObject({ off: { reason: "Plugin disabled here" }, beaten: [] });
+    expect(entry(es, "skills:sp:deploy").winner).toBeUndefined();
+  });
+
   it("a server turned off for the project is off with its reason", () => {
     const state = (name: string, value: unknown, project = "/p") => item({ kind: "mcp-state", name, value, layer: "project-local", project });
     const es = relations([
