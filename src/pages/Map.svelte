@@ -31,16 +31,18 @@
   const shown = $derived(app.prefs.projects.filter((p) => !app.prefs.projectMeta[p]?.hidden));
   const project = $derived(shown.includes(choice) ? choice : "");
   const name = (p: string) => projectName(app.prefs.projectMeta, p);
-  const full = $derived.by(() => {
+  const visible = $derived.by(() => {
     const hidden = (p: string) => !!app.prefs.projectMeta[p]?.hidden;
     // a plugin installed only in hidden projects is hidden with them
     const gone = new Set(app.plugins.filter((p) => p.projects?.every(hidden)).map((p) => p.id));
     const plugins = app.plugins.filter((p) => !gone.has(p.id)).map((p) => (p.projects ? { ...p, projects: p.projects.filter((x) => !hidden(x)) } : p));
     const items = app.items.filter((i) => (!i.project || shown.includes(i.project)) && !gone.has(i.fromPlugin ?? ""));
-    return graph(items, plugins, { project: project || undefined, showOff: !project || showOff, name });
+    return { items, plugins };
   });
+  const full = $derived(graph(visible.items, visible.plugins, { project: project || undefined, showOff: !project || showOff, name }));
   const kinds = $derived(KINDS.filter(([c]) => full.nodes.some((n) => n.group === c)));
-  const g = $derived(only(full, kind || undefined));
+  const col = $derived(kinds.some(([c]) => c === kind) ? kind : "");
+  const g = $derived(only(full, col || undefined));
   const lay = $derived(layout(g, view.w || 800));
   const byId = $derived(new Map(g.nodes.map((n) => [n.id, n])));
   const focus = $derived(pinned ?? hover);
@@ -48,7 +50,7 @@
   const focused = $derived(focus ? byId.get(focus) : undefined);
   const into = $derived(focused ? g.edges.filter((e) => e.to === focused.id) : []);
   const layersBy = (...kinds: Edge["kind"][]) => [...new Set(into.filter((e) => kinds.includes(e.kind)).flatMap((e) => byId.get(e.from)?.layer ?? []))];
-  const link = $derived(pinned ? representative(app.items, pinned, project || undefined)?.id : undefined);
+  const link = $derived(pinned ? representative(visible.items, pinned, project || undefined)?.id : undefined);
   const dimmed = (id: string) => lit !== null && !lit.has(id);
   const label = (l: LayerKey) => layerMark(l).label;
 
@@ -67,15 +69,16 @@
 
   const fitted = () => fit({ w: lay.width, h: lay.height }, view);
 
-  // Fit once per project; the box has no size until it is first measured, and fit() of nothing is NaN.
-  let fittedFor: string | null = null;
+  // Until the user zooms, the map keeps fitting as the box, the layout or the data change.
+  // The box has no size until it is first measured, and fit() of nothing is NaN.
+  let manual = $state(false);
   $effect(() => {
-    if (fittedFor === project || !view.w || !view.h) return;
-    fittedFor = project;
+    if (manual || !view.w || !view.h) return;
     zoom = fitted();
   });
 
   async function zoomTo(z: number, at = { x: view.w / 2, y: view.h / 2 }) {
+    manual = true;
     if (z === zoom) return;
     const s = anchor({ x: box.scrollLeft, y: box.scrollTop }, at, zoom, z);
     zoom = z;
@@ -85,6 +88,7 @@
   }
 
   function fitView() {
+    manual = false;
     zoom = fitted();
     box.scrollTo(0, 0);
   }
@@ -128,7 +132,9 @@
   const pen = document.createElement("canvas").getContext("2d")!;
   let font = $state("");
   $effect(() => {
-    const cs = getComputedStyle(box.querySelector("text") ?? box);
+    // measured again when nodes appear; column headings use another weight and are only a fallback
+    void g.nodes.length;
+    const cs = getComputedStyle(box.querySelector("text.label") ?? box.querySelector("text") ?? box);
     font = pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   });
   function cut(s: string, max: number) {
@@ -156,7 +162,7 @@
     <h1>Map</h1>
     <label>
       Project
-      <select value={project} onchange={(e) => { choice = e.currentTarget.value; clearFocus(); }}>
+      <select value={project} onchange={(e) => { choice = e.currentTarget.value; manual = false; clearFocus(); }}>
         <option value="">All projects</option>
         {#each shown as p}<option value={p}>{name(p)}</option>{/each}
       </select>
@@ -170,7 +176,7 @@
     </label>
     <label>
       Kind
-      <select bind:value={kind} onchange={clearFocus}>
+      <select value={col} onchange={(e) => { kind = e.currentTarget.value as Column | ""; clearFocus(); }}>
         <option value="">All kinds</option>
         {#each kinds as [c, l]}<option value={c}>{l}</option>{/each}
       </select>
