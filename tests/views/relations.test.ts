@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { relations, type Entry } from "../../src/lib/views/relations";
+import { effective } from "../../src/lib/views/effective";
+import { SETTING_RULES, relKind } from "../../src/lib/relationships";
+import { buildModel, type Item } from "../../src/lib/scan/model";
+import type { Plugin } from "../../src/lib/scan/plugins";
+import { listTracked } from "../../src/lib/scan/tracked";
+import { createMemoryHost } from "../support/memory-host";
+import { APP, homeFiles } from "../fixtures/home";
+
+let n = 0;
+const item = (o: Partial<Item> & Pick<Item, "kind" | "name">): Item => ({ id: `i${n++}`, layer: "global", file: "/f", value: null, readonly: false, ...o });
+const local = { layer: "project-local", project: "/p" } as const;
+const shared = { layer: "project-shared", project: "/p" } as const;
+const connector = { keyPath: ["claudeAiMcpEverConnected"] };
+const entry = (es: Entry[], id: string) => es.find((e) => e.id === id)!;
+const off = (id: string): Plugin => ({ id, source: "marketplace", enabled: false });
+
+describe("relations", () => {
+  it("the closest MCP definition applies and beats the rest in rank order", () => {
+    const es = relations([item({ kind: "mcp", name: "github" }), item({ kind: "mcp", name: "github", ...shared }), item({ kind: "mcp", name: "github", ...local })], [], "/p");
+    expect(entry(es, "mcp:github")).toMatchObject({
+      kind: "mcp", name: "github", mode: "override", winner: "project-local", beaten: ["project-shared", "global"],
+      sources: ["project-local", "project-shared", "global"], projects: ["/p"],
+    });
+  });
+
+  it("managed MCP beats global, and global beats a claude.ai connector", () => {
+    expect(entry(relations([item({ kind: "mcp", name: "a" }), item({ kind: "mcp", name: "a", layer: "managed" })], [], "/p"), "mcp:a").winner).toBe("managed");
+    const remote = item({ kind: "mcp", name: "a", file: "/h/.claude/remote-settings.json" });
+    expect(entry(relations([item({ kind: "mcp", name: "a", ...shared }), remote], [], "/p"), "mcp:a")).toMatchObject({ winner: "managed", sources: ["managed", "project-shared"] });
+    expect(entry(relations([item({ kind: "mcp", name: "c", ...connector }), item({ kind: "mcp", name: "c" })], [], "/p"), "mcp:c")).toMatchObject({ winner: "global", beaten: ["claude-ai"] });
+  });
+
+  it("a local false beats a project true for a plugin and turns it off", () => {
+    const es = relations([item({ kind: "plugin", name: "superpowers@m", value: true, ...shared }), item({ kind: "plugin", name: "superpowers@m", value: false, ...local })], [], "/p");
+    expect(entry(es, "plugins:superpowers@m")).toMatchObject({ winner: "project-local", beaten: ["project-shared"], off: { reason: "Disabled" } });
+  });
+
+  it("a plugin record decides whether the plugin is off", () => {
+    const es = relations([item({ kind: "plugin", name: "sp@m", value: true })], [off("sp@m")], "/p");
+    expect(entry(es, "plugins:sp@m")).toMatchObject({ winner: "global", off: { reason: "Disabled" } });
+    expect(entry(relations([item({ kind: "plugin", name: "sp@m", value: true })], [], "/p"), "plugins:sp@m").off).toBeUndefined();
+  });
+
+  it("settings merge lists, take whole values from the closest source, and name no winner when the strictest wins", () => {
+    const es = relations([
+      item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }),
+      item({ kind: "setting", name: "permissions", value: { allow: ["B"] }, ...shared }),
+      item({ kind: "setting", name: "fallbackModel", value: ["a"] }),
+      item({ kind: "setting", name: "fallbackModel", value: ["b"], ...shared }),
+      item({ kind: "setting", name: "maxEffortLevel", value: "high" }),
+      item({ kind: "setting", name: "maxEffortLevel", value: "low", ...local }),
+    ], [], "/p");
+    const perms = entry(es, "settings:permissions");
+    expect(perms).toMatchObject({ mode: "merge", sources: ["project-shared", "global"], beaten: [] });
+    expect(perms.winner).toBeUndefined();
+    expect(entry(es, "settings:fallbackModel")).toMatchObject({ mode: "override", winner: "project-shared", beaten: ["global"] });
+    const effort = entry(es, "settings:maxEffortLevel");
+    expect(effort.winner).toBeUndefined();
+    expect(effort.note).toBe(SETTING_RULES.noSingleWinner.get("maxEffortLevel"));
+  });
+
+  it("memory and hooks all apply, with no winner", () => {
+    const es = relations([
+      item({ kind: "memory", name: "CLAUDE.md", layer: "managed" }),
+      item({ kind: "memory", name: "CLAUDE.md" }),
+      item({ kind: "memory", name: "CLAUDE.md", ...shared }),
+      item({ kind: "hook", name: "Stop" }),
+      item({ kind: "hook", name: "Stop", ...local }),
+    ], [], "/p");
+    expect(entry(es, "memory:CLAUDE.md")).toMatchObject({ mode: "all", sources: ["managed", "global", "project-shared"], beaten: [] });
+    expect(entry(es, "hooks:Stop")).toMatchObject({ mode: "all", sources: ["project-local", "global"], beaten: [] });
+    expect(es.every((e) => e.winner === undefined)).toBe(true);
+  });
+
+  it("a global skill beats a project one, the reverse of agents, and plugin skills are their own entries", () => {
+    const es = relations([
+      item({ kind: "skill", name: "deploy" }),
+      item({ kind: "skill", name: "deploy", ...shared }),
+      item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "sp@m" }),
+      item({ kind: "agent", name: "reviewer" }),
+      item({ kind: "agent", name: "reviewer", ...shared }),
+    ], [], "/p");
+    expect(entry(es, "skills:deploy")).toMatchObject({ winner: "global", beaten: ["project-shared"] });
+    expect(entry(es, "skills:sp:deploy")).toMatchObject({ name: "sp:deploy", winner: "plugin", sources: ["plugin"] });
+    expect(entry(es, "agents:reviewer")).toMatchObject({ winner: "project-shared", beaten: ["global"] });
+  });
+
+  it("a server from a plugin that is off here applies nowhere, and a same-name connector then wins", () => {
+    const fromOff = item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" });
+    const alone = entry(relations([fromOff], [off("sp@m")], "/p"), "mcp:x");
+    expect(alone).toMatchObject({ sources: ["plugin"], beaten: [], off: { reason: "Plugin disabled here" } });
+    expect(alone.winner).toBeUndefined();
+    const both = entry(relations([fromOff, item({ kind: "mcp", name: "x", ...connector })], [off("sp@m")], "/p"), "mcp:x");
+    expect(both).toMatchObject({ winner: "claude-ai", sources: ["plugin", "claude-ai"], beaten: [] });
+    expect(both.off).toBeUndefined();
+  });
+
+  it("a server turned off for the project is off with its reason", () => {
+    const state = (name: string, value: unknown, project = "/p") => item({ kind: "mcp-state", name, value, layer: "project-local", project });
+    const es = relations([
+      item({ kind: "mcp", name: "a" }),
+      item({ kind: "mcp", name: "b" }),
+      item({ kind: "mcp", name: "c" }),
+      state("a", { origin: "user", enabled: false, locked: "Set by your organization" }),
+      state("b", { origin: "user", enabled: true }),
+      state("c", { origin: "user", enabled: false }, "/q"),
+    ], [], "/p");
+    expect(entry(es, "mcp:a")).toMatchObject({ winner: "global", off: { reason: "Set by your organization" } });
+    expect(entry(es, "mcp:b").off).toBeUndefined();
+    expect(entry(es, "mcp:c").off).toBeUndefined();
+  });
+
+  it("a plugin server turned off for the project does not apply", () => {
+    const es = relations([
+      item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }),
+      item({ kind: "mcp-state", name: "plugin:sp:x", value: { origin: "plugin", enabled: false }, layer: "project-local", project: "/p" }),
+    ], [], "/p");
+    expect(entry(es, "mcp:x")).toMatchObject({ off: { reason: "Disabled in this project" }, beaten: [] });
+    expect(entry(es, "mcp:x").winner).toBeUndefined();
+  });
+
+  it("ignores items with an error and lists a layer once", () => {
+    const es = relations([item({ kind: "mcp", name: "bad", error: "invalid-json: x" }), item({ kind: "mcp", name: "a" }), item({ kind: "mcp", name: "a" })], [], "/p");
+    expect(es.map((e) => e.id)).toEqual(["mcp:a"]);
+    expect(entry(es, "mcp:a").sources).toEqual(["global"]);
+  });
+
+  it("without a project, project sources leave the winner open", () => {
+    const es = relations([
+      item({ kind: "mcp", name: "a" }),
+      item({ kind: "mcp", name: "a", ...shared }),
+      item({ kind: "mcp", name: "a", layer: "project-local", project: "/q" }),
+      item({ kind: "mcp", name: "g" }),
+      item({ kind: "mcp", name: "g", layer: "managed" }),
+    ], []);
+    const a = entry(es, "mcp:a");
+    expect(a).toMatchObject({ note: "Pick a project to see which applies", projects: ["/p", "/q"], beaten: [] });
+    expect(a.winner).toBeUndefined();
+    expect(entry(es, "mcp:g")).toMatchObject({ winner: "managed", beaten: ["global"], projects: [] });
+  });
+
+  it("agrees with Effective on which source applies", async () => {
+    const host = createMemoryHost(homeFiles());
+    const { items } = await buildModel(host, await listTracked(host, [APP], true));
+    const es = relations(items, [], APP);
+    // Desktop is a separate app with no rank, so rows only Desktop defines have no Map entry
+    const rows = effective(items, APP).filter((r) => ["setting", "mcp", "plugin"].includes(r.kind) && !r.managed && r.winner !== "desktop");
+    const checked = rows.filter((r) => !SETTING_RULES.noSingleWinner.has(r.key.slice(r.key.indexOf(":") + 1)));
+    expect(checked.length).toBeGreaterThan(3);
+    for (const r of checked) {
+      const name = r.key.slice(r.key.indexOf(":") + 1);
+      expect(es.find((e) => e.id === `${relKind(r.kind)}:${name}`)?.winner, r.key).toBe(r.winner);
+    }
+  });
+
+  it("ignores other projects and state-only kinds", () => {
+    const es = relations([
+      item({ kind: "mcp", name: "a", layer: "project-local", project: "/q" }),
+      item({ kind: "mcp-state", name: "a", layer: "project-local", project: "/p" }),
+      item({ kind: "plugin-state", name: "b", layer: "project-local", project: "/p" }),
+      item({ kind: "skill-state", name: "c", layer: "project-local", project: "/p" }),
+      item({ kind: "extension", name: "d", layer: "desktop" }),
+      item({ kind: "mcp", name: "e", layer: "desktop" }),
+    ], [], "/p");
+    expect(es).toEqual([]);
+  });
+});
