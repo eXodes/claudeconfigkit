@@ -59,7 +59,10 @@ Mode: override
 - claude.ai connectors outrank plugin servers in `claude -p`, Agent SDK and VS Code sessions.
 - Local scope lives in `~/.claude.json` under `projects[<path>]`, project in `.mcp.json`, user at top level of `~/.claude.json`. Both local and user map to the app's `global` layer; local carries the project.
 - Opt-out is per project and per server, not per source: `disabledMcpServers` / `enabledMcpServers` in `~/.claude.json`; `.mcp.json` servers use `enabledMcpjsonServers`, `disabledMcpjsonServers`, `enableAllProjectMcpServers` in settings.
-- Desktop: `claude_desktop_config.json` `mcpServers` belong to Claude Desktop and never combine with Claude Code's. A Desktop server and a Code server of the same name are two servers.
+- Desktop: `claude_desktop_config.json` `mcpServers` belong to Claude Desktop and do not combine with Claude Code's. A Desktop server and a Code server of the same name are two servers, one per app.
+- Desktop has its own order, highest first: `managedMcpServers` (admin), organization plugins, then user extensions and local servers. A user's local server whose name matches or resembles a managed one (`Acme-Tools` and `acme_tools`, `acme` and `acme (prod)`) stays off and shows as "Replaced by organization's server" (Desktop v6.28899.2).
+- Desktop extensions (`.mcpb`) load only when `isDesktopExtensionEnabled` is true; the default is `false`. An admin allowlist can turn an installed extension off ("Not allowed in your current organization").
+- A Code session started from Desktop also loads Claude Code's own config (`~/.claude.json`, `.mcp.json`) and applies Desktop's managed policy.
 
 Sources: `/mcp` (scope hierarchy and precedence, installation scopes), `/features-overview`.
 
@@ -90,6 +93,7 @@ Namespaced: plugin skills load beside these as `/plugin:skill` and never clash w
 - Plugin skills never collide: they are `/plugin-name:skill-name`. `skillOverrides` does not apply to them.
 - Project-root and nested skills both load.
 - `--add-dir` skills lose to enterprise, personal and project; the first added directory wins among added directories; the loser runs under a prefixed name.
+- `--add-dir` loads skills, commands and subagents (`permissions.additionalDirectories` in settings does not). Skills: an enterprise, personal or project skill beats an added-directory skill, which runs under a prefix (`/cli:verify`); the first added directory wins among added ones. Commands: your project's wins over an added directory's. CLAUDE.md and rules load from added directories only with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
 - Reserved: a folder named `synced` (case-insensitive) and names starting `anthropic-skills` are skipped.
 - Off switches: `skillOverrides` (`on`, `name-only`, `user-invocable-only`, `off`), frontmatter `disable-model-invocation` / `user-invocable`, deny rule `Skill(name)`.
 
@@ -126,7 +130,8 @@ Order: managed > project-local > project-shared > global
 Mode: all
 Also fire: plugin `hooks/hooks.json` while enabled, skill and subagent frontmatter while that component runs.
 
-- Entries merge across settings levels; they never replace each other. User, project and local add hooks without removing managed ones. Identical handlers run once.
+- Entries merge across settings levels; they never replace each other. User, project and local add hooks without removing managed ones.
+- Dedupe is per source kind. The same handler in more than one settings file runs once. A plugin's or skill's copy of the same handler stays separate, so an identical command in settings and in a plugin runs twice. Intended: plugins share `${CLAUDE_PLUGIN_ROOT}` templates that resolve to different files, so collapsing across plugins would drop hooks. Command hooks key on command and args, HTTP hooks on URL.
 - `disableAllHooks` is read after settings precedence, so a project file can override the user's value. It cannot disable managed hooks from outside managed settings.
 - `allowManagedHooksOnly` (managed) blocks user, project, local and plugin hooks; hooks from plugins force-enabled in managed `enabledPlugins` are exempt.
 - Hooks from settings, managed and plugins also run inside subagents.
@@ -146,7 +151,9 @@ Sources: `/claude-directory` (output-styles entries).
 
 ## Not verified
 
-- Whether `CLAUDE.local.md` sits above or below the project `CLAUDE.md` in rank terms is moot: both load, local last.
-- Subagent and skill resolution when a managed copy sits beside a `--add-dir` copy is not documented.
-- Desktop extensions (`.mcpb`) have no documented merge rules with Claude Code.
-- Hook de-duplication across plugin and settings sources beyond "identical handlers run once" is not detailed on the hooks page.
+Resolved by a second pass on 2026-12-10 (hooks, `--add-dir`, Desktop): see the Hooks, Skills and MCP sections. What stays open, so Map draws no winner for these:
+
+- Subagent resolution when a managed copy sits beside a `--add-dir` copy. Skills are documented (enterprise, personal and project beat an added directory); subagents say only that added-directory agents load "alongside your project subagents".
+- A Desktop local server and a Desktop extension with the same name, when neither is managed. Only the managed-over-user rule is documented.
+- Where Desktop stores an extension's enabled state on disk (`isEnabled` in `Claude Extensions Settings/<id>.json` is third-party only).
+- Claude.ai connector against plugin server order inside the Desktop Code tab. The MCP order (connectors below plugins, above them in `claude -p`, Agent SDK and VS Code) is documented for Claude Code only.
