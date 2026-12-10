@@ -1,0 +1,38 @@
+src/lib/views/nodeItem.ts
+  s_1824ba8a075a70::t_072cd2452d7173 4,22,24
+src/lib/views/relations.ts
+  s_1824ba8a075a70::t_6204385bb848fc 41-43,47,51-61
+  s_1824ba8a075a70::t_072cd2452d7173 68,75
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_ef0921644454ce 119
+tests/views/node-item.test.ts
+  s_1824ba8a075a70::t_cb055055fabbf4 69-79
+docs/superpowers/specs/2026-12-10-map-relationships-design.md
+  s_1824ba8a075a70::t_5ee2d21ab31dc1 88
+tests/views/relations.test.ts
+  s_1824ba8a075a70::t_d9ec55267b22b0 120-139
+src/lib/views/graph.ts
+  s_1824ba8a075a70::t_5fcff7645a2292 121-123
+  s_1824ba8a075a70::t_d9e1ad4ab7c130 132-136
+  s_1824ba8a075a70::t_8cdf5801442b35 5
+  s_1824ba8a075a70::t_f9473bafa9c397 52
+  s_1824ba8a075a70::t_2a4b2ba7419569 102,104
+tests/views/graph.test.ts
+  s_1824ba8a075a70::t_264b20a83ae85f 237-271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "006056295113d4252b3289c4d282f48a32e2a9e7",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
