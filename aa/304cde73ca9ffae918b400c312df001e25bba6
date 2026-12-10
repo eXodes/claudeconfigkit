@@ -1,0 +1,26 @@
+tests/views/relations.test.ts
+  s_1824ba8a075a70::t_61c181e5b1d101 124
+  s_1824ba8a075a70::t_759c8e2c994ee8 120-123,125-127
+src/lib/views/relations.ts
+  s_1824ba8a075a70::t_55ee1f573baed7 68-71
+tests/views/graph.test.ts
+  s_1824ba8a075a70::t_b67dcbd41c28e2 237-246
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_6bd085c5eacaf7 120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aa304cde73ca9ffae918b400c312df001e25bba6",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
