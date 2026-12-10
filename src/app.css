@@ -554,6 +554,7 @@ pre {
 
 .layer-pill {
   display: inline-flex;
+  align-items: center;
   gap: var(--s1);
   padding: 0 var(--s2) 0 2px;
   border: 1px solid var(--line);
