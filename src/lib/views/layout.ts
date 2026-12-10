@@ -6,7 +6,7 @@ export const PAD_L = 24;
 export const GAP = 56;
 export const PAD_R = 8;
 
-const COL: Record<Node["group"], number> = { layer: 0, project: 0, plugin: 1, mcp: 2 };
+const COL: Record<Node["group"], number> = { source: 0, memory: 1, settings: 1, plugins: 1, skills: 1, agents: 1, mcp: 2 };
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
@@ -14,11 +14,11 @@ export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
   const cols: Node[][] = [[], [], []];
   for (const n of g.nodes) cols[COL[n.group]].push(n);
 
-  cols[0].sort((a, b) => (a.group === b.group ? (a.group === "layer" ? 0 : cmp(a.label, b.label)) : a.group === "layer" ? -1 : 1) || cmp(a.id, b.id));
+  cols[0].sort((a, b) => cmp(a.id, b.id));
 
   const row = new Map<string, number>();
   const parents = new Map<string, string[]>();
-  for (const e of g.edges) if (e.kind !== "overrides") (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
+  for (const e of g.edges) (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
   cols[0].forEach((n, i) => row.set(n.id, i));
   for (const c of [1, 2]) {
     const key = (n: Node) => {

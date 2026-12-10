@@ -1,86 +1,76 @@
 import type { Item } from "../scan/model";
-import { pluginOn, type Plugin } from "../scan/plugins";
-import { baseName } from "../scan/projects";
+import type { Plugin } from "../scan/plugins";
+import { rank, type RelKind } from "../relationships";
+import { layerMark, type LayerKey } from "./layer";
+import { relations } from "./relations";
 
-export type Node = { id: string; label: string; group: "layer" | "project" | "plugin" | "mcp"; warn?: string; state?: "on" | "off"; expected?: boolean; reason?: string; detail?: string };
-export type Edge = { from: string; to: string; kind: "provides" | "overrides" | "inherits" | "disabled" };
+export type Column = "memory" | "settings" | "mcp" | "plugins" | "skills" | "agents";
+export type Node = {
+  id: string; label: string; group: "source" | Column;
+  layer?: LayerKey; project?: string; rank?: number; winner?: LayerKey; beaten: number;
+  state?: "on" | "off"; reason?: string; note?: string; detail?: string;
+};
+export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "merges" | "loads" };
+type G = { nodes: Node[]; edges: Edge[] };
+
+export const columnOf = (k: RelKind): Column => (k === "hooks" ? "settings" : k === "commands" ? "skills" : k);
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
 
-export function graph(
-  items: Item[],
-  filter: { project?: string },
-  name: (project: string) => string = baseName,
-  plugins: Plugin[] = [],
-): { nodes: Node[]; edges: Edge[] } {
+export function graph(items: Item[], plugins: Plugin[], opts: { project?: string; showOff: boolean; name: (p: string) => string }): G {
   const nodes = new Map<string, Node>();
   const edges = new Map<string, Edge>();
-  const node = (n: Node) => { nodes.set(n.id, n); return n.id; };
+  const source = (layer: LayerKey, project?: string) => {
+    const id = project ? `src:${layer}:${project}` : `src:${layer}`;
+    // rank orders sources for display; the MCP order lists every layer that can rank
+    const r = rank("mcp", layer);
+    if (!nodes.has(id)) nodes.set(id, {
+      id, label: layerMark(layer).label, group: "source", layer, beaten: 0,
+      ...(r >= 0 ? { rank: r } : {}), ...(project ? { project, detail: opts.name(project) } : {}),
+    });
+    return id;
+  };
   const edge = (from: string, to: string, kind: Edge["kind"]) => edges.set(`${from}>${to}:${kind}`, { from, to, kind });
-  const owners = new Map<string, Set<string>>();
-  const globalKeys = new Set<string>();
-  const projectKeys = new Map<string, Set<string>>();
-  const listed = new Map(plugins.map((p) => [p.id, p]));
-  const projectNode = (p: string) => node({ id: `project:${p}`, label: name(p), group: "project" });
 
-  const offPlugins = new Set<string>();
-  // being off is normal in this view, so it never counts as a conflict
-  const offState = (reason: string) => ({ state: "off" as const, reason, expected: true });
-
-  for (const it of items) {
-    if (it.layer === "managed" || it.kind === "skill-state") continue;
-    const isProj = it.layer === "project-shared" || it.layer === "project-local";
-    if (isProj && filter.project && it.project !== filter.project) continue;
-    let owner: string;
-    if (isProj && it.project) owner = projectNode(it.project);
-    else if (it.layer === "plugin" && it.fromPlugin) {
-      const plugin = listed.get(it.fromPlugin);
-      const only = plugin?.projects?.filter((p) => !filter.project || p === filter.project);
-      if (only && !only.length) continue;
-      const sources = only
-        ? only.map((p) => ({ from: projectNode(p), on: pluginOn(plugin!, items, p) }))
-        : [{ from: node({ id: "layer:global", label: "Global", group: "layer" }), on: plugin?.enabled !== false }];
-      const off = sources.every((s) => !s.on);
-      owner = node({ id: `plugin:${it.fromPlugin}`, label: it.fromPlugin, group: "plugin", ...(off ? offState("Disabled") : {}) });
-      if (off) offPlugins.add(owner);
-      for (const { from, on } of sources) edge(from, owner, on ? "provides" : "disabled");
-    } else if (it.layer === "desktop") owner = node({ id: "layer:desktop", label: "Desktop", group: "layer" });
-    else owner = node({ id: "layer:global", label: "Global", group: "layer" });
-
-    if (it.kind === "mcp") {
-      const m = node({ id: `mcp:${it.name}`, label: it.name, group: "mcp" });
-      const off = offPlugins.has(owner);
-      edge(owner, m, off ? "disabled" : "provides");
-      if (!off) (owners.get(it.name) ?? owners.set(it.name, new Set()).get(it.name)!).add(owner);
-    } else if (it.kind === "setting") {
-      if (it.layer === "global") globalKeys.add(it.name);
-      else if (isProj && it.project) (projectKeys.get(owner) ?? projectKeys.set(owner, new Set()).get(owner)!).add(it.name);
+  for (const e of relations(items, plugins, opts.project)) {
+    if (e.off && !opts.showOff) continue;
+    const id = `entry:${e.id}`;
+    nodes.set(id, {
+      id, label: e.name, group: columnOf(e.kind), beaten: e.beaten.length,
+      ...(e.winner ? { winner: e.winner } : {}),
+      ...(e.off ? { state: "off" as const, reason: e.off.reason } : {}),
+      ...(e.note ? { note: e.note } : {}),
+    });
+    for (const layer of e.sources) {
+      // with a winner, a source that neither applies nor is beaten is off and draws nothing
+      const kind: Edge["kind"] | undefined = e.winner
+        ? layer === e.winner ? "applies" : e.beaten.includes(layer) ? "beaten" : undefined
+        : e.mode === "merge" ? "merges" : "loads";
+      if (!kind) continue;
+      const from = isProject(layer) ? e.projectSources.filter((s) => s.layer === layer).map((s) => source(layer, s.project)) : [source(layer)];
+      for (const f of from) edge(f, id, kind);
     }
   }
-  // set after the loop: a later item for the same server replaces its node
-  for (const n of nodes.values()) if (n.group === "mcp" && !owners.has(n.label)) Object.assign(n, offState("Plugin disabled"));
-  for (const [p, keys] of projectKeys) {
-    const shared = [...keys].filter((k) => globalKeys.has(k)).sort(cmp);
-    if (nodes.has("layer:global") && shared.length) {
-      edge(p, "layer:global", "overrides");
-      nodes.get(p)!.warn = "Overrides Global: " + shared.join(", ");
-    }
+
+  // Claude Desktop runs its own servers: it loads them and never takes part in which source applies
+  for (const i of items) {
+    if (i.error || i.layer !== "desktop" || i.kind !== "mcp") continue;
+    const id = `entry:mcp:${i.name}`;
+    if (!nodes.has(id)) nodes.set(id, { id, label: i.name, group: "mcp", beaten: 0 });
+    edge(source("desktop"), id, "loads");
   }
-  for (const [server, set] of owners)
-    if (set.size > 1) nodes.get(`mcp:${server}`)!.warn = `Defined in ${set.size} places: ` + [...set].sort(cmp).map((o) => nodes.get(o)!.label).join(", ");
+
   return {
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
     edges: [...edges.values()].sort((a, b) => cmp(`${a.from}>${a.to}:${a.kind}`, `${b.from}>${b.to}:${b.kind}`)),
   };
 }
 
-type G = { nodes: Node[]; edges: Edge[] };
-
 export function related(g: G, ids: string[]): Set<string> {
   const up = new Map<string, string[]>();
   const down = new Map<string, string[]>();
   for (const e of g.edges) {
-    if (e.kind === "overrides") continue;
     (down.get(e.from) ?? down.set(e.from, []).get(e.from)!).push(e.to);
     (up.get(e.to) ?? up.set(e.to, []).get(e.to)!).push(e.from);
   }
@@ -98,6 +88,6 @@ export function highlight(g: G, o: { focus?: string; query: string; conflicts: b
   if (o.focus && g.nodes.some((n) => n.id === o.focus)) return related(g, [o.focus]);
   const q = o.query.trim().toLowerCase();
   if (!q && !o.conflicts) return null;
-  const seeds = g.nodes.filter((n) => (!q || n.label.toLowerCase().includes(q)) && (!o.conflicts || n.warn || (n.state === "off" && !n.expected))).map((n) => n.id);
+  const seeds = g.nodes.filter((n) => (!q || n.label.toLowerCase().includes(q)) && (!o.conflicts || n.beaten > 0)).map((n) => n.id);
   return related(g, seeds);
 }

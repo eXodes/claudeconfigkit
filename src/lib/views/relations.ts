@@ -16,15 +16,26 @@ export type Entry = {
   off?: { reason: string };
   note?: string;
   projects: string[];
+  projectSources: { layer: LayerKey; project: string }[];
 };
 
 type Source = { layer: LayerKey; value: unknown; off?: string };
-type Group = { kind: RelKind; name: string; sources: Map<LayerKey, Source>; projects: Set<string> };
+type Group = { kind: RelKind; name: string; sources: Map<LayerKey, Source>; projects: Set<string>; sites: Map<string, { layer: LayerKey; project: string }> };
 
 const PICK = "Pick a project to see which applies";
 const OFF_HERE = "Disabled in this project";
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const stateOff = (s?: McpState) => (s && !s.enabled ? (s.locked ?? s.localLocked ?? OFF_HERE) : undefined);
+
+// Where an item sits: a namespaced plugin entry (skill, command) is named <plugin>:<name> and never meets another source.
+export function placeOf(i: Item): { kind: RelKind; layer: LayerKey; name: string; spaced: boolean } | undefined {
+  const kind = relKind(i.kind);
+  if (!kind) return undefined;
+  const layer = isManaged(i) ? "managed" : itemLayer(i);
+  const short = i.fromPlugin?.split("@")[0];
+  const spaced = layer === "plugin" && !!short && !!RULES[kind].namespaced;
+  return { kind, layer, name: spaced ? `${short}:${i.name}` : i.name, spaced };
+}
 
 // Which source applies for each named entry. Without a project, an entry that a project defines has no winner,
 // since which one applies depends on the project.
@@ -36,18 +47,18 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
 
   const groups = new Map<string, Group>();
   for (const i of live) {
-    const kind = relKind(i.kind);
-    if (!kind) continue;
-    const layer = isManaged(i) ? "managed" : itemLayer(i);
-    const short = i.fromPlugin?.split("@")[0];
-    // a namespaced plugin entry is ranked nowhere: its prefixed name never meets another source
-    const spaced = layer === "plugin" && !!short && !!RULES[kind].namespaced;
+    const place = placeOf(i);
+    if (!place) continue;
+    const { kind, layer, name, spaced } = place;
     if (!spaced && rank(kind, layer) < 0) continue;
-    const name = spaced ? `${short}:${i.name}` : i.name;
+    const short = i.fromPlugin?.split("@")[0];
     const id = `${kind}:${name}`;
     let g = groups.get(id);
-    if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set() }));
-    if (i.project && (layer === "project-shared" || layer === "project-local")) g.projects.add(i.project);
+    if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set(), sites: new Map() }));
+    if (i.project && (layer === "project-shared" || layer === "project-local")) {
+      g.projects.add(i.project);
+      g.sites.set(`${layer}\0${i.project}`, { layer, project: i.project });
+    }
     if (g.sources.has(layer)) continue;
     const record = layer === "plugin" && i.fromPlugin ? records.get(i.fromPlugin) : undefined;
     // Claude Code names a plugin's server plugin:<plugin>:<server> in its per-project toggles
@@ -55,7 +66,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
     g.sources.set(layer, { layer, value: i.value, ...(off ? { off } : {}) });
   }
 
-  return [...groups].sort(([a], [b]) => cmp(a, b)).map(([id, { kind, name, sources: map, projects }]): Entry => {
+  return [...groups].sort(([a], [b]) => cmp(a, b)).map(([id, { kind, name, sources: map, projects, sites }]): Entry => {
     const sources = [...map.values()].sort((a, b) => rank(kind, a.layer) - rank(kind, b.layer));
     const on = sources.filter((s) => !s.off);
     let mode = RULES[kind].mode;
@@ -69,7 +80,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
       : kind === "plugins" && winner && (record ? pluginOff(record) : winner.value === false)
         ? "Disabled"
         : kind === "mcp" ? stateOff(states.get(name)) : undefined;
-    const note = strict ?? (mode === "override" && open ? PICK : undefined);
+    const note = strict ?? (open ? PICK : undefined);
     return {
       id, kind, name, mode,
       sources: sources.map((s) => s.layer),
@@ -78,6 +89,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
       ...(off ? { off: { reason: off } } : {}),
       ...(note ? { note } : {}),
       projects: [...projects].sort(cmp),
+      projectSources: [...sites].sort(([a], [b]) => cmp(a, b)).map(([, s]) => s),
     };
   });
 }

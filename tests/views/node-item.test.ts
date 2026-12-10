@@ -1,39 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { buildModel } from "../../src/lib/scan/model";
+import { buildModel, type Item } from "../../src/lib/scan/model";
 import { listTracked } from "../../src/lib/scan/tracked";
 import { createMemoryHost } from "../support/memory-host";
 import { APP, homeFiles } from "../fixtures/home";
 import { graph } from "../../src/lib/views/graph";
 import { representative } from "../../src/lib/views/nodeItem";
 
+let n = 0;
+const item = (o: Partial<Item> & Pick<Item, "kind" | "name">): Item => ({ id: `i${n++}`, layer: "global", file: "/f", value: null, readonly: false, ...o });
+
 describe("representative", () => {
-  it("maps every graph node to an item it owns", async () => {
+  it("maps every graph node to an item behind it", async () => {
     const host = createMemoryHost(homeFiles());
     const { items } = await buildModel(host, await listTracked(host, [APP], true));
-    const g = graph(items, { project: APP });
+    const g = graph(items, [], { project: APP, showOff: true, name: (p) => p });
     expect(g.nodes.length).toBeGreaterThan(3);
-    for (const n of g.nodes) {
-      const it = representative(items, n.id, APP);
-      expect(it, n.id).toBeDefined();
-    }
-    expect(representative(items, "mcp:filesystem", APP)?.layer).toBe("desktop");
-    expect(representative(items, `project:${APP}`, APP)?.project).toBe(APP);
-    expect(representative(items, "plugin:fmt@acme", APP)?.kind).toBe("plugin");
-    expect(representative(items, "layer:nope")).toBeUndefined();
-    expect(representative(items, "mcp:corp", APP)).toBeUndefined();
+    for (const x of g.nodes) expect(representative(items, x.id, APP), x.id).toBeDefined();
+    expect(representative(items, `src:project-shared:${APP}`, APP)?.project).toBe(APP);
+    expect(representative(items, "src:nope")).toBeUndefined();
+    expect(representative(items, "entry:mcp:nope", APP)).toBeUndefined();
   });
 
-  it("ignores items from other projects", async () => {
-    const host = createMemoryHost(homeFiles());
-    const { items } = await buildModel(host, await listTracked(host, [APP], true));
-    expect(representative(items, "mcp:local-stdio", "/elsewhere")).toBeUndefined();
+  it("resolves source ids by layer and project", () => {
+    const its = [item({ kind: "mcp", name: "a", layer: "project-local", project: "/q" }), item({ kind: "mcp", name: "a", layer: "project-local", project: "/p" }), item({ kind: "mcp", name: "a" })];
+    expect(representative(its, "src:project-local:/p")?.id).toBe(its[1].id);
+    expect(representative(its, "src:global")?.id).toBe(its[2].id);
+    expect(representative(its, "src:project-local:/p", "/q")).toBeUndefined();
   });
 
-  it("resolves a plugin server node to the plugin's item", () => {
-    const base = { layer: "global" as const, file: "/f", value: null, readonly: false, kind: "mcp" as const, name: "x" };
-    const user = { ...base, id: "u" };
-    const plug = { ...base, id: "p", layer: "plugin" as const, fromPlugin: "pl@m" };
-    expect(representative([user, plug], "mcp:plugin:pl@m:x")?.id).toBe("p");
-    expect(representative([user, plug], "mcp:x")?.id).toBe("u");
+  it("resolves an entry to the item of the source that applies", () => {
+    const its = [item({ kind: "mcp", name: "a" }), item({ kind: "mcp", name: "a", layer: "project-local", project: "/p" }), item({ kind: "mcp", name: "a", layer: "desktop" })];
+    expect(representative(its, "entry:mcp:a", "/p")?.id).toBe(its[1].id);
+    expect(representative(its, "entry:mcp:a", "/q")?.id).toBe(its[0].id);
+    expect(representative([its[2]], "entry:mcp:a")?.id).toBe(its[2].id);
+  });
+
+  it("resolves a namespaced plugin skill by its prefixed name", () => {
+    const its = [item({ kind: "skill", name: "deploy" }), item({ kind: "skill", name: "deploy", layer: "plugin", fromPlugin: "sp@m" })];
+    expect(representative(its, "entry:skills:sp:deploy")?.id).toBe(its[1].id);
+    expect(representative(its, "entry:skills:deploy")?.id).toBe(its[0].id);
+  });
+
+  it("skips items with an error", () => {
+    expect(representative([item({ kind: "mcp", name: "a", error: "x" })], "entry:mcp:a")).toBeUndefined();
   });
 });

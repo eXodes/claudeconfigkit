@@ -147,6 +147,17 @@ describe("relations", () => {
     expect(entry(es, "mcp:g")).toMatchObject({ winner: "managed", beaten: ["global"], projects: [] });
   });
 
+  it("without a project, merged and all-apply entries a project defines also say to pick one", () => {
+    const es = relations([
+      item({ kind: "setting", name: "permissions", value: { allow: ["A"] }, ...shared }),
+      item({ kind: "hook", name: "Stop", ...local }),
+      item({ kind: "memory", name: "CLAUDE.md" }),
+    ], []);
+    expect(entry(es, "settings:permissions")).toMatchObject({ mode: "merge", note: "Pick a project to see which applies" });
+    expect(entry(es, "hooks:Stop")).toMatchObject({ mode: "all", note: "Pick a project to see which applies" });
+    expect(entry(es, "memory:CLAUDE.md").note).toBeUndefined();
+  });
+
   it("agrees with Effective on which source applies", async () => {
     const host = createMemoryHost(homeFiles());
     const { items } = await buildModel(host, await listTracked(host, [APP], true));

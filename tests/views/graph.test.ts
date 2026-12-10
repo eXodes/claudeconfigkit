@@ -1,204 +1,150 @@
 import { describe, expect, it } from "vitest";
-import { graph, highlight, related } from "../../src/lib/views/graph";
-import { GAP, HEAD, PAD_L, PAD_R, ROW_H, layout } from "../../src/lib/views/layout";
+import { columnOf, graph, highlight, related, type Node } from "../../src/lib/views/graph";
 import type { Item } from "../../src/lib/scan/model";
+import type { Plugin } from "../../src/lib/scan/plugins";
 
 let n = 0;
 const item = (o: Partial<Item> & Pick<Item, "kind" | "name">): Item => ({ id: `i${n++}`, layer: "global", file: "/f", value: null, readonly: false, ...o });
-const items = [
-  item({ kind: "setting", name: "model", value: "a" }),
-  item({ kind: "setting", name: "model", layer: "project-local", project: "/p" }),
-  item({ kind: "mcp", name: "fs", layer: "desktop" }),
-  item({ kind: "mcp", name: "fs" }),
-  item({ kind: "mcp", name: "only", layer: "project-shared", project: "/p" }),
-  item({ kind: "setting", name: "x", layer: "project-shared", project: "/q" }),
-  item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "pl@m" }),
-];
+const local = { layer: "project-local", project: "/p" } as const;
+const shared = { layer: "project-shared", project: "/p" } as const;
+const name = (p: string) => p.slice(1).toUpperCase();
+const opts = { project: "/p", showOff: true, name };
+const edges = (g: ReturnType<typeof graph>) => g.edges.map((e) => `${e.from}>${e.to}:${e.kind}`).sort();
+const node = (g: ReturnType<typeof graph>, id: string) => g.nodes.find((x) => x.id === id);
+
+const three = [item({ kind: "mcp", name: "github" }), item({ kind: "mcp", name: "github", ...shared }), item({ kind: "mcp", name: "github", ...local })];
 
 describe("graph", () => {
-  it("project filter excludes other projects", () => {
-    const g = graph(items, { project: "/p" });
-    expect(g.nodes.map((x) => x.id)).not.toContain("project:/q");
-    expect(g.nodes.map((x) => x.id)).toContain("project:/p");
-    expect(graph(items, {}).nodes.map((x) => x.id)).toContain("project:/q");
+  it("maps kinds to columns", () => {
+    expect(columnOf("hooks")).toBe("settings");
+    expect(columnOf("commands")).toBe("skills");
+    expect(columnOf("mcp")).toBe("mcp");
   });
-  it("adds no project for skill states alone", () => {
-    const state = item({ kind: "skill-state", name: "pdf", layer: "project-local", project: "/s" });
-    expect(graph([...items, state], {}).nodes.map((x) => x.id)).not.toContain("project:/s");
+
+  it("an MCP server in three layers applies from the closest and beats the other two", () => {
+    const g = graph(three, [], opts);
+    expect(edges(g)).toEqual([
+      "src:global>entry:mcp:github:beaten",
+      "src:project-local:/p>entry:mcp:github:applies",
+      "src:project-shared:/p>entry:mcp:github:beaten",
+    ]);
+    expect(node(g, "entry:mcp:github")).toMatchObject({ label: "github", group: "mcp", winner: "project-local", beaten: 2 });
+    expect(node(g, "src:project-local:/p")).toMatchObject({ group: "source", layer: "project-local", project: "/p", rank: 1, beaten: 0 });
+    expect(node(g, "src:global")).toMatchObject({ label: "Global", layer: "global", rank: 3 });
   });
-  it("builds nodes and edges", () => {
-    const g = graph(items, { project: "/p" });
-    expect(g.nodes.map((x) => x.id).sort()).toEqual(["layer:desktop", "layer:global", "mcp:fs", "mcp:only", "plugin:pl@m", "project:/p"]);
-    const e = g.edges.map((x) => `${x.from}>${x.to}:${x.kind}`);
-    expect(e).toContain("layer:global>plugin:pl@m:provides");
-    expect(e).toContain("project:/p>mcp:only:provides");
-    expect(e).toContain("layer:desktop>mcp:fs:provides");
-    expect(e).toContain("project:/p>layer:global:overrides");
-    expect(e.some((x) => x.endsWith(":duplicates"))).toBe(false);
+
+  it("memory only loads", () => {
+    const g = graph([item({ kind: "memory", name: "CLAUDE.md" }), item({ kind: "memory", name: "CLAUDE.md", ...shared })], [], opts);
+    expect(edges(g)).toEqual(["src:global>entry:memory:CLAUDE.md:loads", "src:project-shared:/p>entry:memory:CLAUDE.md:loads"]);
+    expect(node(g, "entry:memory:CLAUDE.md")).toMatchObject({ group: "memory", beaten: 0 });
+    expect(node(g, "entry:memory:CLAUDE.md")?.winner).toBeUndefined();
   });
-  it("warns on servers defined in several places", () => {
-    const g = graph(items, { project: "/p" });
-    expect(g.nodes.find((x) => x.id === "mcp:fs")?.warn).toBe("Defined in 2 places: Desktop, Global");
-    expect(g.nodes.find((x) => x.id === "mcp:only")?.warn).toBeUndefined();
+
+  it("a merged setting merges with no winner", () => {
+    const g = graph([item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }), item({ kind: "setting", name: "permissions", value: { allow: ["B"] }, ...shared })], [], opts);
+    expect(edges(g)).toEqual(["src:global>entry:settings:permissions:merges", "src:project-shared:/p>entry:settings:permissions:merges"]);
+    expect(node(g, "entry:settings:permissions")?.winner).toBeUndefined();
+    expect(node(g, "entry:settings:permissions")?.beaten).toBe(0);
   });
-  it("warns when a project overrides Global", () => {
-    const g = graph(items, { project: "/p" });
-    expect(g.nodes.find((x) => x.id === "project:/p")?.warn).toBe("Overrides Global: model");
+
+  it("hooks sit in the settings column and load", () => {
+    const g = graph([item({ kind: "hook", name: "Stop" })], [], opts);
+    expect(node(g, "entry:hooks:Stop")?.group).toBe("settings");
+    expect(edges(g)).toEqual(["src:global>entry:hooks:Stop:loads"]);
   });
-  it("does not warn for one owner defining a server twice", () => {
-    const g = graph([item({ kind: "mcp", name: "fs" }), item({ kind: "mcp", name: "fs" })], {});
-    expect(g.nodes.find((x) => x.id === "mcp:fs")?.warn).toBeUndefined();
+
+  it("an off entry is marked, and showOff: false drops it with its edges", () => {
+    const list: Plugin[] = [{ id: "sp@m", source: "marketplace", enabled: false }];
+    const its = [item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "on" })];
+    const g = graph(its, list, opts);
+    expect(node(g, "entry:mcp:x")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
+    expect(edges(g)).toContain("src:plugin>entry:mcp:x:loads");
+    const h = graph(its, list, { ...opts, showOff: false });
+    expect(node(h, "entry:mcp:x")).toBeUndefined();
+    expect(h.edges.some((e) => e.to === "entry:mcp:x")).toBe(false);
+    expect(node(h, "entry:mcp:on")).toBeDefined();
   });
-  it("a disabled plugin node is off", () => {
-    const g = graph(items, {}, undefined, [{ id: "pl@m", source: "marketplace", enabled: false }]);
-    expect(g.nodes.find((x) => x.id === "plugin:pl@m")).toMatchObject({ state: "off", reason: "Disabled" });
-    expect(g.edges).toContainEqual({ from: "layer:global", to: "plugin:pl@m", kind: "disabled" });
-    expect(g.edges.some((e) => e.to === "plugin:pl@m" && e.kind === "provides")).toBe(false);
+
+  it("without a project each project has its own sources and entries they define leave the winner open", () => {
+    const its = [
+      item({ kind: "mcp", name: "a" }),
+      item({ kind: "mcp", name: "a", ...shared }),
+      item({ kind: "mcp", name: "a", layer: "project-local", project: "/q" }),
+      item({ kind: "setting", name: "permissions", value: { allow: ["A"] }, ...shared }),
+      item({ kind: "memory", name: "CLAUDE.md", layer: "project-local", project: "/q" }),
+      item({ kind: "mcp", name: "g" }),
+    ];
+    const g = graph(its, [], { showOff: true, name });
+    expect(edges(g).filter((e) => e.includes("entry:mcp:a"))).toEqual([
+      "src:global>entry:mcp:a:loads",
+      "src:project-local:/q>entry:mcp:a:loads",
+      "src:project-shared:/p>entry:mcp:a:loads",
+    ]);
+    expect(node(g, "src:project-shared:/p")).toMatchObject({ project: "/p", detail: "P" });
+    expect(node(g, "src:project-shared:/q")).toBeUndefined();
+    const pick = "Pick a project to see which applies";
+    expect(node(g, "entry:mcp:a")).toMatchObject({ note: pick, beaten: 0 });
+    expect(node(g, "entry:mcp:a")?.winner).toBeUndefined();
+    expect(node(g, "entry:settings:permissions")?.note).toBe(pick);
+    expect(node(g, "entry:memory:CLAUDE.md")?.note).toBe(pick);
+    expect(node(g, "entry:mcp:g")?.note).toBeUndefined();
+    expect(node(g, "entry:mcp:g")?.winner).toBe("global");
   });
-  it("a project-only plugin hangs from its project, not Global", () => {
-    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: true, projects: ["/r"], enabledIn: ["/r"] }];
-    const g = graph(items, {}, undefined, list);
-    expect(g.edges.filter((e) => e.to === "plugin:pl@m")).toEqual([{ from: "project:/r", to: "plugin:pl@m", kind: "provides" }]);
-    expect(g.nodes.find((x) => x.id === "project:/r")?.label).toBe("r");
-    expect(graph(items, { project: "/p" }, undefined, list).nodes.map((x) => x.id)).not.toContain("plugin:pl@m");
+
+  it("draws a claude.ai source only when an item has that layer", () => {
+    expect(graph(three, [], opts).nodes.some((x) => x.id === "src:claude-ai")).toBe(false);
+    const g = graph([...three, item({ kind: "mcp", name: "github", keyPath: ["claudeAiMcpEverConnected"] })], [], opts);
+    expect(node(g, "src:claude-ai")).toMatchObject({ layer: "claude-ai", rank: 5 });
+    expect(edges(g)).toContain("src:claude-ai>entry:mcp:github:beaten");
   });
-  it("a disabled plugin's servers are not live providers", () => {
-    const from = { layer: "plugin" as const, fromPlugin: "pl@m" };
-    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: false }];
-    const g = graph([item({ kind: "mcp", name: "fs" }), item({ kind: "mcp", name: "fs", ...from }), item({ kind: "mcp", name: "solo", ...from })], {}, undefined, list);
-    expect(g.edges).toContainEqual({ from: "plugin:pl@m", to: "mcp:fs", kind: "disabled" });
-    expect(g.nodes.find((x) => x.id === "mcp:fs")).toEqual({ id: "mcp:fs", label: "fs", group: "mcp" });
-    expect(g.nodes.find((x) => x.id === "mcp:solo")).toMatchObject({ state: "off", reason: "Plugin disabled" });
+
+  it("Desktop MCP loads from a neutral Desktop source and never loses", () => {
+    const g = graph([...three, item({ kind: "mcp", name: "github", layer: "desktop" }), item({ kind: "mcp", name: "fs", layer: "desktop" })], [], opts);
+    expect(node(g, "src:desktop")).toMatchObject({ group: "source", layer: "desktop", beaten: 0 });
+    expect(node(g, "src:desktop")?.rank).toBeUndefined();
+    expect(edges(g)).toContain("src:desktop>entry:mcp:github:loads");
+    expect(edges(g)).toContain("src:desktop>entry:mcp:fs:loads");
+    expect(node(g, "entry:mcp:github")).toMatchObject({ winner: "project-local", beaten: 2 });
+    expect(node(g, "entry:mcp:fs")).toMatchObject({ group: "mcp", beaten: 0 });
   });
-  it("a multi-project plugin is provided only by the projects that have it on", () => {
-    const list = [{ id: "pl@m", source: "marketplace" as const, enabled: true, projects: ["/r", "/s"], enabledIn: ["/r"] }];
-    const g = graph(items, {}, undefined, list);
-    expect(g.edges.filter((e) => e.to === "plugin:pl@m").map((e) => `${e.from}:${e.kind}`)).toEqual(["project:/r:provides", "project:/s:disabled"]);
-    expect(g.nodes.find((x) => x.id === "plugin:pl@m")?.state).toBeUndefined();
-    expect(graph(items, { project: "/s" }, undefined, list).nodes.find((x) => x.id === "plugin:pl@m")?.state).toBe("off");
+
+  it("ignores items with an error", () => {
+    expect(graph([item({ kind: "mcp", name: "bad", error: "invalid-json: x" })], [], opts)).toEqual({ nodes: [], edges: [] });
   });
-  it("a disabled plugin is not a conflict", () => {
-    const g = graph([item({ kind: "mcp", name: "solo", layer: "plugin", fromPlugin: "pl@m" })], {}, undefined, [{ id: "pl@m", source: "marketplace", enabled: false }]);
-    expect(highlight(g, { query: "", conflicts: true })!.size).toBe(0);
-  });
-  it("related walks ancestors and descendants", () => {
-    const g = graph(items, { project: "/p" });
-    const pl = related(g, ["plugin:pl@m"]);
-    expect(pl.has("layer:global")).toBe(true);
-    expect(pl.has("plugin:pl@m")).toBe(true);
-    const fs = related(g, ["mcp:fs"]);
-    expect(fs.has("layer:desktop")).toBe(true);
-    expect(fs.has("layer:global")).toBe(true);
-    expect(fs.has("project:/p")).toBe(false);
-  });
-  it("related follows inherits and disabled edges but not overrides", () => {
-    const g = {
-      nodes: ["a", "b", "c", "d"].map((id) => ({ id, label: id, group: "mcp" as const })),
-      edges: [
-        { from: "a", to: "b", kind: "inherits" as const },
-        { from: "b", to: "c", kind: "disabled" as const },
-        { from: "c", to: "d", kind: "overrides" as const },
-      ],
-    };
-    expect([...related(g, ["b"])].sort()).toEqual(["a", "b", "c"]);
-    expect([...related(g, ["c"])].sort()).toEqual(["a", "b", "c"]);
-  });
-  it("conflicts highlight includes off nodes", () => {
-    const g = { nodes: [{ id: "x", label: "x", group: "mcp" as const, state: "off" as const }, { id: "y", label: "y", group: "mcp" as const }], edges: [] };
-    expect([...highlight(g, { query: "", conflicts: true })!]).toEqual(["x"]);
-  });
-  it("highlight combines focus, query and conflicts", () => {
-    const g = graph(items, { project: "/p" });
-    expect(highlight(g, { query: "", conflicts: false })).toBeNull();
-    const q = highlight(g, { query: "FS", conflicts: false })!;
-    expect(q.has("mcp:fs") && q.has("layer:desktop") && q.has("layer:global")).toBe(true);
-    expect(q.has("mcp:only")).toBe(false);
-    const c = highlight(g, { query: "", conflicts: true })!;
-    expect(c.has("mcp:fs") && c.has("project:/p")).toBe(true);
-    expect(c.has("mcp:only")).toBe(true);
-    expect(highlight(g, { focus: "nope", query: "", conflicts: false })).toBeNull();
-    const f = highlight(g, { focus: "plugin:pl@m", query: "fs", conflicts: true })!;
-    expect(f).toEqual(related(g, ["plugin:pl@m"]));
-    expect(highlight(g, { focus: "nope", query: "fs", conflicts: false })).toEqual(highlight(g, { query: "fs", conflicts: false }));
-    expect(highlight(g, { query: "fs", conflicts: true })).toEqual(related(g, ["mcp:fs"]));
-    expect(highlight(g, { query: "only", conflicts: true })!.size).toBe(0);
+
+  it("is empty for no items", () => {
+    expect(graph([], [], opts)).toEqual({ nodes: [], edges: [] });
+    expect(graph([], [], { showOff: false, name })).toEqual({ nodes: [], edges: [] });
   });
 });
 
-describe("layout", () => {
-  const g = graph(items, {});
-  const col = (c: number, colW: number) => PAD_L + c * (colW + GAP);
-  it("puts groups in three columns", () => {
-    const { pos, colW } = layout(g, 800);
-    expect(pos["layer:desktop"].x).toBe(col(0, colW));
-    expect(pos["plugin:pl@m"].x).toBe(col(1, colW));
-    expect(pos["mcp:fs"].x).toBe(col(2, colW));
-    expect(colW).toBe((800 - PAD_L - PAD_R - 2 * GAP) / 3);
+describe("related and highlight", () => {
+  const its = [...three, item({ kind: "mcp", name: "solo" }), item({ kind: "memory", name: "CLAUDE.md", ...shared })];
+  const g = graph(its, [], opts);
+
+  it("selecting an entry lights its sources, including beaten ones", () => {
+    expect([...related(g, ["entry:mcp:github"])].sort()).toEqual(["entry:mcp:github", "src:global", "src:project-local:/p", "src:project-shared:/p"]);
   });
-  it("orders column 0 as layers then projects", () => {
-    const { pos } = layout(g, 800);
-    const ys = ["layer:desktop", "layer:global", "project:/p", "project:/q"].map((id) => pos[id].y);
-    expect(ys).toEqual([...ys].sort((a, b) => a - b));
-    expect(ys[0]).toBe(HEAD + ROW_H / 2);
+
+  it("selecting a source lights the entries it defines", () => {
+    expect([...related(g, ["src:project-shared:/p"])].sort()).toEqual(["entry:mcp:github", "entry:memory:CLAUDE.md", "src:project-shared:/p"]);
   });
-  it("orders children by the average row of their parents", () => {
-    const cg = {
-      nodes: [
-        { id: "layer:desktop", label: "Desktop", group: "layer" as const },
-        { id: "layer:global", label: "Global", group: "layer" as const },
-        { id: "mcp:a", label: "a", group: "mcp" as const },
-        { id: "mcp:b", label: "b", group: "mcp" as const },
-      ],
-      edges: [
-        { from: "layer:global", to: "mcp:a", kind: "provides" as const },
-        { from: "layer:desktop", to: "mcp:b", kind: "provides" as const },
-      ],
-    };
-    const { pos } = layout(cg, 800);
-    expect(pos["mcp:b"].y).toBeLessThan(pos["mcp:a"].y);
+
+  it("a node is a conflict when it beats another source", () => {
+    const c = highlight(g, { query: "", conflicts: true })!;
+    expect(c).toEqual(related(g, ["entry:mcp:github"]));
+    expect(c.has("entry:mcp:solo")).toBe(false);
+    const quiet = { nodes: [{ id: "x", label: "x", group: "mcp", state: "off", beaten: 0 } as Node], edges: [] };
+    expect(highlight(quiet, { query: "", conflicts: true })!.size).toBe(0);
   });
-  it("orders children by inherits parents too", () => {
-    const ig = {
-      nodes: [
-        { id: "layer:global", label: "Global", group: "layer" as const },
-        { id: "project:/p", label: "p", group: "project" as const },
-        { id: "mcp:a", label: "a", group: "mcp" as const },
-        { id: "mcp:b", label: "b", group: "mcp" as const },
-      ],
-      edges: [
-        { from: "layer:global", to: "mcp:a", kind: "inherits" as const },
-        { from: "project:/p", to: "mcp:b", kind: "provides" as const },
-      ],
-    };
-    expect(layout(ig, 800).pos["mcp:a"].y).toBeLessThan(layout(ig, 800).pos["mcp:b"].y);
-    const flipped = { ...ig, edges: [{ ...ig.edges[0], to: "mcp:b" }, { ...ig.edges[1], to: "mcp:a" }] };
-    expect(layout(flipped, 800).pos["mcp:b"].y).toBeLessThan(layout(flipped, 800).pos["mcp:a"].y);
-  });
-  it("sorts parentless nodes last", () => {
-    const pg = {
-      nodes: [
-        { id: "layer:global", label: "Global", group: "layer" as const },
-        { id: "mcp:a", label: "a", group: "mcp" as const },
-        { id: "mcp:orphan", label: "orphan", group: "mcp" as const },
-        { id: "mcp:z", label: "z", group: "mcp" as const },
-      ],
-      edges: [
-        { from: "layer:global", to: "mcp:a", kind: "provides" as const },
-        { from: "layer:global", to: "mcp:z", kind: "provides" as const },
-      ],
-    };
-    const { pos } = layout(pg, 800);
-    expect(pos["mcp:orphan"].y).toBeGreaterThan(pos["mcp:z"].y);
-  });
-  it("grows past the input width when columns would clip", () => {
-    const n = layout(g, 320);
-    expect(n.width).toBeGreaterThanOrEqual(col(2, n.colW) + n.colW + PAD_R);
-    expect(layout(g, 800).width).toBe(800);
-  });
-  it("is deterministic and sizes the height", () => {
-    const a = layout(g, 800);
-    expect(layout(graph(items, {}), 800)).toEqual(a);
-    expect(a.height).toBe(HEAD + ROW_H * 4);
-    expect(layout({ nodes: [], edges: [] }, 800)).toEqual({ pos: {}, colW: (800 - PAD_L - PAD_R - 2 * GAP) / 3, width: 800, height: HEAD });
+
+  it("combines focus, query and conflicts", () => {
+    expect(highlight(g, { query: "", conflicts: false })).toBeNull();
+    const q = highlight(g, { query: "GIT", conflicts: false })!;
+    expect(q).toEqual(related(g, ["entry:mcp:github"]));
+    expect(highlight(g, { focus: "nope", query: "", conflicts: false })).toBeNull();
+    expect(highlight(g, { focus: "entry:mcp:solo", query: "git", conflicts: true })).toEqual(related(g, ["entry:mcp:solo"]));
+    expect(highlight(g, { focus: "nope", query: "solo", conflicts: false })).toEqual(highlight(g, { query: "solo", conflicts: false }));
+    expect(highlight(g, { query: "solo", conflicts: true })!.size).toBe(0);
   });
 });
