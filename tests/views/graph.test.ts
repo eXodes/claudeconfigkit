@@ -17,6 +17,7 @@ const three = [item({ kind: "mcp", name: "github" }), item({ kind: "mcp", name: 
 describe("graph", () => {
   it("maps kinds to columns", () => {
     expect(columnOf("settings")).toBeUndefined();
+    expect(columnOf("memory")).toBeUndefined();
     expect(columnOf("hooks")).toBe("hooks");
     expect(columnOf("commands")).toBe("skills");
     expect(columnOf("mcp")).toBe("mcp");
@@ -34,11 +35,10 @@ describe("graph", () => {
     expect(node(g, "src:global")).toMatchObject({ label: "Global", layer: "global", rank: 3 });
   });
 
-  it("memory only loads", () => {
+  it("a memory file draws no node, no edge and no source of its own", () => {
     const g = graph([item({ kind: "memory", name: "CLAUDE.md" }), item({ kind: "memory", name: "CLAUDE.md", ...shared })], [], opts);
-    expect(edges(g)).toEqual(["src:global>entry:memory:CLAUDE.md:loads", "src:project-shared:/p>entry:memory:CLAUDE.md:loads"]);
-    expect(node(g, "entry:memory:CLAUDE.md")).toMatchObject({ group: "memory", beaten: 0 });
-    expect(node(g, "entry:memory:CLAUDE.md")?.winner).toBeUndefined();
+    expect(g.nodes).toEqual([]);
+    expect(g.edges).toEqual([]);
   });
 
   it("a setting draws no node and no edge", () => {
@@ -75,7 +75,7 @@ describe("graph", () => {
       item({ kind: "mcp", name: "a", ...shared }),
       item({ kind: "mcp", name: "a", layer: "project-local", project: "/q" }),
       item({ kind: "setting", name: "permissions", value: { allow: ["A"] }, ...shared }),
-      item({ kind: "memory", name: "CLAUDE.md", layer: "project-local", project: "/q" }),
+      item({ kind: "hook", name: "Stop", layer: "project-local", project: "/q" }),
       item({ kind: "mcp", name: "g" }),
     ];
     const g = graph(its, [], { showOff: true, name });
@@ -90,7 +90,7 @@ describe("graph", () => {
     expect(node(g, "entry:mcp:a")).toMatchObject({ note: pick, beaten: 0 });
     expect(node(g, "entry:mcp:a")?.winner).toBeUndefined();
     expect(node(g, "entry:settings:permissions")).toBeUndefined();
-    expect(node(g, "entry:memory:CLAUDE.md")?.note).toBe(pick);
+    expect(node(g, "entry:hooks:Stop")?.note).toBe(pick);
     expect(node(g, "entry:mcp:g")?.note).toBeUndefined();
     expect(node(g, "entry:mcp:g")?.winner).toBe("global");
   });
@@ -235,7 +235,7 @@ describe("graph", () => {
 });
 
 describe("only", () => {
-  const its = [...three, item({ kind: "memory", name: "CLAUDE.md" }), item({ kind: "hook", name: "Stop", ...shared })];
+  const its = [...three, item({ kind: "hook", name: "Stop", ...shared })];
   const g = graph(its, [], opts);
 
   it("keeps every node without a column", () => {
@@ -252,7 +252,6 @@ describe("only", () => {
 describe("rule", () => {
   const its = [
     ...three,
-    item({ kind: "memory", name: "CLAUDE.md" }),
     item({ kind: "hook", name: "Stop" }),
     item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }),
     item({ kind: "setting", name: "permissions", value: { allow: ["B"] }, ...shared }),
@@ -270,10 +269,9 @@ describe("rule", () => {
   });
 
   it("says every source counts where nothing is beaten, even before a project is picked", () => {
-    expect(at(g, "entry:memory:CLAUDE.md")).toBe("All of these load; none overrides another.");
     expect(at(g, "entry:hooks:Stop")).toBe("All of these run; none overrides another.");
-    const open = graph([item({ kind: "memory", name: "CLAUDE.md", ...shared })], [], { showOff: true, name });
-    expect(at(open, "entry:memory:CLAUDE.md")).toBe("All of these load; none overrides another.");
+    const open = graph([item({ kind: "hook", name: "Stop", ...shared })], [], { showOff: true, name });
+    expect(at(open, "entry:hooks:Stop")).toBe("All of these run; none overrides another.");
   });
 
   it("explains a plugin's namespaced entry", () => {
@@ -304,7 +302,7 @@ describe("rule", () => {
 });
 
 describe("related and highlight", () => {
-  const its = [...three, item({ kind: "mcp", name: "solo" }), item({ kind: "memory", name: "CLAUDE.md", ...shared })];
+  const its = [...three, item({ kind: "mcp", name: "solo" }), item({ kind: "hook", name: "Stop", ...shared })];
   const g = graph(its, [], opts);
 
   it("selecting an entry lights its sources, including beaten ones", () => {
@@ -312,7 +310,7 @@ describe("related and highlight", () => {
   });
 
   it("selecting a source lights the entries it defines", () => {
-    expect([...related(g, ["src:project-shared:/p"])].sort()).toEqual(["entry:mcp:github", "entry:memory:CLAUDE.md", "src:project-shared:/p"]);
+    expect([...related(g, ["src:project-shared:/p"])].sort()).toEqual(["entry:hooks:Stop", "entry:mcp:github", "src:project-shared:/p"]);
   });
 
   it("a node is a conflict when it beats another source", () => {

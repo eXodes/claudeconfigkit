@@ -4,7 +4,7 @@ import { RULES, rank, type RelKind } from "../relationships";
 import { layerMark, type LayerKey } from "./layer";
 import { PLUGIN_OFF, placeOf, relations } from "./relations";
 
-export type Column = "memory" | "plugins" | "hooks" | "mcp" | "skills" | "agents";
+export type Column = "plugins" | "hooks" | "mcp" | "skills" | "agents";
 export type Node = {
   id: string; label: string; group: "source" | Column;
   layer?: LayerKey; project?: string; rank?: number; winner?: LayerKey; beaten: number;
@@ -13,7 +13,7 @@ export type Node = {
 export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "loads" | "provides" | "uses" };
 type G = { nodes: Node[]; edges: Edge[] };
 
-export const columnOf = (k: RelKind): Column | undefined => (k === "settings" ? undefined : k === "commands" ? "skills" : k);
+export const columnOf = (k: RelKind): Column | undefined => (k === "settings" || k === "memory" ? undefined : k === "commands" ? "skills" : k);
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
@@ -165,7 +165,7 @@ export function rule(g: G, n: Node): string | undefined {
   const from = (...ids: string[]) => into.length > 0 && into.every((e) => ids.includes(e.from));
   if (from("src:desktop")) return "Claude Desktop runs its own servers and takes no part in which source applies.";
   // checked before the note: "pick a project" means nothing where every source counts anyway
-  if (RULES[kind].mode === "all") return `All of these ${kind === "hooks" ? "run" : "load"}; none overrides another.`;
+  if (RULES[kind].mode === "all") return "All of these run; none overrides another.";
   if (RULES[kind].namespaced && rest.length > 1) return "A plugin's own entries carry the plugin's name, so they never clash with others.";
   if (kind === "mcp" && (n.plugin || from("src:plugin", "src:claude-ai")))
     return "Plugin servers and claude.ai connectors are matched by endpoint, not name; Map does not compare endpoints, so this one never beats or loses to another.";

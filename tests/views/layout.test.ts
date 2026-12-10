@@ -5,16 +5,16 @@ import { HEAD, layout } from "../../src/lib/views/layout";
 const node = (id: string, group: Node["group"], extra: Partial<Node> = {}): Node => ({ id, label: id, group, beaten: 0, ...extra });
 const edge = (from: string, to: string): Edge => ({ from, to, kind: "applies" });
 
-const COLUMNS: Column[] = ["agents", "skills", "mcp", "hooks", "plugins", "memory"];
+const COLUMNS: Column[] = ["agents", "skills", "mcp", "hooks", "plugins"];
 const full = () => ({
   nodes: [node("src:a", "source"), ...COLUMNS.map((c) => node(`entry:${c}`, c))],
   edges: COLUMNS.map((c) => edge("src:a", `entry:${c}`)),
 });
 
 describe("layout", () => {
-  it("fits a source column and six kind columns in 1080px", () => {
+  it("fits a source column and five kind columns in 1080px", () => {
     const l = layout(full(), 1080);
-    expect(l.columns.map((c) => c.label)).toEqual(["Sources", "Memory", "Plugins", "Hooks", "MCP servers", "Skills and commands", "Agents"]);
+    expect(l.columns.map((c) => c.label)).toEqual(["Sources", "Plugins", "Hooks", "MCP servers", "Skills and commands", "Agents"]);
     expect(l.width).toBeLessThanOrEqual(1080 + 0.001);
     expect(l.colW).toBeGreaterThanOrEqual(100);
   });
@@ -81,7 +81,7 @@ describe("layout", () => {
 
   it("gives no two nodes in a column the same y", () => {
     const g = full();
-    g.nodes.push(node("entry:b", "memory"), node("entry:c", "memory"), node("src:b", "source"));
+    g.nodes.push(node("entry:b", "hooks"), node("entry:c", "hooks"), node("src:b", "source"));
     const { pos } = layout(g, 1080);
     const byX = new Map<number, number[]>();
     for (const p of Object.values(pos)) byX.set(p.x, [...(byX.get(p.x) ?? []), p.y]);

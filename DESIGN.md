@@ -369,7 +369,7 @@ Where several layers set one value, the Inspector "Layers" section and the Effec
 
 ### Map
 
-The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then one column per kind in this order: Memory, Plugins, Hooks, MCP servers, Skills and commands, Agents. There is no Settings column. Nodes are 24px tall rows at `xs`; edges are curves from a source to the entries it feeds, from a plugin to what it provides, and from an agent to what it uses. Which entry gets which state is in `@docs/ui-behaviour.md`; this is how each looks.
+The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then one column per kind in this order: Plugins, Hooks, MCP servers, Skills and commands, Agents. There is no Settings or Memory column. Nodes are 24px tall rows at `xs`; edges are curves from a source to the entries it feeds, from a plugin to what it provides, and from an agent to what it uses. Which entry gets which state is in `@docs/ui-behaviour.md`; this is how each looks.
 
 | Part | Look |
 |---|---|

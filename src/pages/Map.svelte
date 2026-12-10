@@ -265,7 +265,7 @@
       height={lay.height * zoom}
       viewBox="0 0 {lay.width} {lay.height}"
       role="group"
-      aria-label="Which source applies for each memory file, plugin, hook, MCP server, skill and agent"
+      aria-label="Which source applies for each plugin, hook, MCP server, skill and agent"
     >
       {#each lay.columns as c}
         <text class="head" x={c.x} y={ROW_H / 2} dominant-baseline="middle">{c.label}</text>

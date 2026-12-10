@@ -7,7 +7,6 @@ export const GAP = 32;
 export const PAD_R = 8;
 
 export const KINDS: [Column, string][] = [
-  ["memory", "Memory"],
   ["plugins", "Plugins"],
   ["hooks", "Hooks"],
   ["mcp", "MCP servers"],

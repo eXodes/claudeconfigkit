@@ -108,8 +108,8 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 ### Columns
 
 - **Sources:** one node per layer that defines something: Managed, Project local, Project, Global, Plugin, claude.ai and Claude Desktop. Sorted by rank (the MCP order, shown as 1, 2, 3 on the node), then by name. Claude Desktop has no rank and sorts last.
-- **One column per kind**, in this order: Memory, Plugins, Hooks, MCP servers, Skills and commands, Agents. Commands sit in Skills. A kind with no entries has no column.
-- **Hooks are drawn, settings keys are not.** There is no Settings column; Effective shows settings keys.
+- **One column per kind**, in this order: Plugins, Hooks, MCP servers, Skills and commands, Agents. Commands sit in Skills. A kind with no entries has no column.
+- **Hooks are drawn, settings keys and memory files are not.** There is no Settings or Memory column; Effective shows both.
 - **Order inside a column:** by the mean row of the entry's sources, so entries line up with their sources; ties by name. An entry with no source, such as a member of an open plugin, follows the row of the node it hangs off, so it sits near its plugin.
 
 ### Plugin contents
@@ -124,7 +124,7 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 
 - **Applies:** from the winning source, in its hue. One per entry.
 - **Beaten:** dashed grey, from a source that sets the entry but lost. The entry shows `+N` for N beaten sources. A source that is off draws nothing.
-- **Loads:** thin solid lines from every source, for a kind where nothing is beaten: memory and hooks. The entry has no winner and is hollow.
+- **Loads:** thin solid lines from every source, for a kind where nothing is beaten: hooks. The entry has no winner and is hollow.
 - **Provides and uses:** a plugin node has a solid `provides` edge, in the plugin hue, to what it provides; an agent has a dotted `uses` edge from each skill and server it names.
 - **Override kinds** (MCP servers, plugins, skills, agents, commands): the highest source that is not off wins, by the order in `docs/config-relationships.md`.
 - **Entries without a winner:** any entry a project defines when All projects is chosen. Settings keys with no single winner are not drawn; Effective shows them with every layer applying.
