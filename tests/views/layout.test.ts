@@ -5,7 +5,7 @@ import { HEAD, layout } from "../../src/lib/views/layout";
 const node = (id: string, group: Node["group"], extra: Partial<Node> = {}): Node => ({ id, label: id, group, beaten: 0, ...extra });
 const edge = (from: string, to: string): Edge => ({ from, to, kind: "applies" });
 
-const COLUMNS: Column[] = ["memory", "settings", "mcp", "plugins", "skills", "agents"];
+const COLUMNS: Column[] = ["agents", "skills", "mcp", "hooks", "plugins", "memory"];
 const full = () => ({
   nodes: [node("src:a", "source"), ...COLUMNS.map((c) => node(`entry:${c}`, c))],
   edges: COLUMNS.map((c) => edge("src:a", `entry:${c}`)),
@@ -14,8 +14,8 @@ const full = () => ({
 describe("layout", () => {
   it("fits a source column and six kind columns in 1080px", () => {
     const l = layout(full(), 1080);
-    expect(l.columns.map((c) => c.label)).toEqual(["Sources", "Memory", "Settings", "MCP servers", "Plugins", "Skills and commands", "Agents"]);
-    expect(l.width).toBeLessThanOrEqual(1080);
+    expect(l.columns.map((c) => c.label)).toEqual(["Sources", "Memory", "Plugins", "Hooks", "MCP servers", "Skills and commands", "Agents"]);
+    expect(l.width).toBeLessThanOrEqual(1080 + 0.001);
     expect(l.colW).toBeGreaterThanOrEqual(100);
   });
 

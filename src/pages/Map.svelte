@@ -200,7 +200,7 @@
       {#each layersBy("applies") as l}
         <span class="who"><LayerMark layer={l} decorative /> {label(l)} applies</span>
       {/each}
-      {#each [["beats", layersBy("beaten")], ["from", layersBy("loads", "merges")]] as const as [word, ls]}
+      {#each [["beats", layersBy("beaten")], ["from", layersBy("loads")]] as const as [word, ls]}
         {#if ls.length}
           <span class="who muted">{word} {#each ls as l}<LayerMark layer={l} decorative /> {label(l)}{" "}{/each}</span>
         {/if}
@@ -297,7 +297,7 @@
   <ul class="legend">
     <li><span class="sw applies"></span> applies, in the winner's colour</li>
     <li><span class="sw beaten"></span> beaten</li>
-    <li><span class="sw loads"></span> loads or merges</li>
+    <li><span class="sw loads"></span> loads</li>
     <li><span class="tint wins"></span> winner</li>
     <li><span class="tint hollow"></span> no winner or off</li>
   </ul>

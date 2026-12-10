@@ -8,9 +8,9 @@ export const PAD_R = 8;
 
 export const KINDS: [Column, string][] = [
   ["memory", "Memory"],
-  ["settings", "Settings"],
-  ["mcp", "MCP servers"],
   ["plugins", "Plugins"],
+  ["hooks", "Hooks"],
+  ["mcp", "MCP servers"],
   ["skills", "Skills and commands"],
   ["agents", "Agents"],
 ];

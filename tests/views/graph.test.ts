@@ -16,7 +16,8 @@ const three = [item({ kind: "mcp", name: "github" }), item({ kind: "mcp", name: 
 
 describe("graph", () => {
   it("maps kinds to columns", () => {
-    expect(columnOf("hooks")).toBe("settings");
+    expect(columnOf("settings")).toBeUndefined();
+    expect(columnOf("hooks")).toBe("hooks");
     expect(columnOf("commands")).toBe("skills");
     expect(columnOf("mcp")).toBe("mcp");
   });
@@ -40,17 +41,18 @@ describe("graph", () => {
     expect(node(g, "entry:memory:CLAUDE.md")?.winner).toBeUndefined();
   });
 
-  it("a merged setting merges with no winner", () => {
+  it("a setting draws no node and no edge", () => {
     const g = graph([item({ kind: "setting", name: "permissions", value: { allow: ["A"] } }), item({ kind: "setting", name: "permissions", value: { allow: ["B"] }, ...shared })], [], opts);
-    expect(edges(g)).toEqual(["src:global>entry:settings:permissions:merges", "src:project-shared:/p>entry:settings:permissions:merges"]);
-    expect(node(g, "entry:settings:permissions")?.winner).toBeUndefined();
-    expect(node(g, "entry:settings:permissions")?.beaten).toBe(0);
+    expect(g.nodes).toEqual([]);
+    expect(g.edges).toEqual([]);
   });
 
-  it("hooks sit in the settings column and load", () => {
-    const g = graph([item({ kind: "hook", name: "Stop" })], [], opts);
-    expect(node(g, "entry:hooks:Stop")?.group).toBe("settings");
-    expect(edges(g)).toEqual(["src:global>entry:hooks:Stop:loads"]);
+  it("a hook in two layers loads from each with no winner", () => {
+    const g = graph([item({ kind: "hook", name: "Stop" }), item({ kind: "hook", name: "Stop", ...shared })], [], opts);
+    expect(node(g, "entry:hooks:Stop")).toMatchObject({ group: "hooks", beaten: 0 });
+    expect(node(g, "entry:hooks:Stop")?.winner).toBeUndefined();
+    expect(edges(g)).toEqual(["src:global>entry:hooks:Stop:loads", "src:project-shared:/p>entry:hooks:Stop:loads"]);
+    expect(g.edges.some((e) => (e.kind as string) === "merges")).toBe(false);
   });
 
   it("an off entry is marked, and showOff: false drops it with its edges", () => {
@@ -85,7 +87,7 @@ describe("graph", () => {
     const pick = "Pick a project to see which applies";
     expect(node(g, "entry:mcp:a")).toMatchObject({ note: pick, beaten: 0 });
     expect(node(g, "entry:mcp:a")?.winner).toBeUndefined();
-    expect(node(g, "entry:settings:permissions")?.note).toBe(pick);
+    expect(node(g, "entry:settings:permissions")).toBeUndefined();
     expect(node(g, "entry:memory:CLAUDE.md")?.note).toBe(pick);
     expect(node(g, "entry:mcp:g")?.note).toBeUndefined();
     expect(node(g, "entry:mcp:g")?.winner).toBe("global");
@@ -129,7 +131,7 @@ describe("only", () => {
   });
 
   it("keeps one column and only the sources that draw into it", () => {
-    const m = only(g, "settings");
+    const m = only(g, "hooks");
     expect(m.nodes.map((x) => x.id)).toEqual(["entry:hooks:Stop", "src:project-shared:/p"]);
     expect(edges(m)).toEqual(["src:project-shared:/p>entry:hooks:Stop:loads"]);
   });
@@ -162,9 +164,7 @@ describe("rule", () => {
     expect(at(open, "entry:memory:CLAUDE.md")).toBe("All of these load; none overrides another.");
   });
 
-  it("explains a merge, a key with its own rule and a plugin's namespaced entry", () => {
-    expect(at(g, "entry:settings:permissions")).toBe("The sources merge; where they set the same key, the first in this order applies: Managed, Project local, Project, Global.");
-    expect(at(g, "entry:settings:maxEffortLevel")).toBe("The lowest cap wins, even from a lower source.");
+  it("explains a plugin's namespaced entry", () => {
     expect(at(g, "entry:skills:fmt:deploy")).toBe("A plugin's own entries carry the plugin's name, so they never clash with others.");
   });
 

@@ -4,16 +4,16 @@ import { RULES, rank, type RelKind } from "../relationships";
 import { layerMark, type LayerKey } from "./layer";
 import { placeOf, relations } from "./relations";
 
-export type Column = "memory" | "settings" | "mcp" | "plugins" | "skills" | "agents";
+export type Column = "memory" | "plugins" | "hooks" | "mcp" | "skills" | "agents";
 export type Node = {
   id: string; label: string; group: "source" | Column;
   layer?: LayerKey; project?: string; rank?: number; winner?: LayerKey; beaten: number;
   state?: "on" | "off"; reason?: string; note?: string; detail?: string;
 };
-export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "merges" | "loads" };
+export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "loads" | "provides" | "uses" };
 type G = { nodes: Node[]; edges: Edge[] };
 
-export const columnOf = (k: RelKind): Column => (k === "hooks" ? "settings" : k === "commands" ? "skills" : k);
+export const columnOf = (k: RelKind): Column | undefined => (k === "settings" ? undefined : k === "commands" ? "skills" : k);
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
@@ -34,10 +34,11 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   const edge = (from: string, to: string, kind: Edge["kind"]) => edges.set(`${from}>${to}:${kind}`, { from, to, kind });
 
   for (const e of relations(items, plugins, opts.project)) {
-    if (e.off && !opts.showOff) continue;
+    const group = columnOf(e.kind);
+    if (!group || (e.off && !opts.showOff)) continue;
     const id = `entry:${e.id}`;
     nodes.set(id, {
-      id, label: e.name, group: columnOf(e.kind), beaten: e.beaten.length,
+      id, label: e.name, group, beaten: e.beaten.length,
       ...(e.winner ? { winner: e.winner } : {}),
       ...(e.off ? { state: "off" as const, reason: e.off.reason } : {}),
       ...(e.note ? { note: e.note } : {}),
@@ -46,7 +47,7 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
       // with a winner, a source that neither applies nor is beaten is off and draws nothing
       const kind: Edge["kind"] | undefined = e.winner
         ? layer === e.winner ? "applies" : e.beaten.includes(layer) ? "beaten" : undefined
-        : e.mode === "merge" ? "merges" : "loads";
+        : "loads";
       if (!kind) continue;
       const from = isProject(layer) ? e.projectSources.filter((s) => s.layer === layer).map((s) => source(layer, s.project)) : [source(layer)];
       for (const f of from) edge(f, id, kind);
@@ -90,7 +91,6 @@ export function rule(g: G, n: Node): string | undefined {
   if (kind === "mcp" && from("src:plugin", "src:claude-ai"))
     return "Plugin servers and claude.ai connectors are matched by endpoint, not name; Map does not compare endpoints, so this one never beats or loses to another.";
   if (n.note) return n.note;
-  if (kind === "settings" && !n.winner) return `The sources merge; where they set the same key, the first in this order applies: ${order(kind)}.`;
   return `The first source in this order applies: ${order(kind)}.`;
 }
 
