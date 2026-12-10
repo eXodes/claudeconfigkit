@@ -128,7 +128,7 @@
   });
 
   function boxKey(e: KeyboardEvent) {
-    if (e.key === "Escape") return void (pin = null);
+    if (e.key === "Escape") return void setPin(null);
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "+" || e.key === "=") zoomTo(step(zoom, 1));
     else if (e.key === "-") zoomTo(step(zoom, -1));
@@ -137,14 +137,22 @@
     e.preventDefault();
   }
 
-  const clearFocus = () => ((pin = null), (hover = null));
-  async function toggle(n: Node) {
+  // Opening or closing a plugin removes the folded row or member that may hold keyboard focus;
+  // focus then moves to the new pin, else the plugin node, else the map, so its keys keep working.
+  async function setPin(next: typeof pin) {
+    const had = box.contains(document.activeElement);
+    const was = pin?.plugin;
+    pin = next;
+    await tick();
+    if (!had || box.contains(document.activeElement)) return;
+    const node = (id?: string) => (id ? box.querySelector<SVGElement>(`[data-id="${CSS.escape(id)}"]`) : null);
+    (node(next?.id) ?? node(was && `entry:plugins:${was}`) ?? box).focus();
+  }
+  const clearFocus = () => ((hover = null), setPin(null));
+  function toggle(n: Node) {
     if (pinned === n.id) return clearFocus();
     // a folded row goes away once its plugin opens, so the plugin node holds the pin
-    const id = isFold(n) ? `entry:plugins:${n.plugin}` : n.id;
-    pin = { id, plugin: n.plugin };
-    await tick();
-    if (!box.contains(document.activeElement)) box.querySelector<SVGElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+    setPin({ id: isFold(n) ? `entry:plugins:${n.plugin}` : n.id, plugin: n.plugin });
   }
   function key(e: KeyboardEvent, n: Node) {
     if (e.key === "Enter" || e.key === " ") {
@@ -249,7 +257,7 @@
     role="region"
     aria-label="Map. Plus and minus zoom, 0 resets to 100%."
     onkeydown={boxKey}
-    onclick={(e) => !(e.target as Element).closest(".node") && (pin = null)}
+    onclick={(e) => !(e.target as Element).closest(".node") && setPin(null)}
   >
     <svg
       width={lay.width * zoom}
