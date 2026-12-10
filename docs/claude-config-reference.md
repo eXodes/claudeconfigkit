@@ -67,6 +67,8 @@ Load-order text (memory): "The table below lists them in load order, from broade
 
 ## 2. Settings precedence (verbatim from settings)
 
+> Superseded by `docs/config-relationships.md` for how sources combine (which source applies, merge and all modes). The app reads that file's rules table. The notes below stay as the research record; where they disagree, `config-relationships.md` wins.
+
 "Settings precedence, highest first: managed settings, command line, project local, shared project, user. A key set at a higher level overrides the same key set lower down."
 
 1. Managed settings (managed-settings.json, MDM, or server-managed). "Nothing in your own settings files or `--settings` overrides a managed key". A managed `model` is a starting default; the locks are `availableModels` and `deniedModels`.
@@ -243,6 +245,8 @@ Skill locations: managed `.claude/skills/` dir, `~/.claude/skills/`, `.claude/sk
 
 ## 6. Plugins
 
+> The `enabledPlugins` source order and which scope wins (6.1 and 6.2) are superseded by `docs/config-relationships.md`. This section stays authoritative for files, CLI and write routes.
+
 ### 6.1 State model (plugins/loading)
 
 Three stages: declared (settings) -> fetched (disk) -> loaded (session). After changes outside the `/plugin` panel run `/reload-plugins` or restart.
@@ -299,6 +303,8 @@ Source: https://code.claude.com/docs/en/plugins/cli-reference, https://code.clau
 - `claude plugin details <name>` prints a component inventory (skills, agents, hooks, MCP servers, LSP servers) for loaded plugins. `claude plugin list --json` includes `mcpServers`, `errors`, `notes`.
 
 ## 7. MCP servers
+
+> The same-name precedence in 7.1 is superseded by `docs/config-relationships.md`. This section stays authoritative for scopes, storage, entry formats, the CLI and write routes.
 
 Source: https://code.claude.com/docs/en/mcp, https://code.claude.com/docs/en/mcp-quickstart
 

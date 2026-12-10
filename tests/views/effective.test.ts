@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellState, effective, ownedLines, type OwnedLine } from "../../src/lib/views/effective";
+import { cellState, effective, mergeable, ownedLines, type OwnedLine } from "../../src/lib/views/effective";
 import type { Item } from "../../src/lib/scan/model";
 
 let n = 0;
@@ -11,12 +11,30 @@ const setting = (name: string, global: unknown, other: unknown, at: typeof local
   row(effective([item({ kind: "setting", name, value: global }), item({ kind: "setting", name, value: other, ...at })], "/p"), `setting:${name}`);
 
 describe("effective", () => {
+  it("a whole-value setting overrides even when both values are arrays", () => {
+    expect(setting("fallbackModel", ["a"], ["b"]).mode).toBe("override");
+  });
+  it("only all-array or all-object values are mergeable", () => {
+    expect(mergeable([[1], [2]])).toBe(true);
+    expect(mergeable([{ a: 1 }, { b: 2 }])).toBe(true);
+    expect(mergeable([[1], { a: 1 }])).toBe(false);
+    expect(mergeable(["a", "b"])).toBe(false);
+  });
   it("the closest layer overrides a single value", () => {
     const g = item({ kind: "setting", name: "model", value: "a" });
     const l = item({ kind: "setting", name: "model", value: "b", ...local });
     const r = row(effective([g, l], "/p"), "setting:model");
     expect(r.cells).toEqual({ global: { itemId: g.id, value: "a" }, "project-local": { itemId: l.id, value: "b" } });
     expect(r).toMatchObject({ mode: "override", winner: "project-local", result: "b", contributes: ["project-local"], flags: ["overridden"] });
+  });
+  it("a key where the strictest value wins has no winner, and every layer counts", () => {
+    const r = setting("maxEffortLevel", "high", "low");
+    expect(r).toMatchObject({ mode: "all", contributes: ["project-local", "global"] });
+    expect(r.winner).toBeUndefined();
+    expect(r.flags).not.toContain("overridden");
+    const managed = row(effective([item({ kind: "setting", name: "maxEffortLevel", value: "high" }), item({ kind: "setting", name: "maxEffortLevel", value: "low", layer: "managed" })], "/p"), "setting:maxEffortLevel");
+    expect(managed).toMatchObject({ managed: true, contributes: ["global"] });
+    expect(managed.winner).toBeUndefined();
   });
   it("the same value in two layers is not flagged", () => {
     expect(setting("model", "a", "a").flags).toEqual([]);

@@ -1,33 +1,30 @@
 import type { Item } from "../scan/model";
+import { rank, type RelKind } from "../relationships";
+import { columnOf } from "./graph";
+import { clashes, placeOf } from "./relations";
 
-// The first item a graph node owns, using the same project filter the graph applies.
+// The first item behind a Map node, using the same project filter the graph applies.
+// For an entry that is the item of the closest source, so the one that applies when there is a winner.
 export function representative(items: Item[], nodeId: string, project?: string): Item | undefined {
-  const sep = nodeId.indexOf(":");
-  const type = nodeId.slice(0, sep);
-  const name = nodeId.slice(sep + 1);
-  const inView = (i: Item) => {
-    if (i.layer === "managed") return false;
-    const proj = i.layer === "project-shared" || i.layer === "project-local";
-    return !proj || !project || i.project === project;
+  const pool = items.filter((i) => !i.error && (!project || !i.project || i.project === project));
+  const [type, head, ...rest] = nodeId.split(":");
+  const tail = rest.join(":");
+  // the claude.ai source also stands for the plugins synced from there
+  if (type === "src")
+    return pool.find((i) => (placeOf(i)?.layer ?? i.layer) === head && (!tail || i.project === tail)) ?? (head === "claude-ai" ? pool.find((i) => i.fromPlugin?.endsWith("@synced")) : undefined);
+  const provided = (plugin: string, col?: string) =>
+    pool.find((i) => { const p = placeOf(i); return p?.layer === "plugin" && i.fromPlugin === plugin && (!col || columnOf(p.kind) === col); });
+  // the plugin id itself may hold a colon, so the column is whatever follows the last one
+  if (type === "fold") { const at = nodeId.lastIndexOf(":"); return provided(nodeId.slice(5, at), nodeId.slice(at + 1)); }
+  if (type !== "entry") return undefined;
+  const order = (i: Item) => {
+    const r = rank(head as RelKind, placeOf(i)!.layer);
+    return r < 0 ? Infinity : r;
   };
-  const pool = items.filter(inView);
-  switch (type) {
-    case "layer":
-      return pool.find((i) => i.layer === name);
-    case "project":
-      return pool.find((i) => (i.layer === "project-shared" || i.layer === "project-local") && i.project === name);
-    case "plugin":
-      return pool.find((i) => i.kind === "plugin" && i.name === name) ?? pool.find((i) => i.fromPlugin === name);
-    case "mcp": {
-      // plugin servers are keyed mcp:plugin:<plugin id>:<server>
-      if (name.startsWith("plugin:")) {
-        const cut = name.lastIndexOf(":");
-        const from = name.slice(7, cut);
-        return pool.find((i) => i.kind === "mcp" && i.fromPlugin === from && i.name === name.slice(cut + 1));
-      }
-      return pool.find((i) => i.kind === "mcp" && i.name === name);
-    }
-    default:
-      return undefined;
-  }
+  const clash = clashes(items);
+  const found = pool
+    .filter((i) => { const p = placeOf(i, clash); return p?.kind === head && p.key === tail; })
+    .sort((a, b) => order(a) - order(b))[0];
+  // a plugin that no settings file names is still behind what it provides
+  return found ?? (head === "plugins" ? provided(tail) : undefined);
 }

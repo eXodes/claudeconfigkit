@@ -215,7 +215,7 @@ Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) m
 | Secondary | `#57534a` (`grey-600`) | `#cfc9b8` (`grey-300`) | `text-2` |
 | Faint | `#716c61` (`grey-550`) | `#969084` (`grey-500`) | `text-3` |
 | Line | `#e3dfd3` (`grey-200`) | `#3b3934` (`grey-700`) | `line`: hairlines and hollow outlines |
-| Terracotta | `#c96442` (`accent-500`) | `#d9774f` (`accent-400`) | `accent`: focus ring, selected tab, progress fill, Map override edges |
+| Terracotta | `#c96442` (`accent-500`) | `#d9774f` (`accent-400`) | `accent`: focus ring, selected tab, progress fill |
 | Terracotta, deep | `#a84f32` (`accent-600`) | `#d9774f` (`accent-400`) | `primary`, `link` |
 | Selection | `#f4e3db` (`accent-100`) with `#4a3328` (`accent-700`) text | `#4a3328` (`accent-700`) with `text` | `sel`, `sel-text` |
 
@@ -288,13 +288,15 @@ Elevation is for cards, buttons and things that float or press. Page backgrounds
 
 ## Motion
 
-Motion explains a change; it never decorates. No springs, staggers or hover lifts.
+Motion explains a change; it never decorates. No springs or hover lifts. The one stagger is the Map re-laying out: nodes start in order, left to right and top down, so the eye follows what grew from what.
+
+Every interaction that changes what is on screen moves: something that appears grows out of what caused it, something that goes away folds back into it, and what stays glides to its new place. A change that jumps is a defect. The thing the user acted on keeps its place in the view, so the view moves around it rather than away from it (the Map's disclosure holds the clicked node still and scrolls with the move).
 
 | Step | Duration | Easing | Use |
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
 | `base` | 180ms | `--ease-out` | Content entering, disclosure (a table row's panel slides open and shut) |
-| `slow` | 260ms | `--ease-emph` | Dialogs |
+| `slow` | 260ms | `--ease-emph` | Dialogs, the Map re-laying out (nodes fan out from what they hang from) |
 
 The progress fill is the one mix: it glides on the `slow` duration with `--ease-out`.
 
@@ -366,6 +368,31 @@ Where several layers set one value, the Inspector "Layers" section and the Effec
 - **Not colour alone.** A fill always sits with the layer icon and name, and the Inspector row says "applies". Screen readers hear ", applies" or ", overridden" after the layer.
 - **Forced colours** drop the tint, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px, and an owned detail line a 3px `CanvasText` left border; a lost line keeps its strike-through.
 - **Hollow outlines** are decoration only, so their low contrast is fine: layer identity comes from the icon and the name.
+
+### Map
+
+The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then one column per kind in this order: Plugins, Hooks, MCP servers, Skills and commands, Agents. There is no Settings or Memory column. Nodes are 24px tall rows at `xs`; edges are curves from a source to the entries it feeds, from a plugin to what it provides, and from an agent to what it uses. Which entry gets which state is in `@docs/ui-behaviour.md`; this is how each looks.
+
+| Part | Look |
+|---|---|
+| Source node | `panel` fill, 1.5px stroke in the layer hue, a layer chip at the left (see Layer mark), the name, and the rank number at the right where the layer ranks (Claude Desktop has none) |
+| Winning entry | The winner's chip at the left, a fill of the layer hue mixed 18% into `bg`, no stroke. The chip takes no fill of its own, since the tint carries the hue |
+| No winner, or off | Hollow: `panel` fill and 1px `line` stroke. An off entry has the tag `off` at the right and its name in `text-2`, struck through |
+| Beaten count | `+N` at the right of the entry, `text-2`, for the sources the winner beat |
+| Applies edge | 1.8px, in the winner's hue |
+| Beaten edge | 1.2px, dashed `5 3`, in `text-3` |
+| Loads edge | 1px solid `text-3` |
+| Provides edge | 1px solid, in `--layer-plugin`, from a plugin node to its folded row or its members, and to a hook it shares with other plugins |
+| Uses edge | 1px dotted `1 3` with round caps, in `text-3`, from a skill or MCP server to the agent that names it |
+| Folded node | An ordinary entry row labelled `<plugin> · 3 skills` (counts per noun, singular at 1), in the plugin's own column. It takes the same hollow or off look as any entry |
+| Expanded members | The folded row is replaced by one ordinary entry row per member, so the column grows taller, never wider. Members sit near the plugin's row. A plugin node that provides something shows `aria-expanded`; a folded row shows `aria-expanded="false"` |
+
+- Labels truncate first, since the chip and the tag never shrink. The full name is in the node's `title` and the detail line.
+- Hover, focus and a pinned node take `sel` with `sel-text`. Nodes and edges outside the highlighted set fade to 15%.
+- Keyboard focus on a node is a 2px `accent` stroke with a 3px `accent` drop-shadow glow, because SVG takes no box-shadow. It replaces the global focus ring.
+- Never colour alone: every hue sits beside a chip icon, and forced colours give a winning entry a 2px `CanvasText` outline.
+- Zoom controls sit at the right of the toolbar as one group of native buttons: `−`, the current percentage (a button that resets to 100%), `+` and `Fit`. `−` and `+` disable at the 50% and 200% limits. The focused graph box takes `-`, `+` (or `=`) and `0` (reset to 100%); `Fit` is only the button.
+- A legend under the map names the five edges (applies, beaten, loads, plugin provides, agent uses), the winner tint and the hollow node, each with a swatch.
 
 ### Icons
 

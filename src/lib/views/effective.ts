@@ -1,5 +1,6 @@
 import type { Item, Kind } from "../scan/model";
 import { isManaged } from "../scan/plugins";
+import { RULES, SETTING_RULES } from "../relationships";
 import { fullText } from "./format";
 
 export type Column = "desktop" | "global" | "project-shared" | "project-local";
@@ -16,9 +17,7 @@ export type Row = {
 };
 
 const KINDS = new Set<Kind>(["setting", "mcp", "hook", "plugin", "memory"]);
-export const CODE: Column[] = ["project-local", "project-shared", "global"];
-// Claude Code takes these whole from the closest file instead of merging them.
-const WHOLE = new Set(["fallbackModel", "modelPicker"]);
+export const CODE = RULES.settings.order.filter((l): l is Column => l !== "managed" && l !== "desktop");
 
 const stable = (v: unknown): string =>
   JSON.stringify(v, (_, x) =>
@@ -57,11 +56,15 @@ function resolve(r: Row): void {
   }
 }
 
+export const mergeable = (values: unknown[]): boolean => values.every(Array.isArray) || values.every(isObj);
+
+// A key where the strictest value wins takes part from every layer, so no single layer is the winner.
 function modeOf(r: Row): Row["mode"] {
-  if (r.kind === "hook" || r.kind === "memory") return "all";
+  const key = r.key.slice("setting:".length);
+  if (r.kind === "hook" || r.kind === "memory" || (r.kind === "setting" && SETTING_RULES.noSingleWinner.has(key))) return "all";
   const values = CODE.flatMap((c) => (r.cells[c] ? [r.cells[c].value] : []));
-  const mergeable = r.kind === "setting" && !WHOLE.has(r.key.slice("setting:".length));
-  return mergeable && (values.every(Array.isArray) || values.every(isObj)) ? "merge" : "override";
+  const whole = r.kind !== "setting" || SETTING_RULES.whole.has(key);
+  return !whole && mergeable(values) ? "merge" : "override";
 }
 
 export type CellState = "applies" | "beaten" | "neutral" | "empty";
