@@ -19,6 +19,14 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
 const NOUNS: [RelKind, string][] = [["hooks", "hook"], ["mcp", "server"], ["skills", "skill"], ["commands", "command"], ["agents", "agent"]];
 
+const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+// Inline mcpServers definitions belong to the agent alone and plugin agents ignore mcpServers, so neither is a relation.
+export function agentUses(agent: Item): { skills: string[]; servers: string[] } {
+  const fm = (agent.value as { frontmatter?: Record<string, unknown> } | null)?.frontmatter;
+  return { skills: names(fm?.skills), servers: agent.layer === "plugin" ? [] : names(fm?.mcpServers) };
+}
+
 export function graph(items: Item[], plugins: Plugin[], opts: { project?: string; showOff: boolean; name: (p: string) => string; expanded?: string }): G {
   const nodes = new Map<string, Node>();
   const edges = new Map<string, Edge>();
@@ -37,19 +45,24 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   // what each plugin provides, by folded node id
   const folds = new Map<string, { plugin: string; group: Column; kinds: RelKind[]; off: { reason: string }[] }>();
   const owners = new Set<string>();
+  // entry id to the node that shows it, for the entries that made it into the graph
+  const shown = new Map<string, string>();
+  const entries = relations(items, plugins, opts.project);
 
-  for (const e of relations(items, plugins, opts.project)) {
+  for (const e of entries) {
     const group = columnOf(e.kind);
     if (!group || (e.off && !opts.showOff)) continue;
     if (e.plugin) owners.add(e.plugin);
     if (e.plugin && e.plugin !== opts.expanded) {
       const id = `fold:${e.plugin}:${group}`;
+      shown.set(e.id, id);
       const f = folds.get(id) ?? folds.set(id, { plugin: e.plugin, group, kinds: [], off: [] }).get(id)!;
       f.kinds.push(e.kind);
       if (e.off) f.off.push(e.off);
       continue;
     }
     const id = `entry:${e.id}`;
+    shown.set(e.id, id);
     const plugin = e.plugin ?? (e.kind === "plugins" ? e.name : undefined);
     nodes.set(id, {
       id, label: e.name, group, beaten: e.beaten.length,
@@ -91,6 +104,22 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
       id, label: p, group: "plugins", beaten: 0, plugin: p,
       ...(provided.every((n) => n.state === "off") ? { state: "off" as const, reason: provided[0].reason } : {}),
     });
+  }
+
+  // an agent uses the skills and servers it names; where two sources define the agent, the winner's frontmatter counts
+  const winners = new Map(entries.map((e) => [e.id, e.winner]));
+  for (const i of items) {
+    const place = placeOf(i);
+    if (i.error || i.kind !== "agent" || !place || (opts.project !== undefined && i.project && i.project !== opts.project)) continue;
+    const id = `agents:${place.key}`;
+    const to = shown.get(id);
+    if (!to || (winners.get(id) && winners.get(id) !== place.layer)) continue;
+    const { skills, servers } = agentUses(i);
+    for (const [kind, list] of [["skills", skills], ["mcp", servers]] as const)
+      for (const n of list) {
+        const from = shown.get(`${kind}:${n}`);
+        if (from && from !== to) edge(from, to, "uses");
+      }
   }
 
   // Claude Desktop runs its own servers: it loads them and never takes part in which source applies

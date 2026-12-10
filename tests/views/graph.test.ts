@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnOf, graph, highlight, only, related, rule, type Node } from "../../src/lib/views/graph";
+import { agentUses, columnOf, graph, highlight, only, related, rule, type Node } from "../../src/lib/views/graph";
 import type { Item } from "../../src/lib/scan/model";
 import type { Plugin } from "../../src/lib/scan/plugins";
 
@@ -306,5 +306,67 @@ describe("related and highlight", () => {
     expect(highlight(g, { focus: "entry:mcp:solo", query: "git", conflicts: true })).toEqual(related(g, ["entry:mcp:solo"]));
     expect(highlight(g, { focus: "nope", query: "solo", conflicts: false })).toEqual(highlight(g, { query: "solo", conflicts: false }));
     expect(highlight(g, { query: "solo", conflicts: true })!.size).toBe(0);
+  });
+});
+
+describe("agent relations", () => {
+  const agent = (frontmatter: Record<string, unknown>, o: Partial<Item> = {}) => item({ kind: "agent", name: "rev", value: { frontmatter, body: "" }, ...o });
+  const uses = (g: ReturnType<typeof graph>) => edges(g).filter((e) => e.endsWith(":uses"));
+
+  it("agentUses reads string entries and ignores inline servers, missing fields and plugin servers", () => {
+    expect(agentUses(agent({ skills: ["a", "fmt:b"], mcpServers: ["gh", { inline: { command: "x" } }, 3] }))).toEqual({ skills: ["a", "fmt:b"], servers: ["gh"] });
+    expect(agentUses(agent({}))).toEqual({ skills: [], servers: [] });
+    expect(agentUses(agent({ skills: "a", mcpServers: "gh" }))).toEqual({ skills: [], servers: [] });
+    expect(agentUses(item({ kind: "agent", name: "x", value: null }))).toEqual({ skills: [], servers: [] });
+    expect(agentUses(agent({ skills: ["a"], mcpServers: ["gh"] }, { layer: "plugin", fromPlugin: "fmt@acme" }))).toEqual({ skills: ["a"], servers: [] });
+  });
+
+  const base = [item({ kind: "skill", name: "deploy" }), item({ kind: "mcp", name: "github" }), item({ kind: "skill", name: "other" })];
+
+  it("a project agent naming a global skill and server draws one uses edge from each", () => {
+    const g = graph([...base, agent({ skills: ["deploy", "ghost"], mcpServers: ["github", "nope", { gh: {} }] }, shared)], [], opts);
+    expect(uses(g)).toEqual(["entry:mcp:github>entry:agents:rev:uses", "entry:skills:deploy>entry:agents:rev:uses"]);
+  });
+
+  it("a name that matches nothing draws none", () => {
+    expect(uses(graph([...base, agent({ skills: ["missing"], mcpServers: ["missing"] }, shared)], [], opts))).toEqual([]);
+  });
+
+  it("matches a plugin skill and server by their namespaced names, and a bare name only the plain entry", () => {
+    const fmt = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
+    const its = [item({ kind: "skill", name: "deploy", ...fmt }), item({ kind: "mcp", name: "github", ...fmt }), item({ kind: "mcp", name: "github" }), agent({ skills: ["deploy"], mcpServers: ["github"] }, shared)];
+    expect(uses(graph(its, [], { ...opts, expanded: "fmt@acme" }))).toEqual(["entry:mcp:github>entry:agents:rev:uses"]);
+    const named = agent({ skills: ["fmt:deploy"], mcpServers: ["plugin:fmt:github"] }, shared);
+    expect(uses(graph([...its.slice(0, 3), named], [], { ...opts, expanded: "fmt@acme" }))).toEqual(["entry:mcp:plugin:fmt:github>entry:agents:rev:uses", "entry:skills:fmt:deploy>entry:agents:rev:uses"]);
+  });
+
+  it("draws from the folded row when the skill sits in a folded plugin, and to the agent's folded row", () => {
+    const fmt = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
+    const its = [item({ kind: "skill", name: "deploy", ...fmt }), item({ kind: "agent", name: "bot", value: { frontmatter: { skills: ["fmt:deploy"] }, body: "" }, ...fmt }), agent({ skills: ["fmt:deploy"] }, shared)];
+    expect(uses(graph(its, [], opts))).toEqual(["fold:fmt@acme:skills>entry:agents:rev:uses", "fold:fmt@acme:skills>fold:fmt@acme:agents:uses"]);
+    const own = [its[0], agent({ skills: ["fmt:deploy"] }, { ...fmt, name: "bot" })];
+    expect(uses(graph(own, [], opts))).toEqual(["fold:fmt@acme:skills>fold:fmt@acme:agents:uses"]);
+    expect(uses(graph(own, [], { ...opts, expanded: "fmt@acme" }))).toEqual(["entry:skills:fmt:deploy>entry:agents:bot:uses"]);
+  });
+
+  it("draws no edge to or from an entry that showOff hides", () => {
+    const its = [item({ kind: "mcp", name: "github" }), item({ kind: "mcp", name: "s", layer: "plugin", fromPlugin: "fmt@acme" }), agent({ mcpServers: ["github"] }, shared)];
+    const off = [{ id: "fmt@acme", enabled: false } as Plugin];
+    expect(uses(graph(its, off, { ...opts, showOff: false, expanded: "fmt@acme" }))).toEqual(["entry:mcp:github>entry:agents:rev:uses"]);
+    const gone = agent({ mcpServers: ["plugin:fmt:s"] }, shared);
+    expect(uses(graph([its[1], gone], off, { ...opts, showOff: false, expanded: "fmt@acme" }))).toEqual([]);
+  });
+
+  it("uses the winning source's frontmatter", () => {
+    const its = [...base, agent({ skills: ["other"] }), agent({ skills: ["deploy"] }, shared)];
+    expect(uses(graph(its, [], opts))).toEqual(["entry:skills:deploy>entry:agents:rev:uses"]);
+  });
+
+  it("selecting the agent lights its skills and servers, and a skill lights its agents", () => {
+    const g = graph([...base, agent({ skills: ["deploy"], mcpServers: ["github"] }, shared)], [], opts);
+    const lit = related(g, ["entry:agents:rev"]);
+    expect(lit.has("entry:skills:deploy") && lit.has("entry:mcp:github")).toBe(true);
+    expect(lit.has("entry:skills:other")).toBe(false);
+    expect(related(g, ["entry:skills:deploy"]).has("entry:agents:rev")).toBe(true);
   });
 });
