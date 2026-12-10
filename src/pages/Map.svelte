@@ -2,7 +2,7 @@
   import { tick } from "svelte";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
+  import { NOUNS, agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
   import { layout, KINDS, ROW_H } from "../lib/views/layout";
   import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
   import { representative } from "../lib/views/nodeItem";
@@ -58,7 +58,6 @@
   const label = (l: LayerKey) => layerMark(l).label;
   const isFold = (n: Node) => n.id.startsWith("fold:");
 
-  const NOUNS: [string, string][] = [["hooks", "hook"], ["mcp", "server"], ["skills", "skill"], ["commands", "command"], ["agents", "agent"]];
   // counted with the plugin open, where each thing it provides is its own node
   const provided = $derived.by(() => {
     const p = focused?.plugin;

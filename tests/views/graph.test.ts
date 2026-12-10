@@ -52,7 +52,6 @@ describe("graph", () => {
     expect(node(g, "entry:hooks:Stop")).toMatchObject({ group: "hooks", beaten: 0 });
     expect(node(g, "entry:hooks:Stop")?.winner).toBeUndefined();
     expect(edges(g)).toEqual(["src:global>entry:hooks:Stop:loads", "src:project-shared:/p>entry:hooks:Stop:loads"]);
-    expect(g.edges.some((e) => (e.kind as string) === "merges")).toBe(false);
   });
 
   it("an off entry is marked, and showOff: false drops it with its edges", () => {

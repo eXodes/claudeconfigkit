@@ -17,7 +17,7 @@ export const columnOf = (k: RelKind): Column | undefined => (k === "settings" ? 
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const isProject = (l: LayerKey) => l === "project-shared" || l === "project-local";
-const NOUNS: [RelKind, string][] = [["hooks", "hook"], ["mcp", "server"], ["skills", "skill"], ["commands", "command"], ["agents", "agent"]];
+export const NOUNS: [RelKind, string][] = [["hooks", "hook"], ["mcp", "server"], ["skills", "skill"], ["commands", "command"], ["agents", "agent"]];
 
 const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
