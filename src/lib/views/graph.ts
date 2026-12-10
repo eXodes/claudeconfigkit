@@ -61,10 +61,11 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     // what a plugin alone provides hangs off the plugin, not the Plugin source
     if (e.plugin) { edge(`entry:plugins:${e.plugin}`, id, "provides"); continue; }
     for (const layer of e.sources) {
-      // with a winner, a source that neither applies nor is beaten is off and draws nothing
+      // with a winner, a source that neither applies nor is beaten is off and draws nothing;
+      // without one, an off source draws nothing unless the whole entry is off and still shown
       const kind: Edge["kind"] | undefined = e.winner
         ? layer === e.winner ? "applies" : e.beaten.includes(layer) ? "beaten" : undefined
-        : "loads";
+        : e.off || !e.offSources.includes(layer) ? "loads" : undefined;
       if (!kind) continue;
       const from = isProject(layer) ? e.projectSources.filter((s) => s.layer === layer).map((s) => source(layer, s.project)) : [source(layer)];
       for (const f of from) edge(f, id, kind);

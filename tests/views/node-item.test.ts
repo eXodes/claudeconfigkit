@@ -63,6 +63,7 @@ describe("representative", () => {
     expect(representative(its, "entry:plugins:sp@m")?.id).toBe(its[0].id);
     expect(representative(its, "entry:plugins:on@m")?.id).toBe(its[3].id);
     expect(representative(its, "fold:sp@m:agents")).toBeUndefined();
+    expect(representative([item({ kind: "skill", name: "a", layer: "plugin", fromPlugin: "x:y@m" })], "fold:x:y@m:skills")).toBeDefined();
   });
 
   it("skips items with an error", () => {

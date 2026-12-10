@@ -115,6 +115,16 @@ describe("graph", () => {
     expect(node(g, "entry:mcp:desktop:github")).toMatchObject({ label: "github", group: "mcp", beaten: 0 });
   });
 
+  it("a disabled plugin's hook draws nothing into a hook another source also runs", () => {
+    const list: Plugin[] = [{ id: "sp@m", source: "marketplace", enabled: false }];
+    const its = [item({ kind: "hook", name: "Stop" }), item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "sp@m" })];
+    for (const showOff of [true, false]) {
+      const g = graph(its, list, { ...opts, showOff });
+      expect(edges(g)).toEqual(["src:global>entry:hooks:Stop:loads"]);
+      expect(node(g, "entry:hooks:Stop")?.state).toBeUndefined();
+    }
+  });
+
   describe("plugin folding", () => {
     const fmt = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
     const lint = { layer: "plugin", fromPlugin: "lint@acme" } as const;

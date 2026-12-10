@@ -13,6 +13,8 @@ export type Entry = {
   sources: LayerKey[];
   winner?: LayerKey;
   beaten: LayerKey[];
+  // sources that are off here, such as a plugin disabled in this project
+  offSources: LayerKey[];
   off?: { reason: string };
   note?: string;
   plugin?: string;
@@ -95,6 +97,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
       sources: sources.map((s) => s.layer),
       ...(winner ? { winner: winner.layer } : {}),
       beaten: winner ? on.slice(1).map((s) => s.layer) : [],
+      offSources: sources.filter((s) => s.off).map((s) => s.layer),
       ...(off ? { off: { reason: off } } : {}),
       ...(note ? { note } : {}),
       ...(plugin ? { plugin } : {}),
