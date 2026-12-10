@@ -290,6 +290,8 @@ Elevation is for cards, buttons and things that float or press. Page backgrounds
 
 Motion explains a change; it never decorates. No springs, staggers or hover lifts.
 
+Every interaction that changes what is on screen moves: something that appears grows out of what caused it, something that goes away folds back into it, and what stays glides to its new place. A change that jumps is a defect. The thing the user acted on keeps its place in the view, so the view moves around it rather than away from it (the Map's disclosure holds the clicked node still and scrolls with the move).
+
 | Step | Duration | Easing | Use |
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |

@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
+  import { Tween } from "svelte/motion";
+  import { cubicOut } from "svelte/easing";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import { NOUNS, agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
   import { layout, KINDS, ROW_H } from "../lib/views/layout";
   import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
+  import { hold, mix, type XY } from "../lib/views/motion";
   import { representative } from "../lib/views/nodeItem";
   import { projectName } from "../lib/scan/projects";
   import { layerMark, type LayerKey } from "../lib/views/layer";
@@ -88,6 +91,65 @@
     if (pin && !byId.has(pin.id)) pin = null;
   });
 
+  // When rows change, nodes glide from where they were to where they are now: a new node grows out of the plugin
+  // that provides it, a gone one folds back into it. The clicked node holds its place in the view while the rest moves.
+  type Frame = { pos: Record<string, XY>; nodes: Node[]; edges: Edge[] };
+  const none: Frame = { pos: {}, nodes: [], edges: [] };
+  const prog = new Tween(1, { easing: cubicOut });
+  let from = $state.raw<Frame>(none);
+  let last: Frame = none;
+  let clicked: string | null = null;
+  let slide: { s0: XY; s1: XY } | null = null;
+  const duration = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur-base")) || 0;
+
+  function place(id: string, start: Frame, end: Frame, t: number): XY | undefined {
+    const b = end.pos[id];
+    if (!b) return undefined;
+    const parent = end.edges.find((e) => e.to === id && e.kind === "provides")?.from;
+    return mix(start.pos[id] ?? (parent && (start.pos[parent] ?? end.pos[parent])) ?? b, b, t);
+  }
+  const entering = (id: string) => prog.current < 1 && !(id in from.pos);
+  const nowFrame = $derived<Frame>({ pos: lay.pos, nodes: g.nodes, edges: g.edges });
+  const at = (id: string) => place(id, from, nowFrame, prog.current);
+  const gone = $derived(prog.current < 1 ? from.nodes.filter((n) => !byId.has(n.id)) : []);
+  // a gone node heads for the plugin it was provided by, if that is still on the map
+  const ghost = (n: Node) => {
+    const was = from.pos[n.id];
+    const parent = from.edges.find((e) => e.to === n.id && e.kind === "provides")?.from;
+    return parent && lay.pos[parent] ? mix(was, lay.pos[parent], prog.current) : was;
+  };
+
+  $effect.pre(() => {
+    const next = nowFrame;
+    untrack(() => {
+      const shownNow: Record<string, XY> = {};
+      for (const id in last.pos) shownNow[id] = place(id, from, last, prog.current)!;
+      const dur = duration();
+      const was = [clicked, pin?.id].map((id) => id && shownNow[id] && next.pos[id] ? id : null).find(Boolean) ?? null;
+      clicked = null;
+      const s0 = { x: box?.scrollLeft ?? 0, y: box?.scrollTop ?? 0 };
+      from = dur ? { pos: shownNow, nodes: last.nodes, edges: last.edges } : none;
+      last = next;
+      prog.set(0, { duration: 0 });
+      if (!dur) return void prog.set(1, { duration: 0 });
+      prog.set(1, { duration: dur });
+      slide = null;
+      if (!was) return;
+      const target = next.pos[was];
+      tick().then(() => {
+        const max = { x: box.scrollWidth - box.clientWidth, y: box.scrollHeight - box.clientHeight };
+        slide = { s0, s1: hold(shownNow[was], target, s0, zoom, max) };
+      });
+    });
+  });
+  $effect(() => {
+    const t = prog.current;
+    if (!slide) return;
+    const s = mix(slide.s0, slide.s1, t);
+    box.scrollTo(s.x, s.y);
+    if (t >= 1) slide = null;
+  });
+
   $effect(() => {
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -143,6 +205,7 @@
   async function setPin(next: typeof pin) {
     const had = box.contains(document.activeElement);
     const was = pin?.plugin;
+    clicked ??= pin?.id ?? null;
     pin = next;
     await tick();
     if (!had || box.contains(document.activeElement)) return;
@@ -151,6 +214,7 @@
   }
   const clearFocus = () => ((hover = null), setPin(null));
   function toggle(n: Node) {
+    clicked = n.id;
     if (pinned === n.id) return clearFocus();
     // a folded row goes away once its plugin opens, so the plugin node holds the pin
     setPin({ id: isFold(n) ? `entry:plugins:${n.plugin}` : n.id, plugin: n.plugin });
@@ -271,8 +335,8 @@
         <text class="head" x={c.x} y={ROW_H / 2} dominant-baseline="middle">{c.label}</text>
       {/each}
       {#each g.edges as e}
-        {@const a = lay.pos[e.from]}
-        {@const b = lay.pos[e.to]}
+        {@const a = at(e.from)}
+        {@const b = at(e.to)}
         {@const src = byId.get(e.from)}
         {#if a && b}
           {@const x1 = a.x + lay.colW}
@@ -280,18 +344,46 @@
           <path
             d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}"
             class="edge {e.kind}"
+            opacity={entering(e.from) || entering(e.to) ? prog.current : undefined}
             class:dim={dimmed(e.from) || dimmed(e.to)}
             style={e.kind === "applies" && src?.layer ? `--hue: var(${layerMark(src.layer).token})` : undefined}
           />
         {/if}
       {/each}
       {#each g.nodes as n (n.id)}
-        {@const p = lay.pos[n.id]}
+        {@const p = at(n.id)!}
+        {@render nodeView(n, p, entering(n.id) ? prog.current : 1, true)}
+      {/each}
+      {#each gone as n (n.id)}
+        {@render nodeView(n, ghost(n), 1 - prog.current, false)}
+      {/each}
+    </svg>
+  </div>
+
+  {#if !g.nodes.length}
+    <p class="muted">Nothing to show for this selection.</p>
+  {:else if lit?.size === 0}
+    <p class="muted">{query.trim() ? "No match" : "No conflicts"}</p>
+  {/if}
+  <ul class="legend">
+    <li><span class="sw applies"></span> applies, in the winner's colour</li>
+    <li><span class="sw beaten"></span> beaten</li>
+    <li><span class="sw loads"></span> loads</li>
+    <li><span class="sw provides"></span> plugin provides</li>
+    <li><span class="sw uses"></span> agent uses</li>
+    <li><span class="tint wins"></span> winner</li>
+    <li><span class="tint hollow"></span> no winner or off</li>
+  </ul>
+</div>
+
+{#snippet nodeView(n: Node, p: XY, o: number, live: boolean)}
         {@const chip = n.group === "source" ? n.layer : isFold(n) ? "plugin" : n.winner}
         {@const m = chip ? layerMark(chip) : undefined}
         {@const tag = n.group === "source" ? (n.rank !== undefined ? String(n.rank + 1) : "") : n.state === "off" ? "off" : n.beaten ? `+${n.beaten}` : ""}
         {@const left = m ? CHIP.x + CHIP.w + 5 : 8}
         <g
+          opacity={o < 1 ? o : undefined}
+          pointer-events={live ? undefined : "none"}
           transform="translate({p.x} {p.y - NH / 2})"
           class="node"
           class:source={n.group === "source"}
@@ -324,25 +416,7 @@
           </text>
           {#if tag}<text class="tag" x={lay.colW - 8} y={NH / 2} text-anchor="end" dominant-baseline="middle">{tag}</text>{/if}
         </g>
-      {/each}
-    </svg>
-  </div>
-
-  {#if !g.nodes.length}
-    <p class="muted">Nothing to show for this selection.</p>
-  {:else if lit?.size === 0}
-    <p class="muted">{query.trim() ? "No match" : "No conflicts"}</p>
-  {/if}
-  <ul class="legend">
-    <li><span class="sw applies"></span> applies, in the winner's colour</li>
-    <li><span class="sw beaten"></span> beaten</li>
-    <li><span class="sw loads"></span> loads</li>
-    <li><span class="sw provides"></span> plugin provides</li>
-    <li><span class="sw uses"></span> agent uses</li>
-    <li><span class="tint wins"></span> winner</li>
-    <li><span class="tint hollow"></span> no winner or off</li>
-  </ul>
-</div>
+{/snippet}
 
 <style>
   .map {

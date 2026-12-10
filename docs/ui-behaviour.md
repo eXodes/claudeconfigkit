@@ -115,6 +115,7 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 ### Plugin contents
 
 - What a plugin provides (hooks, servers, skills, commands, agents) is folded into one row per column, labelled like `<plugin> · 3 skills`, joined to the plugin node by `provides` edges.
+- Opening or closing a plugin is animated on the `base` step: what it provides grows out of the plugin node and folds back into it, and the other rows glide to their new places. The node you clicked stays where it was in the view; the map scrolls with the move instead of shifting under the pointer. Filtering and resizing glide the same way. Reduced motion makes all of it instant.
 - Selecting the plugin, a folded row or one of its members opens that plugin into its members. Selecting another node, the same node again, or pressing Escape closes it. Only one plugin is open at a time.
 - Two plugins can share a name when they come from different marketplaces (one installed, one synced from claude.ai). Each stays its own plugin: its skills, commands and servers fold into its own rows, and when the names clash the label carries the marketplace, like `superpowers (synced) · 14 skills`. An agent that names a skill both plugins provide gets a `uses` edge from each row. A hook or agent that both ship is named the same in both, so it stays one shared row with a `provides` edge from each plugin.
 - An entry that also has another source (a plugin agent with the same name as a project agent) is not folded.
