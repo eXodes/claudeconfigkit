@@ -77,7 +77,7 @@
     <section>
       <h2 class="muted">Recent changes</h2>
       <div class="cards">
-        {#each entries.slice(0, 5) as e (e.id)}
+        {#each entries.filter((e) => e.files.length).slice(0, 5) as e (e.id)}
           {@const first = e.files[0].path}
           {@const layer = e.files.length === 1 ? markFor(app.items, first) : undefined}
           <a class="card" href={href("timeline", first)} animate:flip={{ duration: dur("base") }} in:fade={{ duration: dur("fast") }}>

@@ -59,3 +59,10 @@ it("recent changes render as cards linking to the timeline for the first file", 
   expect(card.querySelector(".badge.warn")).not.toBeNull();
   expect(card.textContent).toContain("settings.json");
 });
+
+it("an entry with no files is skipped and the other cards still render", async () => {
+  await render([item], [], [{ id: "e0", ts: Date.now(), source: "editor", files: [] }, entry]);
+  const cards = document.querySelectorAll("a.card");
+  expect(cards.length).toBe(1);
+  expect(cards[0].textContent).toContain("settings.json");
+});
