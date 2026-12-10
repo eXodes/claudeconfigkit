@@ -59,7 +59,7 @@ const host = createMemoryHost({
   }),
   // claude.ai connectors, a synced plugin and a synced skill, so every layer mark shows somewhere.
   // Map cases: MCP `github` in global, project and project local (local applies, two beaten);
-  // `fmt@acme` on in the project and off in project local; `CLAUDE.md` in global and the project (all load);
+  // `fmt@acme` on in the project and off in project local; `CLAUDE.md` in global and the project (all apply on Effective; Map does not draw memory);
   // the plugin's `deploy` skill beside the global one (namespaced, no clash); agent `reviewer` in global and the project;
   // a second project with nothing set.
   [`${H}/.claude.json`]: j({
