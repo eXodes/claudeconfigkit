@@ -536,9 +536,10 @@ test("clickable elements show a pointer", () => {
   const rule = (sel: string) => appCss.match(new RegExp(`(?:^|\\n)${sel.replace(/[()[\]]/g, "\\$&")} \{([^}]*)\}`))?.[1] ?? "";
   expect(rule(":where(button)")).toMatch(/cursor:\s*pointer/);
   expect(rule("summary")).toMatch(/cursor:\s*pointer/);
-  expect(rule(":where(button:disabled)")).toMatch(/cursor:\s*default/);
   const shared = appCss.match(/:where\(([^{]*)\) \{\s*cursor: pointer;\s*\}/)?.[1] ?? "";
-  for (const s of ["select", "[role=\"option\"]", "a[href]"]) expect(shared).toContain(s);
+  for (const s of ["select", "[role=\"option\"]", "a[href]", 'input[type="checkbox"]', 'input[type="radio"]', "label:has("]) expect(shared).toContain(s);
+  const off = appCss.match(/:where\(([^{]*)\) \{\s*cursor: default;\s*\}/g)?.join(" ") ?? "";
+  for (const s of ["button:disabled", "select:disabled", 'input[type="checkbox"]:disabled', 'input[type="radio"]:disabled', "label:has(> input:disabled)"]) expect(off).toContain(s);
   expect(rule(":where(button)")).not.toMatch(/cursor:\s*default/);
   expect(rule("summary")).not.toMatch(/cursor:\s*default/);
 });
