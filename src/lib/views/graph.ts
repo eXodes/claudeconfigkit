@@ -2,7 +2,7 @@ import type { Item } from "../scan/model";
 import type { Plugin } from "../scan/plugins";
 import { RULES, rank, type RelKind } from "../relationships";
 import { layerMark, type LayerKey } from "./layer";
-import { placeOf, relations } from "./relations";
+import { PLUGIN_OFF, placeOf, relations } from "./relations";
 
 export type Column = "memory" | "plugins" | "hooks" | "mcp" | "skills" | "agents";
 export type Node = {
@@ -45,6 +45,7 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
   // what each plugin provides, by folded node id
   const folds = new Map<string, { plugin: string; group: Column; kinds: RelKind[]; off: { reason: string }[] }>();
   const owners = new Set<string>();
+  const offOwners = new Set<string>();
   // entry id to the node that shows it, for the entries that made it into the graph
   const shown = new Map<string, string>();
   const entries = relations(items, plugins, opts.project);
@@ -73,6 +74,15 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     });
     // what a plugin alone provides hangs off the plugin, not the Plugin source
     if (e.plugin) { edge(`entry:plugins:${e.plugin}`, id, "provides"); continue; }
+    // what several plugins provide has no single owner: it stays its own node and each plugin provides it
+    if (e.plugins.length > 1)
+      for (const p of e.plugins) {
+        const off = e.offPlugins.includes(p);
+        if (off && !opts.showOff) continue;
+        owners.add(p);
+        if (off) offOwners.add(p);
+        edge(`entry:plugins:${p}`, id, "provides");
+      }
     for (const layer of e.sources) {
       // with a winner, a source that neither applies nor is beaten is off and draws nothing;
       // without one, an off source draws nothing unless the whole entry is off and still shown
@@ -100,10 +110,8 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     const id = `entry:plugins:${p}`;
     if (nodes.has(id)) continue;
     const provided = [...edges.values()].filter((e) => e.from === id).map((e) => nodes.get(e.to)!);
-    nodes.set(id, {
-      id, label: p, group: "plugins", beaten: 0, plugin: p,
-      ...(provided.every((n) => n.state === "off") ? { state: "off" as const, reason: provided[0].reason } : {}),
-    });
+    const reason = offOwners.has(p) ? PLUGIN_OFF : provided.every((n) => n.state === "off") ? provided[0].reason : undefined;
+    nodes.set(id, { id, label: p, group: "plugins", beaten: 0, plugin: p, ...(reason ? { state: "off" as const, reason } : {}) });
   }
 
   // an agent uses the skills and servers it names; where two sources define the agent, the winner's frontmatter counts

@@ -117,6 +117,27 @@ describe("relations", () => {
     expect(entry(es, "hooks:Stop").plugin).toBeUndefined();
   });
 
+  it("a hook from several plugins is on while any of them is on, and lists every plugin behind it", () => {
+    const a = item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "a@m" });
+    const b = item({ kind: "hook", name: "Stop", layer: "plugin", fromPlugin: "b@m" });
+    for (const order of [[a, b], [b, a]]) {
+      const stop = entry(relations(order, [off("a@m")], "/p"), "hooks:Stop");
+      expect(stop).toMatchObject({ sources: ["plugin"], offSources: [], plugins: ["a@m", "b@m"], offPlugins: ["a@m"] });
+      expect(stop.off).toBeUndefined();
+    }
+    const both = entry(relations([a, b], [off("a@m"), off("b@m")], "/p"), "hooks:Stop");
+    expect(both).toMatchObject({ offSources: ["plugin"], offPlugins: ["a@m", "b@m"], off: { reason: "Plugin disabled here" } });
+  });
+
+  it("a global hook with the same event from an off plugin and an on plugin keeps the Plugin source on", () => {
+    const es = relations([
+      item({ kind: "hook", name: "SessionStart" }),
+      item({ kind: "hook", name: "SessionStart", layer: "plugin", fromPlugin: "a@m" }),
+      item({ kind: "hook", name: "SessionStart", layer: "plugin", fromPlugin: "b@m" }),
+    ], [off("a@m")], "/p");
+    expect(entry(es, "hooks:SessionStart")).toMatchObject({ sources: ["global", "plugin"], offSources: [], plugins: ["a@m", "b@m"], offPlugins: ["a@m"] });
+  });
+
   it("a server from a plugin that is off here applies nowhere and leaves a same-name connector alone", () => {
     const es = relations([item({ kind: "mcp", name: "x", layer: "plugin", fromPlugin: "sp@m" }), item({ kind: "mcp", name: "x", ...connector })], [off("sp@m")], "/p");
     const fromOff = entry(es, "mcp:plugin:sp:x");

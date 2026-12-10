@@ -18,13 +18,17 @@ export type Entry = {
   off?: { reason: string };
   note?: string;
   plugin?: string;
+  // every plugin behind the entry, and those of them that are off here
+  plugins: string[];
+  offPlugins: string[];
   projects: string[];
   projectSources: { layer: LayerKey; project: string }[];
 };
 
 type Source = { layer: LayerKey; value: unknown; off?: string };
-type Group = { kind: RelKind; name: string; sources: Map<LayerKey, Source>; projects: Set<string>; sites: Map<string, { layer: LayerKey; project: string }>; plugins: Set<string> };
+type Group = { kind: RelKind; name: string; sources: Map<LayerKey, Source>; projects: Set<string>; sites: Map<string, { layer: LayerKey; project: string }>; plugins: Map<string, boolean> };
 
+export const PLUGIN_OFF = "Plugin disabled here";
 const PICK = "Pick a project to see which applies";
 const OFF_HERE = "Disabled in this project";
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -62,15 +66,18 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
     if (!spaced && rank(kind, layer) < 0 && !(kind === "hooks" && layer === "plugin")) continue;
     const id = `${kind}:${key}`;
     let g = groups.get(id);
-    if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set(), sites: new Map(), plugins: new Set() }));
-    if (layer === "plugin" && i.fromPlugin) g.plugins.add(i.fromPlugin);
+    if (!g) groups.set(id, (g = { kind, name, sources: new Map(), projects: new Set(), sites: new Map(), plugins: new Map() }));
     if (i.project && (layer === "project-shared" || layer === "project-local")) {
       g.projects.add(i.project);
       g.sites.set(`${layer}\0${i.project}`, { layer, project: i.project });
     }
-    if (g.sources.has(layer)) continue;
     const record = layer === "plugin" && i.fromPlugin ? records.get(i.fromPlugin) : undefined;
-    const off = record && pluginOff(record) ? "Plugin disabled here" : layer === "plugin" && kind === "mcp" ? stateOff(states.get(name)) : undefined;
+    const disabled = !!record && pluginOff(record);
+    if (layer === "plugin" && i.fromPlugin) g.plugins.set(i.fromPlugin, disabled);
+    const off = disabled ? PLUGIN_OFF : layer === "plugin" && kind === "mcp" ? stateOff(states.get(name)) : undefined;
+    // one layer is one source: a later item only replaces an off source with an on one
+    const prev = g.sources.get(layer);
+    if (prev && !(prev.off && !off)) continue;
     g.sources.set(layer, { layer, value: i.value, ...(off ? { off } : {}) });
   }
 
@@ -91,7 +98,7 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
         : kind === "mcp" ? stateOff(states.get(name)) : undefined;
     const note = strict ?? (open ? PICK : undefined);
     // an entry that two plugins both provide belongs to neither
-    const plugin = sources.length === 1 && sources[0].layer === "plugin" && plugins.size === 1 ? [...plugins][0] : undefined;
+    const plugin = sources.length === 1 && sources[0].layer === "plugin" && plugins.size === 1 ? [...plugins.keys()][0] : undefined;
     return {
       id, kind, name, mode,
       sources: sources.map((s) => s.layer),
@@ -101,6 +108,8 @@ export function relations(items: Item[], plugins: Plugin[], project?: string): E
       ...(off ? { off: { reason: off } } : {}),
       ...(note ? { note } : {}),
       ...(plugin ? { plugin } : {}),
+      plugins: [...plugins.keys()].sort(cmp),
+      offPlugins: [...plugins].filter(([, d]) => d).map(([p]) => p).sort(cmp),
       projects: [...projects].sort(cmp),
       projectSources: [...sites].sort(([a], [b]) => cmp(a, b)).map(([, s]) => s),
     };

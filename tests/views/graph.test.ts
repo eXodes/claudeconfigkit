@@ -125,6 +125,32 @@ describe("graph", () => {
     }
   });
 
+  describe("a hook that several plugins provide", () => {
+    const hook = (name: string, fromPlugin: string) => item({ kind: "hook", name, layer: "plugin", fromPlugin });
+    const list: Plugin[] = [{ id: "a@m", source: "marketplace", enabled: false }];
+
+    it("stays one node, on while any plugin is on, provided by each plugin", () => {
+      const g = graph([hook("Stop", "a@m"), hook("Stop", "b@m")], list, opts);
+      expect(node(g, "entry:hooks:Stop")?.state).toBeUndefined();
+      expect(edges(g)).toEqual(["entry:plugins:a@m>entry:hooks:Stop:provides", "entry:plugins:b@m>entry:hooks:Stop:provides", "src:plugin>entry:hooks:Stop:loads"]);
+      expect(node(g, "entry:plugins:a@m")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
+      expect(node(g, "entry:plugins:b@m")?.state).toBeUndefined();
+      const h = graph([hook("Stop", "a@m"), hook("Stop", "b@m")], list, { ...opts, showOff: false });
+      expect(edges(h)).toEqual(["entry:plugins:b@m>entry:hooks:Stop:provides", "src:plugin>entry:hooks:Stop:loads"]);
+      expect(node(h, "entry:plugins:a@m")).toBeUndefined();
+    });
+
+    it("keeps the Plugin source edge next to a global hook of the same event", () => {
+      const g = graph([item({ kind: "hook", name: "SessionStart" }), hook("SessionStart", "a@m"), hook("SessionStart", "b@m")], list, opts);
+      expect(edges(g)).toEqual([
+        "entry:plugins:a@m>entry:hooks:SessionStart:provides",
+        "entry:plugins:b@m>entry:hooks:SessionStart:provides",
+        "src:global>entry:hooks:SessionStart:loads",
+        "src:plugin>entry:hooks:SessionStart:loads",
+      ]);
+    });
+  });
+
   describe("plugin folding", () => {
     const fmt = { layer: "plugin", fromPlugin: "fmt@acme" } as const;
     const lint = { layer: "plugin", fromPlugin: "lint@acme" } as const;
