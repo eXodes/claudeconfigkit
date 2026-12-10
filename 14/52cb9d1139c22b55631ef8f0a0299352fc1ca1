@@ -1,0 +1,25 @@
+src/components/Overview.svelte
+  s_a8a07da30389ce::t_9cb7b1209ec252 58
+  s_a8a07da30389ce::t_2d4f90f6f41621 140-142
+  s_a8a07da30389ce::t_1869b282e314d5 143
+tests/mock/main.ts
+  s_a8a07da30389ce::t_e1ca26b3e2cfaa 203-209
+src/components/ProposalCard.svelte
+  s_a8a07da30389ce::t_2d4f90f6f41621 84-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1452cb9d1139c22b55631ef8f0a0299352fc1ca1",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
