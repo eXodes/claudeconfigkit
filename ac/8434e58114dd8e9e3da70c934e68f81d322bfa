@@ -1,0 +1,26 @@
+src/lib/views/layout.ts
+  s_1824ba8a075a70::t_9d417d21290d42 46-48
+  s_1824ba8a075a70::t_9534cae5a46c70 33-35,37-38
+tests/views/layout.test.ts
+  s_1824ba8a075a70::t_683de6b207bf91 32,35-38,41-43
+  s_1824ba8a075a70::t_9d417d21290d42 33-34,39
+  s_1824ba8a075a70::t_fcbef59f08dbca 40
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_6f3a63a4e82d6e 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ac8434e58114dd8e9e3da70c934e68f81d322bfa",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
