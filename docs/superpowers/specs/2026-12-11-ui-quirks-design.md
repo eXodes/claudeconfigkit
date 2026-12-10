@@ -25,3 +25,28 @@ Four small UI fixes. Quick open is renamed and moved so it reads as navigation, 
 
 ## Left to the builder
 Exact spacing of the sidebar button (match idle link padding), and the icon (existing `search`).
+
+## Addendum: group labels and landing preview
+
+### Intent
+Tree group labels (Plugins, Projects, a user's label groups, Other) read as headings above the sections they hold. The landing preview and the README screenshot show the app as it is now.
+
+### Goals
+- Group labels render uppercase.
+- The landing preview's Global rows show the globe mark, as the real tree does.
+- `docs/screenshot.png` is regenerated from the preview, so it shows Find config.
+
+### Non-goals
+- No letter-spacing, no change to section, group or Inspector labels, no change to the label strings.
+
+### Constraints
+- DESIGN.md says "No uppercase or tracked labels" (Typography and Don'ts). It gets one exception: tree group labels, at `xs`, weight 600, `text-2`, uppercase only.
+- The preview's own rule stays true: marks show only in a section whose rows come from more than one layer. The Global section gets one claude.ai connector row so it mixes.
+- The screenshot keeps the transparent background and the 1000x900 at 2x capture, clipped to `.preview` plus 24px.
+
+### Approaches
+- **Uppercase:** `text-transform: uppercase` on `.grp` (chosen) vs uppercase strings in `tree.ts`. CSS keeps search, tests and screen reader text unchanged.
+- **Marks:** add the marks and a mixing row to the sample data (chosen) vs mark every Global row with no mixing row, which would contradict the preview's comment and the real app.
+
+### Left to the builder
+If the extra row overflows the preview's fixed height, drop a row elsewhere rather than resize the preview.
