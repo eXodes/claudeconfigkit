@@ -1,0 +1,28 @@
+docs/config-relationships.md
+  s_1824ba8a075a70::t_2d31f2b7fedff8 145
+  s_1824ba8a075a70::t_b804c561060778 57
+  s_1824ba8a075a70::t_6845e9e1c3cdd0 61
+  s_1824ba8a075a70::t_83d240150530fa 130
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_a606505c972a7a 120,122-123
+  s_1824ba8a075a70::t_ffed5ffa0664e3 128
+  s_1824ba8a075a70::t_cc4b2f4051d701 130
+  s_1824ba8a075a70::t_4487644d897d5f 138,142
+  s_1824ba8a075a70::t_b1bd4d82b2c923 148-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0a55dee871ea188964d34b117a5c25f9ae813aa",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
