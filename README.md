@@ -99,6 +99,15 @@ Changes follow the [superpowers](https://github.com/obra/superpowers) workflow d
 claude plugin install superpowers@claude-plugins-official --scope project
 ```
 
+The repo also enables the official [Svelte plugin](https://svelte.dev/docs/ai/claude-plugin) (Svelte MCP server, Svelte 5 skills and a `.svelte` editing agent). Claude Code offers to install it when you trust the repo. If you skipped the prompt, run:
+
+```sh
+claude plugin marketplace add sveltejs/ai-tools
+claude plugin install svelte@svelte --scope project
+```
+
+Its language server needs `svelteserver` on your PATH (`npm i -g svelte-language-server`); the rest works without it.
+
 ```sh
 npm ci
 npm run check      # svelte-check, 0 errors and warnings
