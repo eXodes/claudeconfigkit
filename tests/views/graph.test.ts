@@ -131,21 +131,20 @@ describe("graph", () => {
     it("stays one node, on while any plugin is on, provided by each plugin", () => {
       const g = graph([hook("Stop", "a@m"), hook("Stop", "b@m")], list, opts);
       expect(node(g, "entry:hooks:Stop")?.state).toBeUndefined();
-      expect(edges(g)).toEqual(["entry:plugins:a@m>entry:hooks:Stop:provides", "entry:plugins:b@m>entry:hooks:Stop:provides", "src:plugin>entry:hooks:Stop:loads"]);
+      expect(edges(g)).toEqual(["entry:plugins:a@m>entry:hooks:Stop:provides", "entry:plugins:b@m>entry:hooks:Stop:provides"]);
       expect(node(g, "entry:plugins:a@m")).toMatchObject({ state: "off", reason: "Plugin disabled here" });
       expect(node(g, "entry:plugins:b@m")?.state).toBeUndefined();
       const h = graph([hook("Stop", "a@m"), hook("Stop", "b@m")], list, { ...opts, showOff: false });
-      expect(edges(h)).toEqual(["entry:plugins:b@m>entry:hooks:Stop:provides", "src:plugin>entry:hooks:Stop:loads"]);
+      expect(edges(h)).toEqual(["entry:plugins:b@m>entry:hooks:Stop:provides"]);
       expect(node(h, "entry:plugins:a@m")).toBeUndefined();
     });
 
-    it("keeps the Plugin source edge next to a global hook of the same event", () => {
+    it("links to its plugins and the global source, never a Plugin source, next to a global hook of the same event", () => {
       const g = graph([item({ kind: "hook", name: "SessionStart" }), hook("SessionStart", "a@m"), hook("SessionStart", "b@m")], list, opts);
       expect(edges(g)).toEqual([
         "entry:plugins:a@m>entry:hooks:SessionStart:provides",
         "entry:plugins:b@m>entry:hooks:SessionStart:provides",
         "src:global>entry:hooks:SessionStart:loads",
-        "src:plugin>entry:hooks:SessionStart:loads",
       ]);
     });
   });
@@ -191,12 +190,12 @@ describe("graph", () => {
     it("does not fold a plugin agent that another source also defines", () => {
       const g = graph(its, [], opts);
       expect(node(g, "entry:agents:reviewer")).toMatchObject({ winner: "project-shared", beaten: 1 });
-      expect(into(g, "entry:agents:reviewer")).toEqual(["src:plugin>entry:agents:reviewer:beaten", "src:project-shared:/p>entry:agents:reviewer:applies"]);
+      expect(into(g, "entry:agents:reviewer")).toEqual(["entry:plugins:fmt@acme>entry:agents:reviewer:beaten", "src:project-shared:/p>entry:agents:reviewer:applies"]);
     });
 
-    it("draws nothing from the Plugin source to a folded node or a member", () => {
+    it("has no Plugin source at all", () => {
       for (const g of [graph(its, [], opts), graph(its, [], { ...opts, expanded: "fmt@acme" })])
-        expect(g.edges.filter((e) => e.from === "src:plugin").map((e) => e.to)).toEqual(["entry:agents:reviewer"]);
+        expect(g.nodes.some((n) => n.id === "src:plugin")).toBe(false);
     });
 
     it("unfolds the expanded plugin into one node per member and leaves others folded", () => {
@@ -248,14 +247,13 @@ describe("synced plugins", () => {
     expect(edges(g).filter((e) => e.startsWith("src:") && e.includes("fmt@acme"))).toEqual([]);
   });
 
-  it("load a hook that only synced plugins provide from claude.ai, and one shared with a marketplace plugin from both", () => {
-    const hook = (name: string, o: typeof cloud | typeof market | { layer: "plugin"; fromPlugin: string }) => item({ kind: "hook", name, ...o });
-    const its = [hook("Stop", cloud), hook("Stop", { layer: "plugin", fromPlugin: "dev@synced" }), hook("Start", cloud), hook("Start", market)];
-    const e = edges(graph(its, [], opts)).filter((x) => x.startsWith("src:"));
-    expect(e).toContain("src:claude-ai>entry:hooks:Stop:loads");
-    expect(e).not.toContain("src:plugin>entry:hooks:Stop:loads");
-    expect(e).toContain("src:claude-ai>entry:hooks:Start:loads");
-    expect(e).toContain("src:plugin>entry:hooks:Start:loads");
+  it("draw no Plugin source: what several plugins provide links to those plugins only", () => {
+    const hook = (name: string, o: { layer: "plugin"; fromPlugin: string }) => item({ kind: "hook", name, ...o });
+    const g = graph([hook("Stop", cloud), hook("Stop", market), item({ kind: "agent", name: "rev", ...cloud }), item({ kind: "agent", name: "rev", ...shared })], [], opts);
+    expect(g.nodes.some((n) => n.id === "src:plugin")).toBe(false);
+    expect(edges(g).filter((e) => e.includes("entry:hooks:Stop"))).toEqual(["entry:plugins:fmt@acme>entry:hooks:Stop:provides", "entry:plugins:ops@synced>entry:hooks:Stop:provides"]);
+    // an agent a project agent beats is beaten from its plugin
+    expect(edges(g)).toContain("entry:plugins:ops@synced>entry:agents:rev:beaten");
   });
 });
 

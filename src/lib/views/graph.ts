@@ -88,19 +88,23 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
         if (off) offOwners.add(p);
         edge(`entry:plugins:${p}`, id, "provides");
       }
-    // what only synced plugins provide loads from claude.ai; what a marketplace plugin also provides still loads from Plugin
-    const layers = e.sources.flatMap((l): LayerKey[] => {
-      if (l !== "plugin" || !e.plugins.length) return [l];
-      const cloud = e.plugins.some(synced);
-      return e.plugins.every(synced) ? ["claude-ai"] : cloud ? ["plugin", "claude-ai"] : [l];
-    });
-    for (const layer of layers) {
+    for (const layer of e.sources) {
       // with a winner, a source that neither applies nor is beaten is off and draws nothing;
       // without one, an off source draws nothing unless the whole entry is off and still shown
       const kind: Edge["kind"] | undefined = e.winner
         ? layer === e.winner ? "applies" : e.beaten.includes(layer) ? "beaten" : undefined
         : e.off || !e.offSources.includes(layer) ? "loads" : undefined;
       if (!kind) continue;
+      // plugins come from every layer, so there is no Plugin source: what a plugin provides links to the plugins themselves
+      if (layer === "plugin") {
+        if (e.plugins.length > 1 && kind === "loads") continue;
+        for (const p of e.plugins) {
+          if (e.offPlugins.includes(p) && !opts.showOff) continue;
+          owners.add(p);
+          edge(`entry:plugins:${p}`, id, kind);
+        }
+        continue;
+      }
       const from = isProject(layer) ? e.projectSources.filter((s) => s.layer === layer).map((s) => source(layer, s.project)) : [source(layer)];
       for (const f of from) edge(f, id, kind);
     }
@@ -193,7 +197,7 @@ export function rule(g: G, n: Node): string | undefined {
   // checked before the note: "pick a project" means nothing where every source counts anyway
   if (RULES[kind].mode === "all") return "All of these run; none overrides another.";
   if (RULES[kind].namespaced && rest.length > 1) return "A plugin's own entries carry the plugin's name, so they never clash with others.";
-  if (kind === "mcp" && (n.plugin || from("src:plugin", "src:claude-ai")))
+  if (kind === "mcp" && (n.plugin || (into.length > 0 && into.every((e) => e.from === "src:claude-ai" || e.from.startsWith("entry:plugins:")))))
     return "Plugin servers and claude.ai connectors are matched by endpoint, not name; Map does not compare endpoints, so this one never beats or loses to another.";
   if (n.note) return n.note;
   return `The first source in this order applies: ${order(kind)}.`;
