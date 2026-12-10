@@ -17,6 +17,17 @@ describe("runTurn", () => {
     expect(t.error).toBeTruthy();
     expect(sample).not.toHaveBeenCalled();
   });
+
+  it("a read_item event records the item id", async () => {
+    const t = newTurn(0, "q");
+    const sample = async (_m: unknown, opts: { tools: { name: string; execute: (i: unknown) => Promise<unknown> }[] }) => {
+      for (const [name, input] of [["read_item", { item_id: "x" }], ["list_items", {}]] as const) await opts.tools.find((x) => x.name === name)!.execute(input).catch(() => {});
+      return { text: "", truncated: false, modelApplied: "m" };
+    };
+    await runTurn(t, sample as never, [], {}, new AbortController().signal);
+    expect(t.events[0].itemId).toBe("x");
+    expect(t.events[1].itemId).toBeUndefined();
+  });
 });
 
 describe("buildMessages", () => {

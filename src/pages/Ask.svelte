@@ -17,6 +17,9 @@
   import ProposalGroup from "../components/ProposalGroup.svelte";
   import Markdown from "../components/Markdown.svelte";
   import Icon from "../components/Icon.svelte";
+  import ToolLine from "../components/ToolLine.svelte";
+  import { fly, slide } from "svelte/transition";
+  import { dur } from "../lib/motion";
   import { proposalAnchor, segments } from "../lib/views/segments";
 
   let sample = $state<Sample | null | undefined>(undefined);
@@ -66,7 +69,7 @@
     <p class="muted">Claude is not available here, so Ask Claude is off. Local checks still run.</p>
   {:else}
     {#if scoped}
-      <p class="scope">About <strong>{scoped.name}</strong> <code>{scoped.file}</code> <a href={href("ask")}>Clear</a></p>
+      <p class="scope" transition:slide={{ duration: dur("base") }}>About <strong>{scoped.name}</strong> <code>{scoped.file}</code> <a href={href("ask")}>Clear</a></p>
     {/if}
     {#if !turns.length}
       <div class="empty-state">
@@ -78,12 +81,12 @@
 
     <div class="log">
       {#each turns as t (t.id)}
-        <div class="you"><Markdown text={t.prompt} /></div>
+        <div class="prompt-card" in:fly={{ y: 8, duration: dur("base") }}><Markdown text={t.prompt} /></div>
         {@const segs = segments(t.text, t.events)}
         {@const anchor = proposalAnchor(segs)}
-        <div class="answer">
+        <div class="answer" in:fly={{ y: 8, duration: dur("base") }}>
           {#each segs as s, i}
-            {#if s.t === "text"}<Markdown text={s.v} />{:else}<span class="chip" class:bad={!s.e.ok}>{s.e.label}</span>{/if}
+            {#if s.t === "text"}<Markdown text={s.v} />{:else}<ToolLine e={s.e} />{/if}
             {#if i === anchor}{@render proposed(t)}{/if}
           {:else}
             {#if t.status === "running"}<p class="muted">Thinking…</p>{/if}
@@ -137,15 +140,6 @@
     display: grid;
     gap: var(--s3);
   }
-  .you {
-    justify-self: end;
-    max-width: 80%;
-    padding: var(--s2) var(--s3);
-    border-radius: var(--r-md);
-    background: var(--sel);
-    --text-2: var(--sel-text);
-    --text-3: var(--sel-text);
-  }
   .answer {
     display: grid;
     /* a long unbroken word must wrap, not widen the column past the page */
@@ -153,19 +147,8 @@
     overflow-wrap: anywhere;
     gap: var(--s2);
   }
-  .chip {
+  .answer :global(.tool-line) {
     justify-self: start;
-    padding: 0 var(--s2);
-    border-radius: var(--r-sm);
-    background: var(--sel);
-    --text-2: var(--sel-text);
-    --text-3: var(--sel-text);
-    color: var(--sel-text);
-    font-size: var(--t-sm);
-  }
-  .chip.bad {
-    color: var(--warn);
-    background: var(--warn-bg);
   }
   .compose {
     display: flex;

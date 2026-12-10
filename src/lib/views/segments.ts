@@ -1,4 +1,4 @@
-export type ToolEvent = { name: string; label: string; ok: boolean; at: number };
+export type ToolEvent = { name: string; label: string; ok: boolean; at: number; itemId?: string };
 export type Segment = { t: "text"; v: string } | { t: "tool"; e: ToolEvent };
 
 export function segments(text: string, events: ToolEvent[]): Segment[] {

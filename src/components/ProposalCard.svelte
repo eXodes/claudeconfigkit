@@ -4,13 +4,16 @@
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import type { ProposalEntry } from "../lib/claude/apply";
+  import { markFor } from "../lib/views/layer";
   import DiffView from "./DiffView.svelte";
+  import LayerMark from "./LayerMark.svelte";
 
   let { entry, onapply, ondiscard, selectable = false }: { entry: ProposalEntry; onapply: () => void; ondiscard: () => void; selectable?: boolean } = $props();
 
   const p = $derived(entry.p);
   const status = $derived(entry.status);
   const item = $derived(app.items.find((i) => i.id === p.itemId));
+  const mark = $derived(markFor(app.items, p.file));
   const where = $derived(app.host?.home ? p.file.replace(app.host.home, "~") : p.file);
 </script>
 
@@ -21,7 +24,7 @@
     {/if}
     <div>
       <strong>{item ? `Change ${item.name}` : `Set ${p.keyPath?.join(".") ?? "file"}`}</strong>
-      <code>{where}{#if p.keyPath}{" · "}{p.keyPath.join(".")}{/if}</code>
+      <code>{#if mark}<LayerMark layer={mark} />{" "}{/if}{where}{#if p.keyPath}{" · "}{p.keyPath.join(".")}{/if}</code>
     </div>
     {#if item}<a href={href("home", item.id)}>Open</a>{/if}
   </header>
