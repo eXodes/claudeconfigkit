@@ -101,6 +101,55 @@ Click the row, or its key button, to open a full-width panel under it. Links in 
 - **Managed policy** on a single value: every Claude Code layer's value is struck, and the managed value itself is not shown. Desktop is a separate app, so a Desktop value still shows, owned by Desktop. A key only a managed policy sets shows only the note.
 - Each run of consecutive lines with one layer and state carries one layer mark, centred against the run, read as "Global, applies" or "Global, overridden".
 
+## Map
+
+A graph of which source supplies each entry. The rules behind it are in `docs/config-relationships.md`; `src/lib/views/relations.ts` applies them and `src/lib/views/graph.ts` turns the result into nodes and edges. Looks are in `DESIGN.md`.
+
+### Columns
+
+- **Sources:** one node per layer that defines something: Managed, Project local, Project, Global, Plugin, claude.ai and Claude Desktop. Sorted by rank (the MCP order, shown as 1, 2, 3 on the node), then by name. Claude Desktop has no rank and sorts last.
+- **One column per kind:** Memory, Settings, MCP servers, Plugins, Skills and commands, Agents. Hooks sit in Settings and commands in Skills. A kind with no entries has no column.
+- **Order inside a column:** by the mean row of the entry's sources, so entries line up with their sources; ties by name.
+
+### Edges and winners
+
+- **Applies:** from the winning source, in its hue. One per entry.
+- **Beaten:** dashed grey, from a source that sets the entry but lost. The entry shows `+N` for N beaten sources. A source that is off draws nothing.
+- **Loads or merges:** thin solid lines from every source, for a kind where nothing is beaten: memory and hooks load, a merged settings key merges. The entry has no winner and is hollow.
+- **Override kinds** (MCP servers, plugins, skills, agents, commands, settings keys taken whole): the highest source that is not off wins, by the order in `docs/config-relationships.md`.
+- **Entries without a winner:** a settings key where the rule is unverified or the strictest value wins (the detail line says which), and any entry a project defines when All projects is chosen.
+- **Namespaced plugin entries** (`plugin:name`) never meet another source, so they have no beaten edges.
+- **Claude Desktop** loads its own MCP servers. Its node draws loads edges only and takes no part in who wins.
+- **Off entries** (a disabled plugin, a server disabled in the project) keep their winner chip but are hollow, struck through and tagged `off`; the detail line gives the reason.
+
+### All projects and one project
+
+- **All projects** shows every visible project. Each project gets its own Project and Project local node, labelled with the project name. Which entry applies depends on the project, so an entry a project defines has no winner; the detail line says "Pick a project to see which applies".
+- **One project** shows that project's nodes and the Global, Managed and other sources that reach it. Winners are resolved for that project. "Show disabled" (on by default) hides off entries when cleared. The checkbox appears only with a project chosen.
+- A hidden project, and a plugin installed only in hidden projects, are left out.
+- Changing the project clears the selection and fits the map again.
+
+### Selection and highlight
+
+- Hover or focus a node to highlight it with everything linked to it, up and down the edges; the rest fades. Click, Enter or Space pins the node. Click it again, click empty space or press Escape to clear.
+- The detail line above the map names the node, which layers apply, which it beats, which it loads or merges from, the off reason, the rule in one sentence, and an "Open on Home" link for a pinned entry. It reserves two lines, so the map does not shift.
+- Node labels cut first; the full name is in the node's tooltip and the detail line.
+- Search dims nodes whose name does not match, keeping their linked nodes lit. "Conflicts only" lights entries that have a beaten source. With neither a match nor a conflict the page says "No match" or "No conflicts". Search and the filters clear the pinned node.
+
+### Kind filter
+
+The Kind select keeps one column and the sources that feed it. It lists only kinds that have entries. Changing it clears the selection.
+
+### Zoom and pan
+
+- **Range:** 50% to 200%, in steps of 10%.
+- **Fit:** the largest zoom, at most 100%, at which the whole graph fits the box. Fit scrolls to the top left.
+- **Reset:** the map fits when the page opens, again when the project changes, and when Fit or the percentage button is pressed. The Kind select, search and filters do not reset it.
+- **Controls:** `−`, the percentage, `+` and `Fit`, in the toolbar. They disable at the limits.
+- **Wheel and pinch:** hold Ctrl or Cmd and scroll, or pinch on a trackpad, to zoom one step per 50 units of scroll. The point under the pointer stays put. A plain wheel scrolls.
+- **Keys:** with the graph box focused, `+` or `=` zooms in, `-` zooms out and `0` fits. Escape clears the pinned node.
+- **Pan:** scroll the box; the map has no drag.
+
 ## Lists
 
 ### Rows with nothing to open

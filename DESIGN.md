@@ -215,7 +215,7 @@ Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) m
 | Secondary | `#57534a` (`grey-600`) | `#cfc9b8` (`grey-300`) | `text-2` |
 | Faint | `#716c61` (`grey-550`) | `#969084` (`grey-500`) | `text-3` |
 | Line | `#e3dfd3` (`grey-200`) | `#3b3934` (`grey-700`) | `line`: hairlines and hollow outlines |
-| Terracotta | `#c96442` (`accent-500`) | `#d9774f` (`accent-400`) | `accent`: focus ring, selected tab, progress fill, Map override edges |
+| Terracotta | `#c96442` (`accent-500`) | `#d9774f` (`accent-400`) | `accent`: focus ring, selected tab, progress fill |
 | Terracotta, deep | `#a84f32` (`accent-600`) | `#d9774f` (`accent-400`) | `primary`, `link` |
 | Selection | `#f4e3db` (`accent-100`) with `#4a3328` (`accent-700`) text | `#4a3328` (`accent-700`) with `text` | `sel`, `sel-text` |
 
@@ -366,6 +366,26 @@ Where several layers set one value, the Inspector "Layers" section and the Effec
 - **Not colour alone.** A fill always sits with the layer icon and name, and the Inspector row says "applies". Screen readers hear ", applies" or ", overridden" after the layer.
 - **Forced colours** drop the tint, so an applying row or cell gets a 2px `CanvasText` outline inset by 2px, and an owned detail line a 3px `CanvasText` left border; a lost line keeps its strike-through.
 - **Hollow outlines** are decoration only, so their low contrast is fine: layer identity comes from the icon and the name.
+
+### Map
+
+The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then one column per kind. Nodes are 24px tall rows at `xs`; edges are curves from a source to the entries it feeds. Which entry gets which state is in `@docs/ui-behaviour.md`; this is how each looks.
+
+| Part | Look |
+|---|---|
+| Source node | `panel` fill, 1.5px stroke in the layer hue, a layer chip at the left (see Layer mark), the name, and the rank number at the right where the layer ranks (Claude Desktop has none) |
+| Winning entry | The winner's chip at the left, a fill of the layer hue mixed 18% into `bg`, no stroke. The chip takes no fill of its own, since the tint carries the hue |
+| No winner, or off | Hollow: `panel` fill and 1px `line` stroke. An off entry has the tag `off` at the right and its name in `text-2`, struck through |
+| Beaten count | `+N` at the right of the entry, `text-2`, for the sources the winner beat |
+| Applies edge | 1.8px, in the winner's hue |
+| Beaten edge | 1.2px, dashed `5 3`, in `text-3` |
+| Loads or merges edge | 1px solid `text-3` |
+
+- Labels truncate first, since the chip and the tag never shrink. The full name is in the node's `title` and the detail line.
+- Hover, focus and a pinned node take `sel` with `sel-text`. Nodes and edges outside the highlighted set fade to 15%.
+- Never colour alone: every hue sits beside a chip icon, and forced colours give a winning entry a 2px `CanvasText` outline.
+- Zoom controls sit at the right of the toolbar as one group of native buttons: `−`, the current percentage (it also fits the map), `+` and `Fit`. `−` and `+` disable at the 50% and 200% limits. The graph box takes focus and the same actions on `-`, `+` and `0`.
+- A legend under the map names the three edges, the winner tint and the hollow node, each with a swatch.
 
 ### Icons
 
