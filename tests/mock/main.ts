@@ -176,6 +176,9 @@ const sample: Sample = async (_input: string | SampleMessage[], o: SampleOptions
     await call("propose_change", { item_id: find("model", "global"), new_value: "opus", reason: "Match the managed model" });
     await call("propose_change", { item_id: find("outputStyle", "global"), new_value: "Learning", reason: "Same style as the project" });
     await call("propose_change", { item_id: find("cleanupPeriodDays", "project-shared"), new_value: 30, reason: "Keep history longer" });
+    // A key that does not exist yet (a card with no item), and a file that is not tracked (refused, shown as a callout).
+    await call("propose_change", { file: `${APP}/.claude/settings.local.json`, key_path: ["spinnerTipsEnabled"], new_value: false, reason: "Turn the tips off here" });
+    await call("propose_change", { file: `${H}/work/gone/.claude/settings.json`, key_path: ["model"], new_value: "opus", reason: "Set it for the old project" });
   } else {
     await call("list_items", { query: "model" });
     await say("Nothing else needs changing. The **managed** layer wins for `model`.");
@@ -188,27 +191,28 @@ Object.assign(window, {
   claude: { use: async (name: string) => (name === "desktop" ? desktop : name === "sample" ? sample : null) },
   mockApp: app,
 });
-// Timeline: the clock steps back three days so entries show different ages.
+// Timeline: entries take their time from Date.now, so it is held in the past while the history is seeded.
+const realNow = Date.now.bind(Date);
 const DAY = 86_400_000;
-let clock: number | null = Date.now() - 3 * DAY;
-host.now = () => clock ?? Date.now();
+let clock: number | null = realNow() - 3 * DAY;
+Date.now = () => clock ?? realNow();
 await import("../../src/main");
 
 // Once the app is ready: a tool change, an editor change, an outside edit of several files (one removed),
 // a second outside edit, and an entry for a file that is no longer tracked.
 while (app.phase !== "ready") await wait(50);
-clock = Date.now() - 2 * DAY;
+clock = realNow() - 2 * DAY;
 await app.writeKey(`${H}/.claude/settings.json`, ["outputStyle"], "Concise", "Explanatory", "claude", "Make answers shorter");
-clock = Date.now() - DAY;
+clock = realNow() - DAY;
 await app.writeKey(`${APP}/.claude/settings.json`, ["cleanupPeriodDays"], 14, 7, "editor");
-clock = Date.now() - 3 * 3_600_000;
+clock = realNow() - 3 * 3_600_000;
 await host.write(`${APP}/CLAUDE.md`, "# App\n\nUse pnpm.\n");
 await host.write(`${H}/.claude/CLAUDE.md`, "# Global rules\n\nBe brief.\n");
 await host.remove(`${APP}/CLAUDE.local.md`);
 await app.tick();
-clock = Date.now() - 600_000;
+clock = realNow() - 600_000;
 await host.write(`${APP}/.claude/settings.local.json`, j({ ...read(`${APP}/.claude/settings.local.json`), theme: "light" }));
 await app.tick();
-clock = Date.now() - 60_000;
+clock = realNow() - 60_000;
 await app.store.append({ source: "editor", files: [{ path: `${H}/work/gone/.claude/settings.json`, keyPath: ["model"], before: null, after: await app.store.put('"opus"') }] });
 clock = null;
