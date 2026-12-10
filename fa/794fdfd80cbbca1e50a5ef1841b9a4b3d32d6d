@@ -1,0 +1,30 @@
+src/lib/views/motion.ts
+  s_1824ba8a075a70::t_0d25c6083a9cce 1-9
+DESIGN.md
+  s_1824ba8a075a70::t_297a7998ea3056 293-294
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_479f857116b395 118
+tests/views/motion.test.ts
+  s_1824ba8a075a70::t_d9e87fca781b63 1-25
+CLAUDE.md
+  s_1824ba8a075a70::t_405a1d17b0f9a7 82
+src/pages/Map.svelte
+  s_1824ba8a075a70::t_d28574e1fb110c 2-4,10,94-152,208,217
+  s_1824ba8a075a70::t_9f9c202946f4c7 338-339,347,354-379,385-386,419
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa794fdfd80cbbca1e50a5ef1841b9a4b3d32d6d",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
