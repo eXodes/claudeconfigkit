@@ -10,6 +10,10 @@ import { paths } from "../platform/paths";
 import { extensionFiles, MAX_BYTES, readText, type Layer, type Tracked } from "./tracked";
 
 export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "plugin-state" | "skill" | "skill-state" | "agent" | "command" | "memory" | "extension";
+export const KIND_LABEL: Record<Kind, string> = {
+  setting: "Setting", hook: "Hook", mcp: "MCP Server", "mcp-state": "MCP State", plugin: "Plugin", "plugin-state": "Plugin State",
+  skill: "Skill", "skill-state": "Skill State", agent: "Agent", command: "Command", memory: "Memory", extension: "Extension",
+};
 export type Item = {
   id: string; kind: Kind; name: string; layer: Layer; project?: string; file: string;
   keyPath?: string[]; value: unknown; readonly: boolean; fromPlugin?: string; pluginRoot?: string; error?: string; disabled?: boolean;

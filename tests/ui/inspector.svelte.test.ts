@@ -36,6 +36,24 @@ it("reads the applying layer row with a pause before applies", () => {
   expect(document.querySelector("li.beaten .name")!.textContent).toBe("Global, overridden");
 });
 
+it("keeps the layer mark and its space out of the Overridden by link", () => {
+  const setting = (layer: Item["layer"], value: string): Item => ({
+    id: layer, kind: "setting", name: "model", layer, file: `/${layer}`, value, readonly: false, ...(layer === "global" ? {} : { project: "/p" }),
+  });
+  const before = app.prefs.projects;
+  app.prefs.projects = ["/p"];
+  try {
+    definedIn([setting("global", "sonnet"), setting("project-shared", "opus")], setting("global", "sonnet"));
+  } finally {
+    app.prefs.projects = before;
+  }
+  const dd = [...document.querySelectorAll("dt")].find((d) => d.textContent === "Overridden by")!.nextElementSibling!;
+  const link = dd.querySelector("a")!;
+  expect(link.querySelector(".layer-chip")).toBeNull();
+  expect(link.textContent).toBe(link.textContent!.trim());
+  expect(dd.querySelector(".layer-chip")!.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it("links a project's server state to the server definition", () => {
   const link = definedIn([state, definition])!.querySelector("a")!;
   expect(link.getAttribute("href")).toBe(href("home", definition.id));
@@ -151,6 +169,13 @@ const show = (item: Item, more: Item[] = []) => {
   flushSync();
 };
 const labels = () => [...document.querySelectorAll("dt")].map((d) => d.textContent);
+
+it("badge shows the kind in Title Case", () => {
+  show(state);
+  const badges = [...document.querySelectorAll(".badge")].map((b) => b.textContent);
+  expect(badges).toContain("MCP State");
+  expect(badges).not.toContain("mcp-state");
+});
 
 it("shows details and keeps the raw value closed", () => {
   show({ ...definition, value: { command: "npx" } });

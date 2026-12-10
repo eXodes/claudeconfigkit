@@ -23,6 +23,11 @@ function setup() {
   return { props, toggle, all };
 }
 
+it("has no quick open button", () => {
+  setup();
+  expect([...document.querySelectorAll("button")].filter((b) => /Quick open|Find config/.test(b.textContent!))).toEqual([]);
+});
+
 it("starts collapsed; expand and collapse all drive every section and group", () => {
   const { toggle, all } = setup();
   expect(all().length).toBeGreaterThan(1);

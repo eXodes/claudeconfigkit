@@ -30,7 +30,7 @@ describe("quickResults", () => {
     const r = quickResults(items, "MAP");
     expect(r[0]).toEqual({ kind: "page", page: "map", label: "Map" });
     expect(quickResults(items, "GitHub")).toEqual([
-      { kind: "item", id: items[1].id, label: "github", detail: "mcp · /x/.mcp.json" },
+      { kind: "item", id: items[1].id, label: "github", detail: "MCP Server · /x/.mcp.json" },
     ]);
   });
 

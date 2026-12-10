@@ -402,7 +402,7 @@ test("page title and Inspector item name use the serif, and no label is uppercas
   expect(inspector).toContain("font-family: var(--serif)");
   expect(inspector).toContain("letter-spacing: -0.01em");
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(svelte|css)$/.test(f));
-  for (const file of files) expect(readFileSync(`src/${file}`, "utf8"), file).not.toMatch(/text-transform:\s*uppercase/);
+  for (const file of files) expect(readFileSync(`src/${file}`, "utf8").replace(/\n  \.grp \{[^}]*\}/, ""), file).not.toMatch(/text-transform:\s*uppercase/);
 });
 
 /** Bodies of the Inspector rules whose selector passes `match`; throws when none does, so an assertion cannot pass on nothing. */
@@ -530,4 +530,23 @@ test("the Effective detail row shows owned lines in one block and slides with du
   expect(effectiveRule(".gutter :global(.layer-chip)")).toMatch(/background:\s*none/);
   expect(style).not.toMatch(/(^|[\s,{])\.(block|grid)\b/);
   expect(style).not.toMatch(/[\d.]m?s\b/);
+});
+
+test("clickable elements show a pointer", () => {
+  const rule = (sel: string) => appCss.match(new RegExp(`(?:^|\\n)${sel.replace(/[()[\]]/g, "\\$&")} \{([^}]*)\}`))?.[1] ?? "";
+  expect(rule(":where(button)")).toMatch(/cursor:\s*pointer/);
+  expect(rule("summary")).toMatch(/cursor:\s*pointer/);
+  const shared = appCss.match(/:where\(([^{]*)\) \{\s*cursor: pointer;\s*\}/)?.[1] ?? "";
+  for (const s of ["select", "[role=\"option\"]", "a[href]", 'input[type="checkbox"]', 'input[type="radio"]', "label:has("]) expect(shared).toContain(s);
+  const off = appCss.match(/:where\(([^{]*)\) \{\s*cursor: default;\s*\}/g)?.join(" ") ?? "";
+  for (const s of ["button:disabled", "select:disabled", 'input[type="checkbox"]:disabled', 'input[type="radio"]:disabled', "label:has(> input:disabled)"]) expect(off).toContain(s);
+  expect(rule(":where(button)")).not.toMatch(/cursor:\s*default/);
+  expect(rule("summary")).not.toMatch(/cursor:\s*default/);
+});
+
+test("tree group labels are uppercase and DESIGN.md names the exception", () => {
+  const rule = readFileSync("src/components/Tree.svelte", "utf8").match(/\n  \.grp \{([^}]*)\}/)?.[1] ?? "";
+  expect(rule).toMatch(/text-transform:\s*uppercase/);
+  expect(rule).not.toMatch(/letter-spacing/);
+  expect(readFileSync("DESIGN.md", "utf8")).toContain("tree group labels");
 });

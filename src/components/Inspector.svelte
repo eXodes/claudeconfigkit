@@ -8,7 +8,7 @@
   import { definitionOf } from "../lib/views/tree";
   import { details } from "../lib/views/details";
   import { SKILL_MODES, type SkillState } from "../lib/scan/skill-state";
-  import type { Item } from "../lib/scan/model";
+  import { KIND_LABEL, type Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
   import { itemLayer, layerMark } from "../lib/views/layer";
@@ -114,7 +114,7 @@
     <h2>{item.name}</h2>
     <p class="meta">
       <LayerMark layer={itemLayer(item)} />
-      <span class="badge">{item.kind}</span>
+      <span class="badge">{KIND_LABEL[item.kind]}</span>
       {#if item.disabled}<span class="badge warn">disabled</span>{:else if mode !== "on"}<span class="badge">{SKILL_MODES[mode]}</span>{/if}
     </p>
     {#if description}<p class="desc">{#if meta?.deprecated}<b>Deprecated.</b> {/if}{description}</p>{/if}
@@ -174,7 +174,7 @@
       <dt class="faint">Overridden by</dt>
       <dd>
         {#each overrides as o}
-          <a href={href("home", o.itemId)}><LayerMark layer={o.layer} decorative /> {LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
+          <LayerMark layer={o.layer} decorative /> <a href={href("home", o.itemId)}>{LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
         {/each}
       </dd>
     {/if}

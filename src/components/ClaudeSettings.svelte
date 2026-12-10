@@ -233,7 +233,6 @@
     color: var(--text-2);
   }
   summary {
-    cursor: default;
     font-size: var(--t-sm);
     font-weight: 600;
     color: var(--text-2);

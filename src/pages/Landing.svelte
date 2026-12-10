@@ -4,6 +4,7 @@
   import { iconSvg } from "../lib/icon";
   import { desktopLink } from "../lib/platform/desktop-link";
   import { PAGES } from "../lib/router.svelte";
+  import { KIND_LABEL } from "../lib/scan/model";
   import { layerMark, type LayerKey } from "../lib/views/layer";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
@@ -68,7 +69,14 @@
   // Sample data for the preview, shaped like the Home view with a project setting selected.
   // A layer shows only in sections whose rows come from more than one layer, as in the app.
   const TREE: [string, [string, [string, string?, LayerKey?, boolean?][]][]][] = [
-    ["Global", [["Settings", [["model"], ["permissions"], ["env"]]], ["Hooks", [["PreToolUse", "error"]]]]],
+    [
+      "Global",
+      [
+        ["Settings", [["model", undefined, "global"], ["permissions", undefined, "global"], ["env", undefined, "global"]]],
+        ["Hooks", [["PreToolUse", "error", "global"]]],
+        ["MCP servers", [["claude.ai Drive", undefined, "claude-ai"]]],
+      ],
+    ],
     [
       "acme-web",
       [
@@ -95,7 +103,7 @@
     ["Preferences", "Change Claude Code settings, agent models and tracked projects through forms; settings follow the official schema."],
     ["Local checks", "Catch invalid JSON, missing hook scripts, duplicate MCP servers, unused plugins, and shadowed, unknown or deprecated settings."],
     ["Actions", "Enable, disable, add and remove plugins and MCP servers; enable, disable and remove skills; remove agents and commands; turn MCP servers and claude.ai connectors on or off per project."],
-    ["Quick open", "Press ⌘K to jump to any page or config item."],
+    ["Find config", "Press ⌘K to jump to any page or config item."],
   ];
 </script>
 
@@ -128,9 +136,9 @@
       {#each NAV as [label, icon], i}
         <span class="row" class:active={i === 0}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
       {/each}
+      <span class="row find"><Icon name="search" />Find config<kbd>⌘K</kbd></span>
     </div>
     <div class="tree">
-      <span class="btn search">Quick open<kbd>⌘K</kbd></span>
       <span class="toggle"><Icon name="collapse" size={12} />Collapse all</span>
       {#each TREE as [section, groups]}
         <span class="row label"><Icon name="chevron" size={10} />{section}</span>
@@ -150,7 +158,7 @@
       <strong class="title">model</strong>
       <span class="meta">
         <span class="layer-chip" style="--hue: var({local.token})"><Icon name={local.icon} size={13} /></span>
-        <span class="badge">setting</span>
+        <span class="badge">{KIND_LABEL.setting}</span>
       </span>
       <span class="muted">Override the default model used by Claude Code.</span>
       <em>Layers</em>
@@ -327,18 +335,11 @@
   .tree {
     border-right: 1px solid var(--line);
   }
-  .btn {
-    padding: var(--s1) var(--s3);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    background: var(--panel);
-    box-shadow: var(--shadow-sm);
+  .side .find {
+    margin-top: auto;
   }
-  .search {
-    display: flex;
-    justify-content: space-between;
-    padding-inline: var(--s2);
-    color: var(--text-2);
+  .side kbd {
+    margin-left: auto;
   }
   .toggle {
     display: flex;

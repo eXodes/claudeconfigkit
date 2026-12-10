@@ -144,7 +144,7 @@ it("does not read the state while a click is in flight", async () => {
 it("lists the same features as the app has", async () => {
   await show(null);
   expect([...document.querySelectorAll(".features strong")].map((e) => e.textContent)).toEqual([
-    "Home", "Map", "Effective", "Timeline", "Ask Claude", "Preferences", "Local checks", "Actions", "Quick open",
+    "Home", "Map", "Effective", "Timeline", "Ask Claude", "Preferences", "Local checks", "Actions", "Find config",
   ]);
 });
 
@@ -178,4 +178,19 @@ it("the preview shows a believable project", async () => {
   const text = document.querySelector(".preview")!.textContent!.replace(/\s+/g, " ");
   for (const s of ["acme-web", "review-pr", "postgres", "~/code/acme-web/.claude/settings.local.json", "Override the default model used by Claude Code."]) expect(text).toContain(s);
   expect(text).not.toContain("demo-shop");
+});
+
+it("the preview marks the Global rows, which mix the global and claude.ai layers", async () => {
+  await show(null);
+  const rows = [...document.querySelectorAll(".preview .tree .row")];
+  const labels = rows.filter((r) => r.classList.contains("label"));
+  const global = rows.slice(rows.indexOf(labels[0]), rows.indexOf(labels[1]));
+  const chip = (name: string) => global.find((r) => r.querySelector(".name")?.textContent === name)?.querySelector(".layer-chip");
+  for (const n of ["model", "permissions", "env", "PreToolUse"]) expect(chip(n)?.getAttribute("style")).toContain("var(--layer-global)");
+  expect(chip("claude.ai Drive")?.getAttribute("style")).toContain("var(--layer-claude-ai)");
+});
+
+it("the preview shows the kind badge as the app does", async () => {
+  await show(null);
+  expect(document.querySelector(".preview .inspector .badge")!.textContent).toBe("Setting");
 });

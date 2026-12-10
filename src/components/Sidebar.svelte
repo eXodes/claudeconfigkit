@@ -3,6 +3,9 @@
   import { href, route, PAGES } from "../lib/router.svelte";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "./Icon.svelte";
+  import { openQuickOpen } from "./QuickOpen.svelte";
+
+  const mac = navigator.platform.startsWith("Mac");
 
   const errors = $derived(app.findings.filter((f) => f.severity === "error").length);
   const warnings = $derived(app.findings.filter((f) => f.severity === "warning").length);
@@ -22,6 +25,11 @@
       </a>
     {/each}
   </nav>
+  <button type="button" class="find" onclick={openQuickOpen}>
+    <Icon name="search" />
+    <span class="label">Find config</span>
+    <kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
+  </button>
 </aside>
 
 <style>
@@ -61,10 +69,37 @@
     background: var(--hover);
     color: var(--text);
   }
+  .find {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: auto var(--s2) var(--s2);
+    padding: 5px var(--s2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-2);
+    text-align: left;
+    transition: background var(--dur-fast) var(--ease-out);
+  }
+  .find:active {
+    transform: none;
+  }
+  .find:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
   a:not(.active) :global(svg) {
     color: var(--text-3);
   }
   a:not(.active):hover :global(svg) {
+    color: inherit;
+  }
+  .find :global(svg) {
+    color: var(--text-3);
+  }
+  .find:hover :global(svg) {
     color: inherit;
   }
   a.active {

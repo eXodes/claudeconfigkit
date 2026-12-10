@@ -228,7 +228,8 @@ Warm greys carry the surfaces and the text; one terracotta accent (`--accent`) m
 - **Selection** is `sel`, the pale accent tint in light and the deep one in dark, with `sel-text`. Laid over `bg`, it sits at least 12 apart in RGB from the neutral `hover` (5% black in light, 6% white in dark), so a selected row stands apart from a hovered one.
 - **A `sel` surface carries only `sel-text`.** `text-2` and `text-3` are not measured on the tint, so every selected surface sets `--text-2` and `--text-3` to `var(--sel-text)` for everything inside it; `tests/design.test.ts` checks each one.
 - **A disabled primary button** drops to a solid `panel` surface with `text-3`, a dashed `line` border and no shadow, never faded terracotta. The dashed border keeps it apart from an enabled plain button.
-- **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint.
+- **Idle sidebar links** use `text-2` with `text-3` icons; the active link keeps its `sel` tint. Find config sits at the bottom of the sidebar, styled as an idle link with the shortcut hint right-aligned.
+- **Kind badges** are the one Title Case exception to sentence case.
 - **Status** uses `err`, `warn` and `ok`, with 8% tints mixed from them into `bg` in CSS (`--err-bg`, `--warn-bg`, `--ok-bg`).
 - **Layer hues** (`--layer-managed`, `--layer-desktop`, `--layer-global`, `--layer-project`, `--layer-local`, `--layer-plugin`, `--layer-claude-ai`) stay visually apart from each other, from the terracotta accent and from `err`, `warn` and `ok`. `local` is a berry plum, at least 60 apart in RGB from the accent (`accent-600` in light, `accent` in dark), `warn` and `err`. Use the hues only in a layer mark, a Map layer node or a winner fill, never for status or emphasis.
 - **Layer contrast.** Each hue drawn on its own 14% tint clears 3:1 on `bg` and `panel` (non-text: the layer name always sits beside it). `--text` on a winner tint (the hue mixed 18% into `bg`, measured on `bg` and `panel`) clears 4.5:1, in both schemes; `tests/design.test.ts` checks both.
@@ -248,7 +249,7 @@ System stacks only, so the app reads as native: `--serif` (`ui-serif`, New York 
 | Code: paths, keys, values, commands, URLs | `mono` (`--mono`) | inherits the role's size |
 
 - **The serif** is for the page title (`.page-head h1`, and the landing page hero) and the Inspector item name only. Nothing else uses it.
-- **Sentence case** everywhere, including finding titles. No uppercase or tracked labels. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`.
+- **Sentence case** everywhere, including finding titles. No uppercase or tracked labels, except tree group labels (Plugins, Projects, a user's label groups, Other): uppercase at `xs`, weight 600, `text-2`, with no letter-spacing. Section labels (tree section headings, Overview group labels, Inspector section labels) are `sm`, weight 600, `text-2`.
 - **Set a size** with a `--t-*` token, never a pixel literal.
 
 ## Layout
@@ -412,11 +413,12 @@ The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then o
 - Do use tokens for colour, spacing, radius, shadow, duration and layout sizes.
 - Do keep focus rings visible and uncropped.
 - Do check light and dark for text contrast, and the 900px minimum width.
+- Do show a pointer on every clickable element, including summaries, options, selects and checkboxes; text inputs keep the text cursor and disabled controls show the default cursor.
 - Do show a layer mark wherever a value or file shows.
 - Do keep the layer-hue fill for the value that applies.
 - Don't mark a layer by colour alone; the mark always is an icon with a label.
 - Don't add a second accent colour; terracotta is the only one, and it never marks a layer.
-- Don't use uppercase or tracked labels, or the serif outside page titles and the Inspector item name.
+- Don't use uppercase or tracked labels (the one exception is tree group labels: Plugins, Projects, a user's label groups, Other, uppercase at `xs`, weight 600, `text-2`, no letter-spacing), or the serif outside page titles and the Inspector item name.
 - Don't use layout size literals (200px, 36px, 28px, 260px) in components; use `--side-w`, `--bar-h`, `--row-h` and `--inspector-min`.
 - Don't use layer hues for status, or status colours for layers.
 - Don't load remote fonts, images, scripts or styles.

@@ -1,5 +1,5 @@
 import { PAGES, type Page } from "../router.svelte";
-import type { Item } from "../scan/model";
+import { KIND_LABEL, type Item } from "../scan/model";
 import type { IconName } from "../../components/Icon.svelte";
 
 export type QuickResult =
@@ -36,7 +36,7 @@ export function quickResults(allItems: Item[], query: string, limit = 30, hidden
   const byName = items.filter((i) => i.name.toLowerCase().includes(q));
   const byFile = items.filter((i) => !i.name.toLowerCase().includes(q) && i.file.toLowerCase().includes(q));
   const hits = [...byName, ...byFile].map(
-    (i): QuickResult => ({ kind: "item", id: i.id, label: i.name, detail: `${i.kind} · ${i.file}` }),
+    (i): QuickResult => ({ kind: "item", id: i.id, label: i.name, detail: `${KIND_LABEL[i.kind]} · ${i.file}` }),
   );
   return [...pages, ...hits].slice(0, limit);
 }
