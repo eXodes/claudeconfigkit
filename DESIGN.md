@@ -383,8 +383,9 @@ The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then o
 
 - Labels truncate first, since the chip and the tag never shrink. The full name is in the node's `title` and the detail line.
 - Hover, focus and a pinned node take `sel` with `sel-text`. Nodes and edges outside the highlighted set fade to 15%.
+- Keyboard focus on a node is a 2px `accent` stroke with a 3px `accent` drop-shadow glow, because SVG takes no box-shadow. It replaces the global focus ring.
 - Never colour alone: every hue sits beside a chip icon, and forced colours give a winning entry a 2px `CanvasText` outline.
-- Zoom controls sit at the right of the toolbar as one group of native buttons: `−`, the current percentage (it also fits the map), `+` and `Fit`. `−` and `+` disable at the 50% and 200% limits. The graph box takes focus and the same actions on `-`, `+` and `0`.
+- Zoom controls sit at the right of the toolbar as one group of native buttons: `−`, the current percentage (it also fits the map), `+` and `Fit`. `−` and `+` disable at the 50% and 200% limits. The focused graph box takes the same actions on `-`, `+` (or `=`) and `0`.
 - A legend under the map names the three edges, the winner tint and the hollow node, each with a swatch.
 
 ### Icons

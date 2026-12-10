@@ -143,7 +143,7 @@ The Kind select keeps one column and the sources that feed it. It lists only kin
 ### Zoom and pan
 
 - **Range:** 50% to 200%, in steps of 10%.
-- **Fit:** the largest zoom, at most 100%, at which the whole graph fits the box. Fit scrolls to the top left.
+- **Fit:** the largest zoom between 50% and 100% at which the whole graph fits the box. A very large graph does not fully fit at 50% and scrolls. Fit scrolls to the top left.
 - **Reset:** the map fits when the page opens, again when the project changes, and when Fit or the percentage button is pressed. The Kind select, search and filters do not reset it.
 - **Controls:** `−`, the percentage, `+` and `Fit`, in the toolbar. They disable at the limits.
 - **Wheel and pinch:** hold Ctrl or Cmd and scroll, or pinch on a trackpad, to zoom one step per 50 units of scroll. The point under the pointer stays put. A plain wheel scrolls.
