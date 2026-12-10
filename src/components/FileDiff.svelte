@@ -41,7 +41,7 @@
     <button onclick={onrestore}>Restore file</button>
   </div>
   {#if shown}
-    <div transition:slide={{ duration: dur("base") }}>
+    <div class="panel" transition:slide={{ duration: dur("base") }}>
       {#if error}<p class="callout err">{error}</p>
       {:else if texts}<DiffView before={texts.before} after={texts.after} />
       {:else}<p class="muted">Loading…</p>{/if}
@@ -93,6 +93,9 @@
   }
   .kind {
     color: var(--text-2);
+  }
+  .panel {
+    display: flow-root;
   }
   .callout {
     margin-top: var(--s1);

@@ -96,7 +96,7 @@
       {#if e.note}<p class="note">{e.note}</p>{/if}
       {#if e.prompt}<p class="note prompt">{e.prompt}</p>{/if}
       {#if open[e.id]}
-        <div transition:slide={{ duration: dur("base") }}>
+        <div class="panel" transition:slide={{ duration: dur("base") }}>
           <div class="body">
             {#each files as f (`${f.path}#${f.keyPath?.join(".") ?? ""}`)}
               <FileDiff
@@ -191,6 +191,9 @@
     color: var(--text-2);
     white-space: pre-wrap;
     word-break: break-word;
+  }
+  .panel {
+    display: flow-root;
   }
   .body {
     padding: 0 0 var(--s2) var(--s5);
