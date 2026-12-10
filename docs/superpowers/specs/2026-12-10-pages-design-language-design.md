@@ -114,7 +114,7 @@ The preview keeps its Home layout; only its sample data and one style change.
 
 - Project `acme-web`, file `~/code/acme-web/.claude/settings.local.json`.
 - Global: Settings `model`, `permissions`, `env`; Hooks `PreToolUse` with the red dot, so the Home badge stays at 1.
-- `acme-web`: Settings `model` (selected, project local); MCP servers `github` (warning dot), `postgres`, `claude.ai Gmail`; Skills `review-pr` (project local), `deploy-preview` (global), `frontend-design` (plugin).
+- `acme-web`: Settings `model` (selected, project local); MCP servers `github` (warning dot), `postgres`, `claude.ai Gmail`; Skills `review-pr` (project local), `deploy-preview` (global), `code-review` (plugin; a longer name truncates in the tree).
 - Inspector: `model`, layer chip, `setting` badge, the schema's first sentence "Override the default model used by Claude Code.", and the layers: Managed not set, Project local `"haiku"` applies, Project `"opus"` and Global `"sonnet"` struck.
 - `.who b` gets `font-weight: 600`, as the Inspector's `.name b` has. Today it falls back to the browser's bold, which reads blacker than the app.
 - Screenshot: capture `.preview` with alpha, padded 24px so the shadow fades, as in the earlier screenshot spec (`2026-12-08-readme-badge-screenshot-design.md`); `file docs/screenshot.png` reports RGBA.

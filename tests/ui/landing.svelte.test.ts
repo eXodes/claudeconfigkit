@@ -172,3 +172,10 @@ it.each([
     happyDOM.setURL(url);
   }
 });
+
+it("the preview shows a believable project", async () => {
+  await show(null);
+  const text = document.querySelector(".preview")!.textContent!.replace(/\s+/g, " ");
+  for (const s of ["acme-web", "review-pr", "postgres", "~/code/acme-web/.claude/settings.local.json", "Override the default model used by Claude Code."]) expect(text).toContain(s);
+  expect(text).not.toContain("demo-shop");
+});

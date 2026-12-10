@@ -68,13 +68,13 @@
   // Sample data for the preview, shaped like the Home view with a project setting selected.
   // A layer shows only in sections whose rows come from more than one layer, as in the app.
   const TREE: [string, [string, [string, string?, LayerKey?, boolean?][]][]][] = [
-    ["Global", [["Settings", [["model"]]], ["Hooks", [["PreToolUse", "error"]]]]],
+    ["Global", [["Settings", [["model"], ["permissions"], ["env"]]], ["Hooks", [["PreToolUse", "error"]]]]],
     [
-      "demo-shop",
+      "acme-web",
       [
         ["Settings", [["model", undefined, "project-local", true]]],
-        ["MCP servers", [["github", "warning", "project-shared"], ["claude.ai Gmail", undefined, "claude-ai"]]],
-        ["Skills", [["release", undefined, "project-local"], ["deploy", undefined, "global"], ["lint", undefined, "plugin"]]],
+        ["MCP servers", [["github", "warning", "project-shared"], ["postgres", undefined, "project-shared"], ["claude.ai Gmail", undefined, "claude-ai"]]],
+        ["Skills", [["review-pr", undefined, "project-local"], ["deploy-preview", undefined, "global"], ["code-review", undefined, "plugin"]]],
       ],
     ],
   ];
@@ -152,7 +152,7 @@
         <span class="layer-chip" style="--hue: var({local.token})"><Icon name={local.icon} size={13} /></span>
         <span class="badge">setting</span>
       </span>
-      <span class="muted">The model Claude Code uses in this project.</span>
+      <span class="muted">Override the default model used by Claude Code.</span>
       <em>Layers</em>
       {#each LAYERS as [key, value, state]}
         {@const m = layerMark(key)}
@@ -163,7 +163,7 @@
         </span>
       {/each}
       <em>File</em>
-      <code class="file">~/demo-shop/.claude/settings.local.json</code>
+      <code class="file">~/code/acme-web/.claude/settings.local.json</code>
     </div>
   </div>
 
@@ -431,6 +431,7 @@
   }
   .who b {
     margin-left: var(--s2);
+    font-weight: 600;
   }
   .layer code {
     padding-right: var(--s2);
