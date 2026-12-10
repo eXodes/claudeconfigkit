@@ -1,0 +1,30 @@
+src/components/RestoreDialog.svelte
+  s_a8a07da30389ce::t_8a7db4cf611312 3,6,10,69,82
+  s_a8a07da30389ce::t_663b966a0c3e1f 84,131-133
+  s_a8a07da30389ce::t_fcfed55d655aeb 134
+src/pages/Timeline.svelte
+  s_a8a07da30389ce::t_8a7db4cf611312 3,6,14,85,92,99-100
+  s_a8a07da30389ce::t_b47ed16f549cd5 101-113,178-180
+  s_a8a07da30389ce::t_30fdcbc5f46acb 181
+tests/ui/timeline.svelte.test.ts
+  s_a8a07da30389ce::t_bea9ee6cd8b0e6 63,65
+  s_a8a07da30389ce::t_ab245855fb74fa 1-62,64,66-84
+src/components/FileDiff.svelte
+  s_a8a07da30389ce::t_8a7db4cf611312 2-3,44-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "843cb4253ca69bde35e752a42b96b0cdaac004f0",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
