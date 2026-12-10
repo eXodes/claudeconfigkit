@@ -19,6 +19,16 @@ describe("layout", () => {
     expect(l.colW).toBeGreaterThanOrEqual(100);
   });
 
+  it("puts off nodes below the on ones in their column, whatever their source row", () => {
+    const g = {
+      nodes: [node("src:a", "source", { rank: 0 }), node("src:b", "source", { rank: 1 }), node("entry:skills:x", "skills", { state: "off" }), node("entry:skills:y", "skills"), node("entry:skills:z", "skills", { state: "off" })],
+      edges: [edge("src:a", "entry:skills:x"), edge("src:b", "entry:skills:y"), edge("src:a", "entry:skills:z")],
+    };
+    const l = layout(g, 1080);
+    const order = ["entry:skills:y", "entry:skills:x", "entry:skills:z"];
+    expect(order.map((id) => l.pos[id].y)).toEqual([...order.map((id) => l.pos[id].y)].sort((a, b) => a - b));
+  });
+
   it("drops a column with no nodes", () => {
     const g = full();
     g.nodes = g.nodes.filter((n) => n.group !== "plugins");

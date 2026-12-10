@@ -37,7 +37,9 @@ export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
   };
   for (const c of cols.slice(1)) {
     const k = new Map(c.nodes.map((n) => [n.id, mean(n)]));
-    c.nodes.sort((a, b) => k.get(a.id)! - k.get(b.id)! || cmp(a.label, b.label) || cmp(a.id, b.id));
+    // what is off sinks to the bottom of its column
+    const off = (n: Node) => (n.state === "off" ? 1 : 0);
+    c.nodes.sort((a, b) => off(a) - off(b) || k.get(a.id)! - k.get(b.id)! || cmp(a.label, b.label) || cmp(a.id, b.id));
     c.nodes.forEach((n, i) => row.set(n.id, i));
   }
 

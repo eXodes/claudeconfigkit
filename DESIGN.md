@@ -288,7 +288,7 @@ Elevation is for cards, buttons and things that float or press. Page backgrounds
 
 ## Motion
 
-Motion explains a change; it never decorates. No springs, staggers or hover lifts.
+Motion explains a change; it never decorates. No springs or hover lifts. The one stagger is the Map re-laying out: nodes start in order, left to right and top down, so the eye follows what grew from what.
 
 Every interaction that changes what is on screen moves: something that appears grows out of what caused it, something that goes away folds back into it, and what stays glides to its new place. A change that jumps is a defect. The thing the user acted on keeps its place in the view, so the view moves around it rather than away from it (the Map's disclosure holds the clicked node still and scrolls with the move).
 
@@ -296,7 +296,7 @@ Every interaction that changes what is on screen moves: something that appears g
 |---|---|---|---|
 | `fast` | 120ms | `--ease-out` | Hover, press, selection, page changes |
 | `base` | 180ms | `--ease-out` | Content entering, disclosure (a table row's panel slides open and shut) |
-| `slow` | 260ms | `--ease-emph` | Dialogs |
+| `slow` | 260ms | `--ease-emph` | Dialogs, the Map re-laying out (nodes fan out from what they hang from) |
 
 The progress fill is the one mix: it glides on the `slow` duration with `--ease-out`.
 

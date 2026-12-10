@@ -5,7 +5,7 @@
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
   import { NOUNS, agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
-  import { layout, KINDS, ROW_H } from "../lib/views/layout";
+  import { layout, KINDS, ROW_H, HEAD, GAP, PAD_L } from "../lib/views/layout";
   import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
   import { hold, mix, type XY } from "../lib/views/motion";
   import { representative } from "../lib/views/nodeItem";
@@ -91,32 +91,41 @@
     if (pin && !byId.has(pin.id)) pin = null;
   });
 
-  // When rows change, nodes glide from where they were to where they are now: a new node grows out of the plugin
-  // that provides it, a gone one folds back into it. The clicked node holds its place in the view while the rest moves.
+  // When rows change, nodes glide from where they were to where they are now: a new node grows out of the node it
+  // hangs from (a plugin, a source), a gone one folds back into it. The clicked node holds its place in the view while the rest moves.
   type Frame = { pos: Record<string, XY>; nodes: Node[]; edges: Edge[] };
   const none: Frame = { pos: {}, nodes: [], edges: [] };
-  const prog = new Tween(1, { easing: cubicOut });
+  // one linear clock for the whole change; each node runs its own eased share of it, later the further right and down it sits
+  const prog = new Tween(1);
+  const LATE = 0.55;
   let from = $state.raw<Frame>(none);
   let last: Frame = none;
   let clicked: string | null = null;
-  let slide: { s0: XY; s1: XY } | null = null;
-  const duration = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur-base")) || 0;
+  let slide: { s0: XY; s1: XY; id: string } | null = null;
+  const duration = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur-slow")) * 2 || 0;
 
   function place(id: string, start: Frame, end: Frame, t: number): XY | undefined {
     const b = end.pos[id];
     if (!b) return undefined;
-    const parent = end.edges.find((e) => e.to === id && e.kind === "provides")?.from;
+    const parent = (end.edges.find((e) => e.to === id && e.kind === "provides") ?? end.edges.find((e) => e.to === id))?.from;
     return mix(start.pos[id] ?? (parent && (start.pos[parent] ?? end.pos[parent])) ?? b, b, t);
   }
-  const entering = (id: string) => prog.current < 1 && !(id in from.pos);
   const nowFrame = $derived<Frame>({ pos: lay.pos, nodes: g.nodes, edges: g.edges });
-  const at = (id: string) => place(id, from, nowFrame, prog.current);
+  const share = (t: number, p: XY | undefined) => {
+    if (!p) return t;
+    const col = Math.round((p.x - PAD_L) / (lay.colW + GAP));
+    const late = 0.08 * col + 0.01 * Math.min(15, Math.max(0, Math.round((p.y - HEAD - ROW_H / 2) / ROW_H)));
+    return cubicOut(Math.min(1, Math.max(0, (t - Math.min(late, LATE)) / (1 - LATE))));
+  };
+  const loc = (id: string) => share(prog.current, lay.pos[id]);
+  const entering = (id: string) => prog.current < 1 && !(id in from.pos);
+  const at = (id: string) => place(id, from, nowFrame, loc(id));
   const gone = $derived(prog.current < 1 ? from.nodes.filter((n) => !byId.has(n.id)) : []);
   // a gone node heads for the plugin it was provided by, if that is still on the map
   const ghost = (n: Node) => {
     const was = from.pos[n.id];
-    const parent = from.edges.find((e) => e.to === n.id && e.kind === "provides")?.from;
-    return parent && lay.pos[parent] ? mix(was, lay.pos[parent], prog.current) : was;
+    const parent = (from.edges.find((e) => e.to === n.id && e.kind === "provides") ?? from.edges.find((e) => e.to === n.id))?.from;
+    return parent && lay.pos[parent] ? mix(was, lay.pos[parent], share(prog.current, was)) : was;
   };
 
   $effect.pre(() => {
@@ -138,14 +147,14 @@
       const target = next.pos[was];
       tick().then(() => {
         const max = { x: box.scrollWidth - box.clientWidth, y: box.scrollHeight - box.clientHeight };
-        slide = { s0, s1: hold(shownNow[was], target, s0, zoom, max) };
+        slide = { s0, s1: hold(shownNow[was], target, s0, zoom, max), id: was };
       });
     });
   });
   $effect(() => {
     const t = prog.current;
     if (!slide) return;
-    const s = mix(slide.s0, slide.s1, t);
+    const s = mix(slide.s0, slide.s1, share(t, lay.pos[slide.id]));
     box.scrollTo(s.x, s.y);
     if (t >= 1) slide = null;
   });
@@ -344,7 +353,7 @@
           <path
             d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}"
             class="edge {e.kind}"
-            opacity={entering(e.from) || entering(e.to) ? prog.current : undefined}
+            opacity={entering(e.from) || entering(e.to) ? Math.min(loc(e.from), loc(e.to)) : undefined}
             class:dim={dimmed(e.from) || dimmed(e.to)}
             style={e.kind === "applies" && src?.layer ? `--hue: var(${layerMark(src.layer).token})` : undefined}
           />
@@ -352,10 +361,10 @@
       {/each}
       {#each g.nodes as n (n.id)}
         {@const p = at(n.id)!}
-        {@render nodeView(n, p, entering(n.id) ? prog.current : 1, true)}
+        {@render nodeView(n, p, entering(n.id) ? loc(n.id) : 1, true)}
       {/each}
       {#each gone as n (n.id)}
-        {@render nodeView(n, ghost(n), 1 - prog.current, false)}
+        {@render nodeView(n, ghost(n), 1 - share(prog.current, from.pos[n.id]), false)}
       {/each}
     </svg>
   </div>
