@@ -200,7 +200,13 @@ await import("../../src/main");
 
 // Once the app is ready: a tool change, an editor change, an outside edit of several files (one removed),
 // a second outside edit, and an entry for a file that is no longer tracked.
-while (app.phase !== "ready") await wait(50);
+while (app.phase !== "ready") {
+  if (app.phase === "error") {
+    console.error("mock boot failed:", app.error);
+    break;
+  }
+  await wait(50);
+}
 clock = realNow() - 2 * DAY;
 await app.writeKey(`${H}/.claude/settings.json`, ["outputStyle"], "Concise", "Explanatory", "claude", "Make answers shorter");
 clock = realNow() - DAY;

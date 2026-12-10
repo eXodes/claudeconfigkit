@@ -81,6 +81,10 @@
     gap: var(--s2);
     min-width: 0;
   }
+  .where :global(.layer-chip) {
+    flex: none;
+    min-width: 24px;
+  }
   code {
     min-width: 0;
     color: var(--text-2);

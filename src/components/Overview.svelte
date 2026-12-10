@@ -55,7 +55,7 @@
   <QuickChange />
 
   {#each o.groups as g (g.check)}
-    <section>
+    <section in:fade={{ duration: dur("fast") }}>
       <h2 class="muted check">{checkTitle(g.check)}</h2>
       <ul>
         {#each g.rows as r (r.key)}
@@ -136,6 +136,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  li > :global(.layer-chip) {
+    flex: none;
+    min-width: 24px;
   }
   .name {
     flex: none;
