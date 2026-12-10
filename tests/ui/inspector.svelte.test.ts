@@ -152,6 +152,13 @@ const show = (item: Item, more: Item[] = []) => {
 };
 const labels = () => [...document.querySelectorAll("dt")].map((d) => d.textContent);
 
+it("badge shows the kind in Title Case", () => {
+  show(state);
+  const badges = [...document.querySelectorAll(".badge")].map((b) => b.textContent);
+  expect(badges).toContain("MCP State");
+  expect(badges).not.toContain("mcp-state");
+});
+
 it("shows details and keeps the raw value closed", () => {
   show({ ...definition, value: { command: "npx" } });
   expect(labels()).toContain("Command");
