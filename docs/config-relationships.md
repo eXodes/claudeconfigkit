@@ -40,7 +40,7 @@ Mode: all
 Load order, not rank: managed policy, then user, then project (walking from the highest directory down to the working directory), then `CLAUDE.local.md` last within each directory. Nothing is beaten, so there is no `Order:` line.
 
 - Nothing overrides. All discovered files are concatenated into context, broadest scope first, so the most specific is read last.
-- When instructions conflict, Claude may follow either one. There is no hard precedence rule. The doc therefore shows memory as a stack in load order, with no beaten entries.
+- When instructions conflict, Claude may follow either one. There is no hard precedence rule, so memory is a stack in load order with no beaten entries.
 - Managed policy `CLAUDE.md` cannot be excluded. `claudeMdExcludes` skips user, project and local files (arrays merge across scopes).
 - Subdirectory `CLAUDE.md` files load on demand, not at launch.
 - Auto memory (`~/.claude/projects/<project>/memory/MEMORY.md`) is a separate stack: first 200 lines or 25KB load at start.
@@ -53,9 +53,8 @@ Order: managed > project-local > project-shared > global > plugin > claude.ai
 Mode: override
 
 - Same name: one server applies, the whole entry from the highest source; fields are not merged.
-- Duplicates across local, project and user match by name. Plugins and connectors match by endpoint (same URL or command as an enabled server above counts as a duplicate).
+- Duplicates across local, project and user match by name. Plugins and connectors match by endpoint: a server with the same URL or command as an enabled server above it is a duplicate. Two URLs are the same endpoint when they differ only in scheme or host case, the scheme's default port, or a trailing slash.
 - Map does not detect endpoint duplicates, so plugin servers (named `plugin:<plugin>:<server>`) and claude.ai connectors never beat or lose to a same-name server; each is its own entry.
-- URL spellings equal when they differ only in scheme or host case, default port, or a trailing slash.
 - `managedMcpServers` ranks above all of these (v2.1.259+).
 - claude.ai connectors outrank plugin servers in `claude -p`, Agent SDK and VS Code sessions.
 - Local scope lives in `~/.claude.json` under `projects[<path>]`, project in `.mcp.json`, user at top level of `~/.claude.json`. Local maps to the app's `project-local` layer and carries the project; user maps to `global`.
@@ -64,7 +63,6 @@ Mode: override
 - Desktop has its own order, highest first: `managedMcpServers` (admin), organization plugins, then user extensions and local servers. A user's local server whose name matches or resembles a managed one (`Acme-Tools` and `acme_tools`, `acme` and `acme (prod)`) stays off and shows as "Replaced by organization's server" (Desktop v6.28899.2).
 - Desktop extensions (`.mcpb`) load only when `isDesktopExtensionEnabled` is true; the default is `false`. An admin allowlist can turn an installed extension off ("Not allowed in your current organization").
 - A Code session started from Desktop also loads Claude Code's own config (`~/.claude.json`, `.mcp.json`) and applies Desktop's managed policy.
-
 Sources: `/mcp` (scope hierarchy and precedence, installation scopes), `/features-overview`.
 
 ## Plugins
@@ -93,8 +91,7 @@ Namespaced: plugin skills load beside these as `/plugin:skill` and never clash w
 - A project skill replaces a bundled skill or built-in command of the same name (aliases keep running the built-in).
 - Plugin skills never collide: they are `/plugin-name:skill-name`. `skillOverrides` does not apply to them.
 - Project-root and nested skills both load.
-- `--add-dir` skills lose to enterprise, personal and project; the first added directory wins among added directories; the loser runs under a prefixed name.
-- `--add-dir` loads skills, commands and subagents (`permissions.additionalDirectories` in settings does not). Skills: an enterprise, personal or project skill beats an added-directory skill, which runs under a prefix (`/cli:verify`); the first added directory wins among added ones. Commands: your project's wins over an added directory's. CLAUDE.md and rules load from added directories only with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
+- `--add-dir` loads skills, commands and subagents (`permissions.additionalDirectories` in settings does not). An enterprise, personal or project skill beats an added-directory skill, which runs under a prefix (`/cli:verify`); the first added directory wins among added ones. A project command beats an added directory's. CLAUDE.md and rules load from added directories only with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
 - Reserved: a folder named `synced` (case-insensitive) and names starting `anthropic-skills` are skipped.
 - Off switches: `skillOverrides` (`on`, `name-only`, `user-invocable-only`, `off`), frontmatter `disable-model-invocation` / `user-invocable`, deny rule `Skill(name)`.
 
@@ -107,6 +104,7 @@ Mode: override
 Cli: `--agents` sits between managed and project-shared.
 
 - Same name: the higher priority wins. Priority table: managed settings (1), `--agents` flag (2), `.claude/agents/` (3), `~/.claude/agents/` (4), plugin `agents/` (5).
+- `--add-dir` directories load their `.claude/agents/` alongside the project's.
 - Among nested project directories, the one closest to the working directory wins.
 - Project over personal, the reverse of skills.
 - A plugin subagent keeps its scoped id (`my-plugin:review:security`) but still ranks lowest for a plain name clash. Plugin subagents ignore `hooks`, `mcpServers`, `permissionMode` frontmatter.
@@ -152,9 +150,9 @@ Sources: `/claude-directory` (output-styles entries).
 
 ## Not verified
 
-Resolved by a second pass on 2026-12-10 (hooks, `--add-dir`, Desktop): see the Hooks, Skills and MCP sections. What stays open, so Map draws no winner for these:
+Not documented upstream, so Map draws no winner for these:
 
-- Subagent resolution when a managed copy sits beside a `--add-dir` copy. Skills are documented (enterprise, personal and project beat an added directory); subagents say only that added-directory agents load "alongside your project subagents".
-- A Desktop local server and a Desktop extension with the same name, when neither is managed. Only the managed-over-user rule is documented.
-- Where Desktop stores an extension's enabled state on disk (`isEnabled` in `Claude Extensions Settings/<id>.json` is third-party only).
-- Claude.ai connector against plugin server order inside the Desktop Code tab. The MCP order (connectors below plugins, above them in `claude -p`, Agent SDK and VS Code) is documented for Claude Code only.
+- How an `--add-dir` subagent ranks against a managed copy of the same name.
+- How a Desktop local server ranks against a Desktop extension (`.mcpb`) of the same name when neither is managed.
+- Where Desktop stores an extension's enabled state on disk.
+- How claude.ai connectors rank against plugin servers in the Desktop Code tab. The MCP order above is documented for Claude Code only.

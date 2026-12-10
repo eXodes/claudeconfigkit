@@ -133,4 +133,4 @@ The doc's `Order:` and `Load:` and `Mode:` lines per section are the parse targe
 ## Open items for the owner
 
 - Default window size 1280x800 is a host setting, not in this repo. If the host exposes it, it is a separate change; the 900px minimum stays until then.
-- A few relationships are unverified in the docs (see "Not verified" in `docs/config-relationships.md`). Map draws no winner for those.
+- A few relationships are not documented upstream (see "Not verified" in `docs/config-relationships.md`). Map draws no winner for those.
