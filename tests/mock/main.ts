@@ -28,7 +28,7 @@ const host = createMemoryHost({
   [`${H}/.claude/settings.json`]: j({
     ...read(`${H}/.claude/settings.json`),
     outputStyle: "Explanatory",
-    permissions: { allow: ["Bash(npm run *)", "Read(~/notes/**)"], deny: ["Bash(rm -rf *)"], defaultMode: "default" },
+    permissions: { allow: ["Agent", "Bash", "Edit", "Glob", "Grep", "LSP", "Read", "Skill", "WebFetch", "WebSearch", "Write", "Bash(npm run *)", "Read(~/notes/**)"], deny: ["Bash(rm -rf *)"], defaultMode: "default" },
     env: { FOO: "0", NODE_OPTIONS: "--max-old-space-size=8192 --enable-source-maps --trace-warnings --unhandled-rejections=strict" },
   }),
   [`${APP}/.claude/settings.json`]: j({

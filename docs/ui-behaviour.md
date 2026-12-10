@@ -99,7 +99,7 @@ Click the row, or its key button, to open a full-width panel under it. Links in 
 - **Hooks and memory** (every layer applies): each layer's lines in turn, lowest precedence first. Nothing is struck.
 - **Desktop** is a separate app: its value is shown only when no Claude Code layer sets the key, and then Desktop owns it.
 - **Managed policy** on a single value: every Claude Code layer's value is struck, and the managed value itself is not shown. Desktop is a separate app, so a Desktop value still shows, owned by Desktop. A key only a managed policy sets shows only the note.
-- The first line of each run of one layer and state carries the layer mark, read as "Global, applies" or "Global, overridden".
+- Each run of consecutive lines with one layer and state carries one layer mark, centred against the run, read as "Global, applies" or "Global, overridden".
 
 ## Lists
 

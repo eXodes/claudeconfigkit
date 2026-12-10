@@ -2,13 +2,24 @@
   import { SvelteSet } from "svelte/reactivity";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { cellState, effective, ownedLines, type Column } from "../lib/views/effective";
+  import { cellState, effective, ownedLines, type Column, type OwnedLine } from "../lib/views/effective";
   import { layerMark } from "../lib/views/layer";
   import { fullText, truncate, valueText } from "../lib/views/format";
   import { projectName } from "../lib/scan/projects";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
   import LayerMark from "../components/LayerMark.svelte";
+
+  // Consecutive lines with the same owner and the same owned/overridden state share one gutter mark.
+  function runsOf(lines: OwnedLine[]) {
+    const runs: { layer?: Column; lost: boolean; lines: OwnedLine[] }[] = [];
+    for (const l of lines) {
+      const last = runs.at(-1);
+      if (last && last.layer === l.layer && last.lost === !!l.lost) last.lines.push(l);
+      else runs.push({ layer: l.layer, lost: !!l.lost, lines: [l] });
+    }
+    return runs;
+  }
 
   const COLS: [Column, string][] = [
     ["desktop", "Desktop"],
@@ -105,15 +116,14 @@
                   {#if lines.length}
                     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                     <div class="lines" tabindex="0" role="region" aria-label="{r.key} value">
-                      {#each lines as l, i}
-                        {@const prev = lines[i - 1]}
-                        <div class="line" class:owned={l.layer && !l.lost} class:lost={l.lost} style={l.layer ? `--hue: var(${layerMark(l.layer).token})` : undefined}>
+                      {#each runsOf(lines) as run}
+                        <div class="run" class:owned={run.layer && !run.lost} class:lost={run.lost} style={run.layer ? `--hue: var(${layerMark(run.layer).token})` : undefined}>
                           <span class="gutter">
-                            {#if l.layer && (prev?.layer !== l.layer || !prev.lost !== !l.lost)}
-                              <LayerMark layer={l.layer} /><span class="sr">{l.lost ? ", overridden" : ", applies"}</span>
-                            {/if}
+                            {#if run.layer}<LayerMark layer={run.layer} /><span class="sr">{run.lost ? ", overridden" : ", applies"}</span>{/if}
                           </span>
-                          <code>{l.text}</code>
+                          <div class="run-lines">
+                            {#each run.lines as l}<div class="line"><code>{l.text}</code></div>{/each}
+                          </div>
                         </div>
                       {/each}
                     </div>
@@ -212,20 +222,19 @@
     --ring: var(--ring-inset);
     outline-offset: -1px;
   }
-  .line {
+  .run {
     display: grid;
     grid-template-columns: var(--s7) minmax(0, 1fr);
-    align-items: center;
   }
   /* Copying a selection yields the value text only. */
   .gutter {
     display: flex;
-    align-items: center;
+    align-self: center;
     justify-content: flex-end;
     padding-right: var(--s1);
     user-select: none;
   }
-  /* The line's tint or outline already carries the layer, so the mark drops its own fill. */
+  /* The run's tint already carries the layer, so the mark needs no fill of its own. */
   .gutter :global(.layer-chip) {
     background: none;
   }
@@ -234,15 +243,15 @@
     background: none;
     font: inherit;
   }
-  .line.owned {
+  .run.owned {
     background: color-mix(in srgb, var(--hue) 18%, var(--bg));
     color: var(--text);
   }
-  .line.lost {
+  .run.lost {
     box-shadow: inset 0 0 0 1px var(--line);
     color: var(--text-2);
   }
-  .line.lost code {
+  .run.lost code {
     text-decoration: line-through;
   }
   /* The link truncates itself, so the cell never crops its focus ring. */
@@ -286,11 +295,11 @@
       outline: 2px solid CanvasText;
       outline-offset: -2px;
     }
-    .line.owned {
+    .run.owned {
       border-left: 3px solid CanvasText;
     }
     /* keeps every line's text in one column beside the owned lines' border */
-    .line:not(.owned) {
+    .run:not(.owned) {
       padding-left: 3px;
     }
   }

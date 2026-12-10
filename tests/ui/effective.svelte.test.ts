@@ -41,7 +41,8 @@ const add = (...its: Item[]) => {
 const lines = () => [...document.querySelectorAll(".detail .lines .line")];
 const texts = () => lines().map((l) => l.querySelector("code")!.textContent);
 const line = (text: string) => lines().find((l) => l.querySelector("code")!.textContent === text)!;
-const gutter = (l: Element) => l.querySelector(".gutter")!;
+const run = (text: string) => line(text).closest(".run")!;
+const gutter = (text: string) => run(text).querySelector(".gutter")!;
 
 it("the key button opens and closes the full key and one block of the merged value", () => {
   expect(document.querySelector(".detail")).toBeNull();
@@ -69,30 +70,43 @@ it("clicking anywhere on the row opens it, but a source link does not", () => {
 
 it("each line is tinted by the layer that owns it, and structure stays plain", () => {
   click(toggle("setting:permissions"));
-  const a = line('    "A",');
+  const a = run('    "A",');
   expect(a.classList).toContain("owned");
   expect(a.getAttribute("style")).toContain("--layer-global");
-  expect(line('    "B"').getAttribute("style")).toContain("--layer-project");
+  expect(run('    "B"').getAttribute("style")).toContain("--layer-project");
   for (const t of ["{", '  "allow": [', "  ]", "}"]) {
-    expect(line(t).classList, t).not.toContain("owned");
-    expect(line(t).classList, t).not.toContain("lost");
-    expect(gutter(line(t)).textContent, t).toBe("");
+    expect(run(t).classList, t).not.toContain("owned");
+    expect(run(t).classList, t).not.toContain("lost");
+    expect(gutter(t).textContent, t).toBe("");
   }
 });
 
-it("the first line of a run carries the layer mark and says it applies; the rest of the run has an empty gutter", () => {
+it("a run of same-layer lines is one block with one layer mark that says it applies", () => {
   add(item({ kind: "setting", name: "env", value: { X: "1", Y: "2" } }));
   click(toggle("setting:env"));
-  const [first, ...rest] = lines();
-  expect(first.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Global");
-  expect(first.querySelector(".sr")!.textContent).toBe(", applies");
-  expect(rest).toHaveLength(3);
-  for (const l of rest) expect(gutter(l).childElementCount).toBe(0);
+  const runs = [...document.querySelectorAll(".detail .run")];
+  expect(runs).toHaveLength(1);
+  expect(runs[0].querySelectorAll(".line")).toHaveLength(4);
+  expect(runs[0].querySelectorAll(".gutter")).toHaveLength(1);
+  expect(runs[0].querySelectorAll('[role="img"]')).toHaveLength(1);
+  expect(runs[0].querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Global");
+  expect(runs[0].querySelectorAll(".sr")).toHaveLength(1);
+  expect(runs[0].querySelector(".sr")!.textContent).toBe(", applies");
+});
+
+it("a change of layer or of owned versus overridden starts a new run", () => {
+  add(item({ kind: "setting", name: "theme", value: "dark" }), item({ kind: "setting", name: "theme", value: "light", ...shared }));
+  click(toggle("setting:theme"));
+  const runs = [...document.querySelectorAll(".detail .run")];
+  expect(runs.map((r) => [r.classList.contains("lost"), r.classList.contains("owned"), r.querySelectorAll(".line").length])).toEqual([
+    [true, false, 1],
+    [false, true, 1],
+  ]);
 });
 
 it("a row a managed policy overrides strikes every layer's value and keeps the note", () => {
   click(toggle("setting:model"));
-  const mine = line("mine");
+  const mine = run("mine");
   expect(mine.classList).toContain("lost");
   expect(mine.classList).not.toContain("owned");
   expect(mine.querySelector(".sr")!.textContent).toBe(", overridden");
@@ -105,17 +119,17 @@ it("an overridden value sits struck above the value that beat it", () => {
   add(item({ kind: "setting", name: "theme", value: "dark" }), item({ kind: "setting", name: "theme", value: "light", ...shared }));
   click(toggle("setting:theme"));
   expect(texts()).toEqual(["dark", "light"]);
-  expect(line("dark").classList).toContain("lost");
-  expect(line("light").classList).toContain("owned");
-  expect(line("light").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Project");
+  expect(run("dark").classList).toContain("lost");
+  expect(run("light").classList).toContain("owned");
+  expect(run("light").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Project");
 });
 
 it("a hook row stacks every layer's lines, each owned", () => {
   click(toggle("hook:Stop"));
   expect(texts()).toEqual(["one", "two"]);
   for (const t of ["one", "two"]) {
-    expect(line(t).classList).toContain("owned");
-    expect(line(t).querySelector(".sr")!.textContent).toBe(", applies");
+    expect(run(t).classList).toContain("owned");
+    expect(run(t).querySelector(".sr")!.textContent).toBe(", applies");
   }
 });
 
@@ -123,7 +137,7 @@ it("a Desktop-only key is owned by Desktop", () => {
   add(item({ kind: "setting", name: "only", value: "d", layer: "desktop" }));
   click(toggle("setting:only"));
   expect(texts()).toEqual(["d"]);
-  expect(line("d").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Claude Desktop");
+  expect(run("d").querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Claude Desktop");
 });
 
 it("a long unbroken value is one whole line inside the scrolling block", () => {
