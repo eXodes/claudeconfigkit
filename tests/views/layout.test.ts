@@ -29,6 +29,18 @@ describe("layout", () => {
     expect(order.map((id) => l.pos[id].y)).toEqual([...order.map((id) => l.pos[id].y)].sort((a, b) => a - b));
   });
 
+  it("sorts what a plugin provides by its plugin, so opening the plugin moves no other row", () => {
+    const base = [node("src:a", "source", { rank: 0 }), node("src:b", "source", { rank: 1 }), node("src:p", "source", { rank: 4 }), node("entry:plugins:p@m", "plugins", { plugin: "p@m" }), node("entry:mcp:a", "mcp"), node("entry:mcp:q", "mcp"), node("entry:mcp:b", "mcp"), node("entry:mcp:z", "mcp")];
+    const own = [edge("src:a", "entry:plugins:p@m"), edge("src:a", "entry:mcp:a"), edge("src:a", "entry:mcp:q"), edge("src:b", "entry:mcp:b"), edge("src:p", "entry:mcp:z")];
+    const folded = layout({ nodes: [...base, node("fold:p@m:mcp", "mcp", { plugin: "p@m" })], edges: [...own, { from: "entry:plugins:p@m", to: "fold:p@m:mcp", kind: "provides" }] }, 1080);
+    const opened = layout({ nodes: [...base, node("entry:mcp:plugin:p:s", "mcp", { plugin: "p@m" })], edges: [...own, { from: "entry:plugins:p@m", to: "entry:mcp:plugin:p:s", kind: "provides" }, { from: "src:p", to: "entry:mcp:plugin:p:s", kind: "loads" }] }, 1080);
+    expect(opened.pos["entry:mcp:plugin:p:s"].y).toBe(folded.pos["fold:p@m:mcp"].y);
+    expect(opened.pos["entry:mcp:a"].y).toBe(folded.pos["entry:mcp:a"].y);
+    expect(opened.pos["entry:mcp:q"].y).toBe(folded.pos["entry:mcp:q"].y);
+    expect(opened.pos["entry:mcp:b"].y).toBe(folded.pos["entry:mcp:b"].y);
+    expect(opened.pos["entry:mcp:z"].y).toBe(folded.pos["entry:mcp:z"].y);
+  });
+
   it("drops a column with no nodes", () => {
     const g = full();
     g.nodes = g.nodes.filter((n) => n.group !== "plugins");
