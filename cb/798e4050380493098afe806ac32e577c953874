@@ -1,0 +1,21 @@
+tests/ui/overview.svelte.test.ts
+  s_a8a07da30389ce::t_39e511299f3773 62-68
+src/components/Overview.svelte
+  s_a8a07da30389ce::t_dc0877e704a237 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cb798e4050380493098afe806ac32e577c953874",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
