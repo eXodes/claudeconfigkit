@@ -36,6 +36,24 @@ it("reads the applying layer row with a pause before applies", () => {
   expect(document.querySelector("li.beaten .name")!.textContent).toBe("Global, overridden");
 });
 
+it("keeps the layer mark and its space out of the Overridden by link", () => {
+  const setting = (layer: Item["layer"], value: string): Item => ({
+    id: layer, kind: "setting", name: "model", layer, file: `/${layer}`, value, readonly: false, ...(layer === "global" ? {} : { project: "/p" }),
+  });
+  const before = app.prefs.projects;
+  app.prefs.projects = ["/p"];
+  try {
+    definedIn([setting("global", "sonnet"), setting("project-shared", "opus")], setting("global", "sonnet"));
+  } finally {
+    app.prefs.projects = before;
+  }
+  const dd = [...document.querySelectorAll("dt")].find((d) => d.textContent === "Overridden by")!.nextElementSibling!;
+  const link = dd.querySelector("a")!;
+  expect(link.querySelector(".layer-chip")).toBeNull();
+  expect(link.textContent).toBe(link.textContent!.trim());
+  expect(dd.querySelector(".layer-chip")!.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it("links a project's server state to the server definition", () => {
   const link = definedIn([state, definition])!.querySelector("a")!;
   expect(link.getAttribute("href")).toBe(href("home", definition.id));

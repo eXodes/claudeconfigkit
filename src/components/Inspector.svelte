@@ -174,7 +174,7 @@
       <dt class="faint">Overridden by</dt>
       <dd>
         {#each overrides as o}
-          <a href={href("home", o.itemId)}><LayerMark layer={o.layer} decorative /> {LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
+          <LayerMark layer={o.layer} decorative /> <a href={href("home", o.itemId)}>{LAYER[o.layer]} in {projectName(app.prefs.projectMeta, o.project)}</a><br />
         {/each}
       </dd>
     {/if}
