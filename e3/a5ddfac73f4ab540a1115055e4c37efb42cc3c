@@ -1,0 +1,25 @@
+docs/ui-behaviour.md
+  s_1824ba8a075a70::t_1de8c34efefe84 120-121,125
+tests/views/graph.test.ts
+  s_1824ba8a075a70::t_f9b3c3b7cc9f1b 134,138,142,193,196,198
+  s_1824ba8a075a70::t_59892afa3782dd 250-256
+src/lib/views/graph.ts
+  s_1824ba8a075a70::t_1de8c34efefe84 200
+  s_1824ba8a075a70::t_59892afa3782dd 91,98-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e3a5ddfac73f4ab540a1115055e4c37efb42cc3c",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
