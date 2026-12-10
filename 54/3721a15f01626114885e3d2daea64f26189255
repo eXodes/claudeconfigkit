@@ -1,0 +1,24 @@
+src/pages/Preferences.svelte
+  s_a8a07da30389ce::t_cbb2adc9a8a05f 56
+  s_a8a07da30389ce::t_5ac93ff88a112b 63
+  s_a8a07da30389ce::t_37dba7e0ffc091 33-37,49-51,53-54
+tests/ui/prefs-write.test.ts
+  s_a8a07da30389ce::t_37dba7e0ffc091 142-148,151-169
+  s_a8a07da30389ce::t_3c3d65728ddc46 149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "543721a15f01626114885e3d2daea64f26189255",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
