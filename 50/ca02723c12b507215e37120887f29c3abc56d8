@@ -1,0 +1,39 @@
+src/lib/claude/ask.svelte.ts
+  s_a8a07da30389ce::t_d431e3d959b4d9 61
+src/pages/Ask.svelte
+  s_a8a07da30389ce::t_259959c387d6e6 72
+  s_a8a07da30389ce::t_9e4b87bf4e32b0 150
+  s_a8a07da30389ce::t_0c5846ff9a5f8b 84,87,89
+  s_a8a07da30389ce::t_568e03bf8f81af 20-22
+src/components/ToolLine.svelte
+  s_a8a07da30389ce::t_56aa3008946995 1-14
+DESIGN.md
+  s_a8a07da30389ce::t_8f101a23875733 336
+src/lib/views/segments.ts
+  s_a8a07da30389ce::t_53683f14366066 1
+tests/ui/ask.svelte.test.ts
+  s_a8a07da30389ce::t_d2cbdc3f147dd1 1-39
+tests/claude/ask.test.ts
+  s_a8a07da30389ce::t_6a03769e634ba2 20-23,25-30
+  s_a8a07da30389ce::t_14ec967a02049a 24
+src/components/ProposalCard.svelte
+  s_a8a07da30389ce::t_1b005c4e9bfeae 27
+  s_a8a07da30389ce::t_24c0e081b0d352 16
+  s_a8a07da30389ce::t_ae8fb316ea9c34 7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "50ca02723c12b507215e37120887f29c3abc56d8",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
