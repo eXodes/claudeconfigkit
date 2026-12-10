@@ -165,7 +165,7 @@ body {
   background: var(--panel);
   color: var(--text);
   text-decoration: none;
-  cursor: default;
+  cursor: pointer;
   -webkit-app-region: no-drag;
   box-shadow: var(--shadow-sm);
   transition:
@@ -181,6 +181,19 @@ body {
 :where(button:active:not(:disabled)) {
   transform: translateY(1px);
   box-shadow: var(--inset);
+}
+:where(
+    select,
+    a[href],
+    [role="option"],
+    input[type="checkbox"],
+    input[type="radio"],
+    label:has(> input[type="checkbox"], > input[type="radio"])
+  ) {
+  cursor: pointer;
+}
+:where(button:disabled) {
+  cursor: default;
 }
 button:disabled {
   opacity: 0.5;
@@ -318,7 +331,7 @@ input[type="radio"]:disabled {
 
 summary {
   list-style: none;
-  cursor: default;
+  cursor: pointer;
   padding: var(--s1);
   border-radius: var(--r-sm);
 }
@@ -618,7 +631,6 @@ pre {
   background: none;
   color: var(--link);
   text-decoration: none;
-  cursor: pointer;
   box-shadow: none;
 }
 .link-btn:hover:not(:disabled) {

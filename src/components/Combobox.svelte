@@ -123,7 +123,6 @@
     padding: var(--s1) var(--s2);
     border: 0;
     border-radius: var(--r-sm);
-    cursor: default;
     overflow-wrap: anywhere;
   }
   li[aria-selected="true"] {

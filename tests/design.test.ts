@@ -531,3 +531,14 @@ test("the Effective detail row shows owned lines in one block and slides with du
   expect(style).not.toMatch(/(^|[\s,{])\.(block|grid)\b/);
   expect(style).not.toMatch(/[\d.]m?s\b/);
 });
+
+test("clickable elements show a pointer", () => {
+  const rule = (sel: string) => appCss.match(new RegExp(`(?:^|\\n)${sel.replace(/[()[\]]/g, "\\$&")} \{([^}]*)\}`))?.[1] ?? "";
+  expect(rule(":where(button)")).toMatch(/cursor:\s*pointer/);
+  expect(rule("summary")).toMatch(/cursor:\s*pointer/);
+  expect(rule(":where(button:disabled)")).toMatch(/cursor:\s*default/);
+  const shared = appCss.match(/:where\(([^{]*)\) \{\s*cursor: pointer;\s*\}/)?.[1] ?? "";
+  for (const s of ["select", "[role=\"option\"]", "a[href]"]) expect(shared).toContain(s);
+  expect(rule(":where(button)")).not.toMatch(/cursor:\s*default/);
+  expect(rule("summary")).not.toMatch(/cursor:\s*default/);
+});

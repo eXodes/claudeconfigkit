@@ -413,6 +413,7 @@ The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then o
 - Do use tokens for colour, spacing, radius, shadow, duration and layout sizes.
 - Do keep focus rings visible and uncropped.
 - Do check light and dark for text contrast, and the 900px minimum width.
+- Do show a pointer on every clickable element, including summaries, options, selects and checkboxes; text inputs keep the text cursor and disabled controls show the default cursor.
 - Do show a layer mark wherever a value or file shows.
 - Do keep the layer-hue fill for the value that applies.
 - Don't mark a layer by colour alone; the mark always is an icon with a label.

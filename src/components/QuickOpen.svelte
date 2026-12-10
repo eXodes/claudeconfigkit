@@ -141,7 +141,6 @@
     padding: var(--s2) var(--s3);
     border-radius: var(--r-sm);
     white-space: nowrap;
-    cursor: default;
   }
   li[aria-selected="true"] {
     background: var(--sel);

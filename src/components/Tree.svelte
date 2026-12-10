@@ -171,7 +171,6 @@
     background: transparent;
     font-size: var(--t-xs);
     color: var(--text-2);
-    cursor: pointer;
     box-shadow: none;
   }
   .toggle:hover {
