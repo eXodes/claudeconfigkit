@@ -99,6 +99,8 @@ const host = createMemoryHost({
       SessionStart: [{ hooks: [{ type: "command", command: "kit warm" }] }],
     },
   }),
+  // Map case: `fmt@acme` also runs a `SessionStart` hook, so that hook is shared by two plugins and stays on where only kit is on.
+  [`${PLUGIN}/hooks/hooks.json`]: j({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "fmt warm" }] }] } }),
   [`${KIT}/.mcp.json`]: j({ mcpServers: { "kit-index": { command: "kit-index" }, "kit-search": { type: "http", url: "https://kit.example/mcp" } } }),
   [`${KIT}/agents/helper.md`]: "---\nname: helper\ndescription: Kit helper\n---\nbody\n",
   [`${H}/.claude/plugins/synced/acct/notes/.claude-plugin/plugin.json`]: j({ name: "notes", description: "Synced from claude.ai." }),
