@@ -1,0 +1,21 @@
+src/pages/Map.svelte
+  s_1824ba8a075a70::t_3f0c8e93d77321 140-152,155
+  s_1824ba8a075a70::t_36b7b6586bf144 260
+  s_1824ba8a075a70::t_b438d1202bc583 131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b9d5031bf7d4ac73b0ac51058801d835ba5d5c3",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
