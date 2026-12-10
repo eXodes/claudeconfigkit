@@ -1,0 +1,28 @@
+src/lib/views/graph.ts
+  s_1824ba8a075a70::t_783211d6b08053 64-65,68
+tests/views/graph.test.ts
+  s_1824ba8a075a70::t_b0fc887e578515 118-127
+src/lib/views/relations.ts
+  s_1824ba8a075a70::t_dd3531891f4462 100
+  s_1824ba8a075a70::t_4ab0bf5c5df3e0 16-17
+src/lib/views/nodeItem.ts
+  s_1824ba8a075a70::t_c4ecf1f2228f13 15-16
+tests/views/node-item.test.ts
+  s_1824ba8a075a70::t_f97517fafb003b 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f255ade117c7dfa212c56257bc598b90d51fffb2",
+  "prompts": {},
+  "sessions": {
+    "s_1824ba8a075a70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb52f3b7-33a5-4484-a030-28b0074562a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
