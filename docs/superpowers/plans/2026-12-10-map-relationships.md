@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Map draws which source applies for memory, plugins, hooks, MCP servers, skills, commands and agents, using one shared rules table, in the DESIGN.md language, with zoom and pan. What a plugin provides is folded into one row per column that opens when the plugin is selected.
+**Goal:** Map draws which source applies for plugins, hooks, MCP servers, skills, commands and agents, using one shared rules table, in the DESIGN.md language, with zoom and pan. What a plugin provides is folded into one row per column that opens when the plugin is selected.
 
 **Architecture:** `src/lib/relationships.ts` holds the per-kind rules (order, mode, settings exceptions) and is checked against `docs/config-relationships.md` by a test. `views/effective.ts` and a new pure resolver `views/relations.ts` read it. `views/graph.ts` turns resolved entries into source nodes, entry nodes and edges; `views/layout.ts` places them in one column per kind; `views/zoom.ts` holds the zoom math; `pages/Map.svelte` draws it.
 
@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-10-map-relationships-design.md`. Reference rules: `docs/config-relationships.md`.
 
-**Status:** Tasks 1-7 are built (PR open). Tasks 8-12 revise Map after first use on a real home folder: no Settings column, a Hooks column after Plugins, plugin contents folded and expanded on selection, agent relations, and a 100% default zoom.
+**Status:** Tasks 1-7 are built (PR open). Tasks 8-13 revise Map after first use on a real home folder: no Settings and no Memory column, a Hooks column after Plugins, plugin contents folded and expanded on selection, agent relations, and a 100% default zoom.
 
 ## Global Constraints
 
@@ -269,6 +269,23 @@ Behaviour the tests pin (one `it` each, built from small `Item` literals as in `
 
 - [ ] **Step 1: Update in place** (edit the existing Map passages, do not append new sections): `DESIGN.md` Map components (folded node, expanded members, `provides` and `uses` edge looks, no Settings column, Hooks column); `docs/ui-behaviour.md` Map section (columns and their order, folding and expansion rule, agent relations, 100% default and that Fit is only a button, no refit on resize, hooks drawn and settings keys not).
 - [ ] **Step 2: Gates** (`npx vitest run` covers `tests/design.test.ts`), then commit `docs(map): plugin folding, hooks column and 100% default`.
+
+---
+
+### Task 13: Remove the Memory column
+
+**Files:**
+- Modify: `src/lib/views/graph.ts`, `src/lib/views/layout.ts`, `src/pages/Map.svelte` (the svg `aria-label` only), `docs/ui-behaviour.md`, `DESIGN.md`, `README.md`
+- Test: `tests/views/graph.test.ts`, `tests/views/layout.test.ts`, `tests/views/node-item.test.ts`, `tests/mock/main.ts` only if a case existed for memory on Map
+
+**Interfaces:**
+- Produces: `type Column = "plugins" | "hooks" | "mcp" | "skills" | "agents"`; `columnOf("memory")` returns `undefined` (as `settings` does); `KINDS` in `layout.ts` is Plugins, Hooks, MCP servers, Skills and commands, Agents. The resolver and rules table keep memory (Effective needs it).
+
+- [ ] **Step 1: Write failing tests.** Graph: a memory item (e.g. `CLAUDE.md` in global and project-shared) produces no node and no edge, and a source that defines only memory has no node. Layout: the columns come out as Sources then the five kinds in order; five populated kind columns fit `layout(g, 1080)` with `width <= 1080 + 0.001` and `colW >= 100`. Remove the memory cases from `graph.test.ts`, `layout.test.ts` and `node-item.test.ts`.
+- [ ] **Step 2: Run** `npx vitest run tests/views`. Expected: FAIL.
+- [ ] **Step 3: Implement.** Remove `memory` from `Column` and `KINDS`; `columnOf` gives `undefined` for it; drop the memory sentence in `rule()`; the svg `aria-label` names plugins, hooks, MCP servers, skills and agents.
+- [ ] **Step 4: Update docs in place:** `docs/ui-behaviour.md` (column list, the `Loads` line now names hooks only, any memory sentence about Map), `DESIGN.md` (Map column order), `README.md` (Map line drops "memory file"). Do not touch the Inspector/Effective passages that describe memory.
+- [ ] **Step 5: Gates** (`npm run check`, `npx vitest run`, `npx vite build`), look at `/tests/mock/#/map` once, then commit `feat(map): remove the memory column`.
 
 ---
 
