@@ -1,12 +1,14 @@
-# Design language for Overview, Timeline, Ask and Preferences — design
+# Design language for Overview, Timeline, Ask, Preferences and the landing preview — design
 
-Date: 2026-12-10 · Status: draft, awaiting approval
+Date: 2026-12-10 · Status: approved by the owner
 
 ## Intent
 
-The design-language pass (`2026-12-09-design-language-design.md`) restructured Inspector, Effective, Map and Landing. Overview (Home with nothing selected), Timeline, Ask and Preferences only received the new tokens. The owner wants them brought in line, and named three problems: **motion gaps**, **inconsistent parts**, and pages that **feel generic** (no layer identity). This is not a layout restructure: each page keeps its structure and order.
+The design-language pass (`2026-12-09-design-language-design.md`) restructured Inspector, Effective, Map and the landing page. Overview (Home with nothing selected), Timeline, Ask and Preferences only received the new tokens. The owner wants them brought in line, and named three problems: **motion gaps**, **inconsistent parts**, and pages that **feel generic** (no layer identity). This is not a layout restructure: each page keeps its structure and order.
 
-Success: every view change on these pages animates with the `DESIGN.md` motion steps, every file or value on them carries its layer mark, and no part uses a colour for something it does not mean (selection tint as decoration, status colour for a layer).
+The landing preview (`.preview` in `src/pages/Landing.svelte`) and the README screenshot built from it still use toy sample data (project `demo-shop`, skills `release`, `deploy`, `lint`). The owner wants believable data in the same view, so the README shows what the app looks like with a real project.
+
+Success: every view change on the four pages animates with the `DESIGN.md` motion steps, every file or value on them carries its layer mark, no part uses a colour for something it does not mean (selection tint as decoration, status colour for a layer), and the README screenshot shows a believable project in the current look.
 
 ## Goals
 
@@ -14,13 +16,16 @@ Success: every view change on these pages animates with the `DESIGN.md` motion s
 - Layer marks (`LayerMark.svelte`, `markFor`) beside every file or value shown on the four pages, per principle 1.
 - One shared look for the parts that repeat: a disclosure that slides, a tool-call line, a hollow layer pill.
 - `DESIGN.md` documents each new or changed component in the same branch.
+- The landing preview shows believable data in its Home view, with the "applies" label styled like the Inspector's.
+- `docs/screenshot.png` is regenerated from the updated preview.
 
 ## Non-goals
 
 - A new layout, new pages, new checks or new write paths.
 - Any change to `src/lib/write.ts`, `src/lib/actions.ts`, `src/lib/history/`, `src/lib/claude/redact.ts`, `src/lib/claude/tools.ts`, `src/lib/platform/host.ts` or the `index.html` manifest.
 - New npm dependencies, remote assets, `{@html}`.
-- Inspector, Effective, Map, Tree and Landing (already done).
+- Inspector, Effective, Map and Tree (already done), and the landing page apart from its preview's sample data and one style.
+- A different or second view in the preview, a screenshot script in the repo, a new README section.
 
 ## Anti-goals
 
@@ -28,20 +33,33 @@ Success: every view change on these pages animates with the `DESIGN.md` motion s
 - The selection tint used for anything but selection, or a status colour used for a layer.
 - A transition with a literal duration.
 - A wrapper component around a native element just to style it.
+- Fake-looking sample data, or personal paths, secrets or real project names in the preview.
+- A screenshot with an opaque or clipped edge: it stays transparent with the shadow whole.
 
 ## Constraints
 
 - AA contrast in light and dark; works at the 900px minimum width.
 - Gates: `npm run check` (0 errors, 0 warnings), `npx vitest run`, `npx vite build`.
 - Motion uses `dur()` from `src/lib/motion.ts`; the acted-on element keeps its place.
+- The landing page stays light-only, tokens only, with no remote scripts, styles or images (`tests/build.test.ts`).
 
 ## Approaches
+
+Pages:
 
 | Approach | Trade-off | Outcome |
 |---|---|---|
 | **Shared parts first**: add the missing shared pieces to `src/app.css` and `DESIGN.md`, then apply them page by page in one branch | Most consistent; `DESIGN.md` grows | **Picked by owner** |
 | Page by page, one PR each | Smaller reviews; the pages drift apart and shared fixes repeat | Rejected |
 | Marks and motion only | Smallest diff; leaves the ad-hoc bubble, chip and badges | Rejected |
+
+Landing preview and screenshot:
+
+| Approach | Trade-off | Outcome |
+|---|---|---|
+| **Edit the sample data in `Landing.svelte`, keep the markup, recapture** | Smallest; the layout is right, only the content reads as fake | **Picked** |
+| Render the real Tree and Inspector inside the landing page | Always in step with the app; pulls the app into a page that runs outside it | Rejected |
+| Capture the real mock app instead of the landing preview | Real UI; skips the landing preview the owner asked to reuse | Rejected |
 
 ## Owner's picks (from mockups, light and dark)
 
@@ -52,6 +70,7 @@ Success: every view change on these pages animates with the `DESIGN.md` motion s
 | Overview finding row | **B** | Dot, name, message, then the layer mark and the short file name at the right. The full path moves to the `title`. |
 | Overview recent changes | **B** | Timeline-style cards: source badge, relative time, layer mark and short file name. |
 | Preferences "Overridden by" | **B** | One hollow pill per beating layer: layer mark and layer name. The write target also gets its mark. |
+| Landing preview | **Same Home view, real data** | The data below, shown in a mockup first; the owner noticed "applies" read blacker than in the app. |
 
 ## Design
 
@@ -89,6 +108,17 @@ Success: every view change on these pages animates with the `DESIGN.md` motion s
 - Tab panels swap with a `fast` fade instead of toggling `hidden`.
 - Agent rows replace the `<small>Global</small>` text with the layer mark and project name.
 
+### Landing preview and README screenshot (`Landing.svelte`, `docs/screenshot.png`)
+
+The preview keeps its Home layout; only its sample data and one style change.
+
+- Project `acme-web`, file `~/code/acme-web/.claude/settings.local.json`.
+- Global: Settings `model`, `permissions`, `env`; Hooks `PreToolUse` with the red dot, so the Home badge stays at 1.
+- `acme-web`: Settings `model` (selected, project local); MCP servers `github` (warning dot), `postgres`, `claude.ai Gmail`; Skills `review-pr` (project local), `deploy-preview` (global), `frontend-design` (plugin).
+- Inspector: `model`, layer chip, `setting` badge, the schema's first sentence "Override the default model used by Claude Code.", and the layers: Managed not set, Project local `"haiku"` applies, Project `"opus"` and Global `"sonnet"` struck.
+- `.who b` gets `font-weight: 600`, as the Inspector's `.name b` has. Today it falls back to the browser's bold, which reads blacker than the app.
+- Screenshot: capture `.preview` with alpha, padded 24px so the shadow fades, as in the earlier screenshot spec (`2026-12-08-readme-badge-screenshot-design.md`); `file docs/screenshot.png` reports RGBA.
+
 ### Mock data
 
 `tests/mock/main.ts` gains: history entries (a baseline, a tool change, an outside edit), an Ask turn with a tool event, a failed tool event and a multi-change proposal, findings from several layers, and a setting overridden at two layers.
@@ -96,8 +126,8 @@ Success: every view change on these pages animates with the `DESIGN.md` motion s
 ## Verification
 
 - Gates: `npm run check`, `npx vitest run`, `npx vite build`.
-- Unit: `overriddenBy` returns the layer key and label for managed, project and project-local, in rank order; any new pure helper gets a failing test first.
-- Visual: `npx vite`, open `/tests/mock/`, check all four pages in light, dark and at 900px. Each disclosure, filter, tab and new turn animates; with reduced motion on they are instant.
+- Unit: `overriddenBy` returns the layer key and label for managed, project and project-local, in rank order; any new pure helper gets a failing test first. The landing test asserts the preview names `acme-web`, `review-pr` and the new file path, and no longer `demo-shop`.
+- Visual: `npx vite`, open `/tests/mock/`, check all four pages in light, dark and at 900px. Each disclosure, filter, tab and new turn animates; with reduced motion on they are instant. View `docs/screenshot.png`: corners transparent, shadow whole, "applies" no heavier than in the Inspector.
 
 ## Builder's calls (stated, correctable)
 
@@ -109,7 +139,8 @@ Success: every view change on these pages animates with the `DESIGN.md` motion s
 - **Tool line mark.** `ToolEvent` in `src/lib/views/segments.ts` has only a text label today. It gains an optional `itemId`, set where `ask.svelte.ts` already resolves the item for `read_item`. The tool line shows a mark only when `itemId` resolves to an item; `List items`, `List findings` and `Propose change` show none. `claude/tools.ts` is not touched.
 - **Tab panels.** All three Preferences panels stay mounted (the App tab keeps unsaved edits), so the tab change fades the panels with CSS instead of remounting them.
 - **Drift test.** No new colour tokens; the pill uses `line` and `text-2`, already checked.
+- **Capture script.** The screenshot is captured with headless Chrome over its debugging port from a throwaway script outside the repo; nothing is added to the repo or its dependencies.
 
 ## Left to the builder
 
-Class names, the exact animation of the tab fade, pill spacing, and how `DESIGN.md` words each new component.
+Class names, the exact animation of the tab fade, pill spacing, how `DESIGN.md` words each new component, and the row order within the preview's sections.

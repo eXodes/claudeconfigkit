@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Bring Overview, Timeline, Ask and Preferences into the design language: every view change moves, every file or value shows its layer mark, no part misuses a colour.
+**Goal:** Bring Overview, Timeline, Ask and Preferences into the design language: every view change moves, every file or value shows its layer mark, no part misuses a colour. Then show a believable project in the landing preview and regenerate the README screenshot from it.
 
-**Architecture:** Add three shared CSS parts and their `DESIGN.md` entries first, then apply them page by page. Layer marks reuse `markFor` and `LayerMark.svelte`; motion reuses Svelte `slide`/`fade`/`fly`/`flip` with `dur()`. Two small view-model changes (`overriddenBy`, `ToolEvent.itemId`) are test-first.
+**Architecture:** Add three shared CSS parts and their `DESIGN.md` entries first, then apply them page by page. Layer marks reuse `markFor` and `LayerMark.svelte`; motion reuses Svelte `slide`/`fade`/`fly`/`flip` with `dur()`. Two small view-model changes (`overriddenBy`, `ToolEvent.itemId`) are test-first. The landing preview keeps its markup and gets new sample data; the screenshot is a transparent headless-Chrome capture of it.
 
-**Tech Stack:** Svelte 5 (runes), TypeScript, vitest, vite.
+**Tech Stack:** Svelte 5 (runes), TypeScript, vitest, vite, headless Chrome (capture only, not a dependency).
 
 **Spec:** `docs/superpowers/specs/2026-12-10-pages-design-language-design.md`
 
@@ -18,6 +18,7 @@
 - Use `LayerMark.svelte` for marks; never inline an icon SVG. A mark is never the only carrier of the layer (it keeps `title` and `aria-label`).
 - The selection tint (`--sel`) is for selection only; layers never use `badge warn`.
 - Do not touch `src/lib/write.ts`, `src/lib/actions.ts`, `src/lib/history/`, `src/lib/claude/redact.ts`, `src/lib/claude/tools.ts`, `src/lib/platform/host.ts` or the `index.html` manifest. No `{@html}`, no new dependencies.
+- The landing page stays light-only, tokens only, with no remote scripts, styles or images.
 - Gates before every commit that ends a task: `npm run check` (0 errors, 0 warnings), `npx vitest run`, `npx vite build`.
 - Conventional Commits. Any subagent dispatch names its model explicitly.
 
@@ -28,6 +29,8 @@
 - Unsaved edits in the Preferences App tab survive a tab switch (panels stay mounted).
 - A Timeline entry whose file was since removed: no mark, the diff still opens.
 - A `read_item` tool event whose item id no longer exists: plain text line, no mark.
+- The screenshot stays transparent with the shadow whole (`file docs/screenshot.png` says RGBA; corners alpha 0).
+- The longer preview tree must not overflow the grid at the preview's narrow-width breakpoints.
 
 ---
 
@@ -179,8 +182,25 @@
 
 ---
 
+### Task 8: Landing preview data and README screenshot
+
+**Files:**
+- Modify: `src/pages/Landing.svelte` (the `TREE` and `LAYERS` data, the inspector text and file path, `.who b`)
+- Modify: `tests/ui/landing.svelte.test.ts`
+- Regenerate: `docs/screenshot.png`
+
+- [ ] **Step 1: Write the failing test** in `tests/ui/landing.svelte.test.ts`, `"the preview shows a realistic project"`: the mounted landing page's `.preview` text contains `acme-web`, `review-pr`, `postgres`, `~/code/acme-web/.claude/settings.local.json` and `Override the default model used by Claude Code.`, and does not contain `demo-shop`.
+- [ ] **Step 2: Run** `npx vitest run tests/ui/landing.svelte.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Update `Landing.svelte`** with the data in the spec's "Landing preview and README screenshot" section (Global: Settings `model`, `permissions`, `env`, Hooks `PreToolUse` error; `acme-web`: Settings `model` selected project-local; MCP servers `github` warning project-shared, `postgres` project-shared, `claude.ai Gmail` claude-ai; Skills `review-pr` project-local, `deploy-preview` global, `frontend-design` plugin). Keep the layer values: Managed not set, `"haiku"` applies, `"opus"` and `"sonnet"` beaten. Add `font-weight: 600` to `.who b`.
+- [ ] **Step 4: Run** the test, expected PASS, then `npm run check`.
+- [ ] **Step 5: Regenerate `docs/screenshot.png`:** run `npx vite`, headless Chrome with `--remote-debugging-port`, driven from a scratchpad Node script over the built-in `WebSocket`: `Emulation.setDeviceMetricsOverride` 1000x900 at scale 2, `Emulation.setDefaultBackgroundColorOverride` alpha 0, `html, body` background transparent, wait 1s, `Page.captureScreenshot` clipped to the `.preview` rect plus 24px. Stop only the processes you started.
+- [ ] **Step 6: Check the image:** `file docs/screenshot.png` reports `RGBA`; view it: corners transparent, shadow whole, text readable, "applies" no heavier than the Inspector's. The longer tree must not overflow the preview grid at the existing narrow-width breakpoints.
+- [ ] **Step 7: Gates**, then commit `docs: realistic landing preview and README screenshot`.
+
+---
+
 ## Self-review
 
-- Spec coverage: shared parts (Task 1), Preferences (2, 3), Ask incl. tool line mark and `ProposalCard` (4), Overview incl. recent cards and quick change (5), Timeline incl. restore panel (6), mock data and verification (7). All spec "builder's calls" appear: dialog slide (6), mark and name only pills (2, 3), managed shield (2), several-file entry no mark (6), recent link (5), tool-line `itemId` (4), tab panels stay mounted (3), no new tokens (1).
+- Spec coverage: shared parts (Task 1), Preferences (2, 3), Ask incl. tool line mark and `ProposalCard` (4), Overview incl. recent cards and quick change (5), Timeline incl. restore panel (6), mock data and verification (7), landing preview data, `.who b` weight and regenerated screenshot (8). All spec "builder's calls" appear: dialog slide (6), mark and name only pills (2, 3), managed shield (2), several-file entry no mark (6), recent link (5), tool-line `itemId` (4), tab panels stay mounted (3), no new tokens (1).
 - Names: `Override`, `ToolEvent.itemId`, `baseName`, `.layer-pill`, `.tool-line`, `.prompt-card` are defined once and reused unchanged.
 - Review Focus: untracked file (Tasks 5, 6), managed-only override (2), unsaved edits (3), removed file (6), missing item id (4).
