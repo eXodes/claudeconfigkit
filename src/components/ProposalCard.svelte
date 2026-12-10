@@ -24,7 +24,10 @@
     {/if}
     <div>
       <strong>{item ? `Change ${item.name}` : `Set ${p.keyPath?.join(".") ?? "file"}`}</strong>
-      <code>{#if mark}<LayerMark layer={mark} />{" "}{/if}{where}{#if p.keyPath}{" · "}{p.keyPath.join(".")}{/if}</code>
+      <span class="where">
+        {#if mark}<LayerMark layer={mark} />{/if}
+        <code>{where}{#if p.keyPath}{" · "}{p.keyPath.join(".")}{/if}</code>
+      </span>
     </div>
     {#if item}<a href={href("home", item.id)}>Open</a>{/if}
   </header>
@@ -72,7 +75,14 @@
     min-width: 0;
     flex: 1;
   }
+  .where {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
   code {
+    min-width: 0;
     color: var(--text-2);
     font-size: var(--t-sm);
     word-break: break-all;
