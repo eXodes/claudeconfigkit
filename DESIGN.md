@@ -369,7 +369,7 @@ Where several layers set one value, the Inspector "Layers" section and the Effec
 
 ### Map
 
-The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then one column per kind. Nodes are 24px tall rows at `xs`; edges are curves from a source to the entries it feeds. Which entry gets which state is in `@docs/ui-behaviour.md`; this is how each looks.
+The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then one column per kind in this order: Memory, Plugins, Hooks, MCP servers, Skills and commands, Agents. There is no Settings column. Nodes are 24px tall rows at `xs`; edges are curves from a source to the entries it feeds, from a plugin to what it provides, and from an agent to what it uses. Which entry gets which state is in `@docs/ui-behaviour.md`; this is how each looks.
 
 | Part | Look |
 |---|---|
@@ -379,14 +379,18 @@ The Map page (`src/pages/Map.svelte`) is one SVG graph: a Sources column, then o
 | Beaten count | `+N` at the right of the entry, `text-2`, for the sources the winner beat |
 | Applies edge | 1.8px, in the winner's hue |
 | Beaten edge | 1.2px, dashed `5 3`, in `text-3` |
-| Loads or merges edge | 1px solid `text-3` |
+| Loads edge | 1px solid `text-3` |
+| Provides edge | 1px solid, in `--layer-plugin`, from a plugin node to its folded row or its members |
+| Uses edge | 1px dotted `1 3` with round caps, in `text-3`, from a skill or MCP server to the agent that names it |
+| Folded node | An ordinary entry row labelled `<plugin> · 3 skills` (counts per noun, singular at 1), in the plugin's own column. It takes the same hollow or off look as any entry |
+| Expanded members | The folded row is replaced by one ordinary entry row per member, so the column grows taller, never wider. The plugin node shows `aria-expanded` |
 
 - Labels truncate first, since the chip and the tag never shrink. The full name is in the node's `title` and the detail line.
 - Hover, focus and a pinned node take `sel` with `sel-text`. Nodes and edges outside the highlighted set fade to 15%.
 - Keyboard focus on a node is a 2px `accent` stroke with a 3px `accent` drop-shadow glow, because SVG takes no box-shadow. It replaces the global focus ring.
 - Never colour alone: every hue sits beside a chip icon, and forced colours give a winning entry a 2px `CanvasText` outline.
-- Zoom controls sit at the right of the toolbar as one group of native buttons: `−`, the current percentage (it also fits the map), `+` and `Fit`. `−` and `+` disable at the 50% and 200% limits. The focused graph box takes the same actions on `-`, `+` (or `=`) and `0`.
-- A legend under the map names the three edges, the winner tint and the hollow node, each with a swatch.
+- Zoom controls sit at the right of the toolbar as one group of native buttons: `−`, the current percentage (a button that resets to 100%), `+` and `Fit`. `−` and `+` disable at the 50% and 200% limits. The focused graph box takes `-`, `+` (or `=`) and `0` (reset to 100%); `Fit` is only the button.
+- A legend under the map names the five edges (applies, beaten, loads, plugin provides, agent uses), the winner tint and the hollow node, each with a swatch.
 
 ### Icons
 

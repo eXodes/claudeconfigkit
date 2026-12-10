@@ -108,16 +108,25 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 ### Columns
 
 - **Sources:** one node per layer that defines something: Managed, Project local, Project, Global, Plugin, claude.ai and Claude Desktop. Sorted by rank (the MCP order, shown as 1, 2, 3 on the node), then by name. Claude Desktop has no rank and sorts last.
-- **One column per kind:** Memory, Settings, MCP servers, Plugins, Skills and commands, Agents. Hooks sit in Settings and commands in Skills. A kind with no entries has no column.
+- **One column per kind**, in this order: Memory, Plugins, Hooks, MCP servers, Skills and commands, Agents. Commands sit in Skills. A kind with no entries has no column.
+- **Hooks are drawn, settings keys are not.** There is no Settings column; Effective shows settings keys.
 - **Order inside a column:** by the mean row of the entry's sources, so entries line up with their sources; ties by name.
+
+### Plugin contents
+
+- What a plugin provides (hooks, servers, skills, commands, agents) is folded into one row per column, labelled like `<plugin> · 3 skills`, joined to the plugin node by `provides` edges.
+- Selecting the plugin, a folded row or one of its members opens that plugin into its members. Selecting another node, the same node again, or pressing Escape closes it. Only one plugin is open at a time.
+- An entry that also has another source (a plugin agent with the same name as a project agent) is not folded.
+- Agents show the skills and MCP servers named in their frontmatter (`skills`, and string entries of `mcpServers`) as dotted `uses` edges. Plugin agents ignore `mcpServers`.
 
 ### Edges and winners
 
 - **Applies:** from the winning source, in its hue. One per entry.
 - **Beaten:** dashed grey, from a source that sets the entry but lost. The entry shows `+N` for N beaten sources. A source that is off draws nothing.
-- **Loads or merges:** thin solid lines from every source, for a kind where nothing is beaten: memory and hooks load, a merged settings key merges. The entry has no winner and is hollow.
-- **Override kinds** (MCP servers, plugins, skills, agents, commands, settings keys taken whole): the highest source that is not off wins, by the order in `docs/config-relationships.md`.
-- **Entries without a winner:** a settings key with its own rule (`SETTING_RULES.noSingleWinner` in `src/lib/relationships.ts`: the strictest value or lowest cap wins, or repository files are ignored; the detail line says which), and any entry a project defines when All projects is chosen. Effective shows the same keys with every layer applying and no winner.
+- **Loads:** thin solid lines from every source, for a kind where nothing is beaten: memory and hooks. The entry has no winner and is hollow.
+- **Provides and uses:** a plugin node has a solid `provides` edge, in the plugin hue, to what it provides; an agent has a dotted `uses` edge from each skill and server it names.
+- **Override kinds** (MCP servers, plugins, skills, agents, commands): the highest source that is not off wins, by the order in `docs/config-relationships.md`.
+- **Entries without a winner:** any entry a project defines when All projects is chosen. Settings keys with no single winner are not drawn; Effective shows them with every layer applying.
 - **Namespaced plugin entries** (`plugin:name`) never meet another source, so they have no beaten edges.
 - **Plugin servers and claude.ai connectors** are their own entries (`plugin:<plugin>:<server>` and the connector's name). Claude Code matches them by endpoint, which Map does not compare, so they never beat or lose to a same-name server.
 - **Claude Desktop** loads its own MCP servers into their own entries, apart from a Claude Code server of the same name. Its node draws loads edges only and takes no part in who wins.
@@ -128,7 +137,7 @@ A graph of which source supplies each entry. The rules behind it are in `docs/co
 - **All projects** shows every visible project. Each project gets its own Project and Project local node, labelled `Project · name` (only in All projects; with one project chosen the label is the layer alone). Which entry applies depends on the project, so an entry a project defines has no winner; the detail line says "Pick a project to see which applies".
 - **One project** shows that project's nodes and the Global, Managed and other sources that reach it. Winners are resolved for that project. "Show disabled" (on by default) hides off entries when cleared. The checkbox appears only with a project chosen.
 - A hidden project, and a plugin installed only in hidden projects, are left out, including from "Open on Home".
-- Changing the project clears the selection and fits the map again.
+- Changing the project clears the selection and returns the map to 100%.
 
 ### Selection and highlight
 
@@ -145,10 +154,11 @@ The Kind select keeps one column and the sources that feed it. It lists only kin
 
 - **Range:** 50% to 200%, in steps of 10%.
 - **Fit:** the largest zoom between 50% and 100% at which the whole graph fits the box. A very large graph does not fully fit at 50% and scrolls. Fit scrolls to the top left.
-- **Reset:** until the user zooms (buttons, keys, wheel or pinch), the map keeps fitting: when the page opens, when the box is resized, and when the layout or data change. After a manual zoom it stays put; Fit, the percentage button, `0` or a project change resume fitting.
+- **Default:** the map opens at 100% and returns to 100% on a project change. It never fits on its own, not when the box is resized either. Fit runs only from its button.
+- **Reset:** the percentage button and `0` set 100%.
 - **Controls:** `−`, the percentage, `+` and `Fit`, in the toolbar. Only `−` and `+` disable, at 50% and 200%.
 - **Wheel and pinch:** hold Ctrl or Cmd and scroll, or pinch on a trackpad, to zoom one step per 50 units of scroll. The point under the pointer stays put. A plain wheel scrolls.
-- **Keys:** with the graph box focused, `+` or `=` zooms in, `-` zooms out and `0` fits. Escape clears the pinned node.
+- **Keys:** with the graph box focused, `+` or `=` zooms in, `-` zooms out and `0` resets to 100%. Escape clears the pinned node.
 - **Pan:** scroll the box; the map has no drag.
 
 ## Lists
