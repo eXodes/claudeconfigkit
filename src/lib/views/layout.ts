@@ -1,38 +1,53 @@
-import type { Edge, Node } from "./graph";
+import type { Column, Edge, Node } from "./graph";
 
 export const ROW_H = 28;
 export const HEAD = 28;
 export const PAD_L = 24;
-export const GAP = 56;
+export const GAP = 32;
 export const PAD_R = 8;
 
-const COL: Record<Node["group"], number> = { source: 0, memory: 1, settings: 1, plugins: 1, skills: 1, agents: 1, mcp: 2 };
+const KINDS: [Column, string][] = [
+  ["memory", "Memory"],
+  ["settings", "Settings"],
+  ["mcp", "MCP servers"],
+  ["plugins", "Plugins"],
+  ["skills", "Skills and commands"],
+  ["agents", "Agents"],
+];
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export function layout(g: { nodes: Node[]; edges: Edge[] }, width: number) {
-  const colW = Math.max(80, (width - PAD_L - PAD_R - 2 * GAP) / 3);
-  const cols: Node[][] = [[], [], []];
-  for (const n of g.nodes) cols[COL[n.group]].push(n);
-
-  cols[0].sort((a, b) => cmp(a.id, b.id));
-
-  const row = new Map<string, number>();
-  const parents = new Map<string, string[]>();
-  for (const e of g.edges) (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
-  cols[0].forEach((n, i) => row.set(n.id, i));
-  for (const c of [1, 2]) {
-    const key = (n: Node) => {
-      const rows = (parents.get(n.id) ?? []).flatMap((p) => (row.has(p) ? [row.get(p)!] : []));
-      return rows.length ? rows.reduce((a, b) => a + b) / rows.length : Infinity;
-    };
-    const k = new Map(cols[c].map((n) => [n.id, key(n)]));
-    cols[c].sort((a, b) => k.get(a.id)! - k.get(b.id)! || cmp(a.id, b.id));
-    cols[c].forEach((n, i) => row.set(n.id, i));
+  const sources = g.nodes
+    .filter((n) => n.group === "source")
+    .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || cmp(a.label, b.label) || cmp(a.id, b.id));
+  const cols: { label: string; nodes: Node[] }[] = [{ label: "Sources", nodes: sources }];
+  for (const [group, label] of KINDS) {
+    const nodes = g.nodes.filter((n) => n.group === group);
+    if (nodes.length) cols.push({ label, nodes });
   }
 
+  const row = new Map(sources.map((n, i) => [n.id, i]));
+  const parents = new Map<string, string[]>();
+  for (const e of g.edges) (parents.get(e.to) ?? parents.set(e.to, []).get(e.to)!).push(e.from);
+  const mean = (n: Node) => {
+    const rows = (parents.get(n.id) ?? []).flatMap((p) => (row.has(p) ? [row.get(p)!] : []));
+    return rows.length ? rows.reduce((a, b) => a + b) / rows.length : Infinity;
+  };
+  for (const c of cols.slice(1)) {
+    const k = new Map(c.nodes.map((n) => [n.id, mean(n)]));
+    c.nodes.sort((a, b) => k.get(a.id)! - k.get(b.id)! || cmp(a.label, b.label) || cmp(a.id, b.id));
+  }
+
+  const colW = Math.max(100, (width - PAD_L - PAD_R - (cols.length - 1) * GAP) / cols.length);
+  const x = (c: number) => PAD_L + c * (colW + GAP);
   const pos: Record<string, { x: number; y: number }> = {};
-  cols.forEach((nodes, c) =>
-    nodes.forEach((n, i) => (pos[n.id] = { x: PAD_L + c * (colW + GAP), y: HEAD + i * ROW_H + ROW_H / 2 })),
-  );
-  return { pos, colW, width: PAD_L + 3 * colW + 2 * GAP + PAD_R, height: HEAD + ROW_H * Math.max(0, ...cols.map((c) => c.length)) };
+  cols.forEach((c, ci) => c.nodes.forEach((n, i) => (pos[n.id] = { x: x(ci), y: HEAD + i * ROW_H + ROW_H / 2 })));
+
+  return {
+    pos,
+    colW,
+    columns: cols.map((c, i) => ({ label: c.label, x: x(i) })),
+    width: PAD_L + cols.length * colW + (cols.length - 1) * GAP + PAD_R,
+    height: HEAD + ROW_H * Math.max(...cols.map((c) => c.nodes.length)),
+  };
 }

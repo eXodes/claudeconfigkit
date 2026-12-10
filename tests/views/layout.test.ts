@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import type { Column, Edge, Node } from "../../src/lib/views/graph";
+import { HEAD, layout } from "../../src/lib/views/layout";
+
+const node = (id: string, group: Node["group"], extra: Partial<Node> = {}): Node => ({ id, label: id, group, beaten: 0, ...extra });
+const edge = (from: string, to: string): Edge => ({ from, to, kind: "applies" });
+
+const COLUMNS: Column[] = ["memory", "settings", "mcp", "plugins", "skills", "agents"];
+const full = () => ({
+  nodes: [node("src:a", "source"), ...COLUMNS.map((c) => node(`entry:${c}`, c))],
+  edges: COLUMNS.map((c) => edge("src:a", `entry:${c}`)),
+});
+
+describe("layout", () => {
+  it("fits a source column and six kind columns in 1080px", () => {
+    const l = layout(full(), 1080);
+    expect(l.columns.map((c) => c.label)).toEqual(["Sources", "Memory", "Settings", "MCP servers", "Plugins", "Skills and commands", "Agents"]);
+    expect(l.width).toBeLessThanOrEqual(1080);
+    expect(l.colW).toBeGreaterThanOrEqual(100);
+  });
+
+  it("drops a column with no nodes", () => {
+    const g = full();
+    g.nodes = g.nodes.filter((n) => n.group !== "plugins");
+    g.edges = g.edges.filter((e) => e.to !== "entry:plugins");
+    expect(layout(g, 1080).columns.map((c) => c.label)).not.toContain("Plugins");
+  });
+
+  it("never narrows a column below 100px", () => {
+    const l = layout(full(), 300);
+    expect(l.colW).toBe(100);
+    expect(l.width).toBeGreaterThan(300);
+  });
+
+  it("orders sources by rank, then label, with unranked last", () => {
+    const g = {
+      nodes: [
+        node("src:desktop", "source", { label: "Desktop" }),
+        node("src:global", "source", { label: "Global", rank: 3 }),
+        node("src:managed", "source", { label: "Managed", rank: 0 }),
+        node("src:plugin-b", "source", { label: "B", rank: 4 }),
+        node("src:plugin-a", "source", { label: "A", rank: 4 }),
+      ],
+      edges: [],
+    };
+    const { pos } = layout(g, 1080);
+    const order = Object.keys(pos).sort((a, b) => pos[a].y - pos[b].y);
+    expect(order).toEqual(["src:managed", "src:global", "src:plugin-a", "src:plugin-b", "src:desktop"]);
+  });
+
+  it("orders entries by the mean row of their sources", () => {
+    const g = {
+      nodes: [
+        node("src:1", "source", { rank: 0 }),
+        node("src:2", "source", { rank: 1 }),
+        node("src:3", "source", { rank: 2 }),
+        node("entry:late", "skills"),
+        node("entry:early", "skills"),
+      ],
+      edges: [edge("src:3", "entry:late"), edge("src:1", "entry:early")],
+    };
+    const { pos } = layout(g, 1080);
+    expect(pos["entry:early"].y).toBeLessThan(pos["entry:late"].y);
+  });
+
+  it("gives no two nodes in a column the same y", () => {
+    const g = full();
+    g.nodes.push(node("entry:b", "memory"), node("entry:c", "memory"), node("src:b", "source"));
+    const { pos } = layout(g, 1080);
+    const byX = new Map<number, number[]>();
+    for (const p of Object.values(pos)) byX.set(p.x, [...(byX.get(p.x) ?? []), p.y]);
+    for (const ys of byX.values()) expect(new Set(ys).size).toBe(ys.length);
+  });
+
+  it("handles an empty graph", () => {
+    const l = layout({ nodes: [], edges: [] }, 1080);
+    expect(l.height).toBeGreaterThanOrEqual(HEAD);
+    expect(l.columns.map((c) => c.label)).toEqual(["Sources"]);
+  });
+});
