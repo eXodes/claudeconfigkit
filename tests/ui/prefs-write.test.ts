@@ -96,8 +96,9 @@ describe("Preferences page", () => {
     app.stop();
   });
 
-  async function boot(extra: Record<string, string> = {}) {
-    const host = createMemoryHost({ ...homeFiles(), ...extra, [`${DATA}/prefs.json`]: JSON.stringify({ projects: [APP] }) });
+  async function boot(extra: Record<string, string> = {}, projects = [APP]) {
+    const host = createMemoryHost({ ...homeFiles(), ...extra, [`${DATA}/prefs.json`]: JSON.stringify({ projects }) });
+    app.store = undefined as never; // boot keeps the first host while a store exists
     await app.boot(fakeDesktop(host).desktop);
   }
   const over = JSON.stringify({ model: "opus" });
@@ -122,6 +123,23 @@ describe("Preferences page", () => {
     mountSettings();
     const row = document.querySelector("#write-target")!.closest(".field")!;
     expect(row.querySelector("[role=img]")?.getAttribute("aria-label")).toBe("Global");
+  });
+
+  it("two projects with the same folder name both show their pill", async () => {
+    const a = `${H}/one/app`;
+    const b = `${H}/two/app`;
+    await boot({ [`${a}/.claude/settings.local.json`]: over, [`${b}/.claude/settings.local.json`]: over }, [a, b]);
+    mountSettings();
+    const note = [...document.querySelectorAll(".notes")].find((n) => n.textContent?.includes("Overridden by"))!;
+    expect([...note.querySelectorAll(".layer-pill")].map((p) => p.textContent?.trim())).toEqual(["app (local)", "app (local)"]);
+  });
+
+  it("the global agent mark is decorative so the label name is not repeated", async () => {
+    await boot();
+    mountSettings();
+    const label = [...document.querySelectorAll("fieldset label")].find((l) => l.textContent?.includes("reviewer"))!;
+    expect(label.querySelector("[role=img]")).toBeNull();
+    expect(label.textContent).toContain("Global");
   });
 
   it("unsaved App tab edits survive a tab switch", async () => {

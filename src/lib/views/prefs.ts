@@ -36,7 +36,7 @@ export function overriddenBy(items: Item[], t: Target, keyPath: string[], projec
   const [key, ...rest] = keyPath;
   const sets = (v: unknown) => getAt(v, rest) !== undefined;
   const out: Override[] = [];
-  if (items.some((i) => i.layer === "managed" && i.kind === "setting" && i.name === key && sets(i.value))) out.push({ layer: "managed", label: "managed policy" });
+  if (items.some((i) => i.layer === "managed" && i.kind === "setting" && i.name === key && sets(i.value))) out.push({ layer: "managed", label: "Managed policy" });
   const above = RANK.slice(0, RANK.indexOf(t.layer));
   for (const p of t.layer === "global" ? projects : [t.project]) {
     const row = (rows?.get(p) ?? effective(items, p)).find((r) => r.key === `setting:${key}`);

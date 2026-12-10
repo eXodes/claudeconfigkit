@@ -43,11 +43,11 @@ describe("overriddenBy", () => {
   it("checks nested keys and managed policy", () => {
     expect(overriddenBy(items, { layer: "global" }, ["permissions", "defaultMode"], [P])).toEqual([L("app (shared)", "project-shared")]);
     expect(overriddenBy(items, { layer: "global" }, ["permissions", "allow"], [P])).toEqual([]);
-    expect(overriddenBy(items, { layer: "global" }, ["effortLevel"], [P])).toEqual([L("managed policy", "managed")]);
+    expect(overriddenBy(items, { layer: "global" }, ["effortLevel"], [P])).toEqual([L("Managed policy", "managed")]);
   });
   it("a managed value comes first as managed policy", () => {
     const both = [...items, it_({ layer: "managed", name: "model", value: "haiku" })];
-    expect(overriddenBy(both, { layer: "global" }, ["model"], [P])[0]).toEqual({ layer: "managed", label: "managed policy" });
+    expect(overriddenBy(both, { layer: "global" }, ["model"], [P])[0]).toEqual({ layer: "managed", label: "Managed policy" });
   });
   it("lists project-local before project-shared above a global target", () => {
     const both = [...items, it_({ layer: "project-shared", project: P, name: "model", value: "haiku" })];

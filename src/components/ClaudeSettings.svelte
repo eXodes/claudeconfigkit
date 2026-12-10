@@ -121,8 +121,8 @@
           {#if over.length}
             <span class="over">
               <span class="over-lead">Overridden by</span>
-              {#each over as o (o.layer + o.label)}
-                <span class="layer-pill"><LayerMark layer={o.layer} decorative />{o.layer === "managed" ? "Managed policy" : o.label}</span>
+              {#each over as o}
+                <span class="layer-pill"><LayerMark layer={o.layer} decorative />{o.label}</span>
               {/each}
             </span>
           {/if}
@@ -158,7 +158,7 @@
       <div class="fields">
         {#each agents as a, i (a.id)}
           <div class="field">
-            <label for="agent-{i}" title={a.file}>{a.name} <small class="where"><LayerMark layer={a.layer} />{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></label>
+            <label for="agent-{i}" title={a.file}>{a.name} <small class="where"><LayerMark layer={a.layer} decorative={!a.project} />{a.project ? projectName(app.prefs.projectMeta, a.project) : "Global"}</small></label>
             <div class="inline">
               <Combobox id="agent-{i}" value={agentDrafts[a.file] ?? agentModel(a.value)} options={AGENT_MODELS} oninput={(v) => (agentDrafts[a.file] = v)} placeholder="Not set" />
               <button onclick={() => saveAgent(a.file, a.name)} disabled={busy || agentDrafts[a.file] === undefined || agentDrafts[a.file] === agentModel(a.value)}>Save</button>
