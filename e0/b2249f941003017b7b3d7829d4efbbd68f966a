@@ -1,0 +1,23 @@
+tests/views/prefs.test.ts
+  s_a8a07da30389ce::t_b813a0f7fb8085 34,36-37,40-42,44,46-54,58
+src/components/ClaudeSettings.svelte
+  s_a8a07da30389ce::t_8f8c076be01d23 112
+src/lib/views/prefs.ts
+  s_a8a07da30389ce::t_8f8c076be01d23 5,31-33,35,38-39,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e0b2249f941003017b7b3d7829d4efbbd68f966a",
+  "prompts": {},
+  "sessions": {
+    "s_a8a07da30389ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bfc6f3b-e6c4-49eb-aca2-20b38984b469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
