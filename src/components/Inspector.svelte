@@ -198,7 +198,7 @@
   {/if}
   <div class="actions">
     {#if editable}<button class="primary" onclick={onedit}>Edit</button>{/if}
-    {#each actions as a}
+    {#each actions as a (a)}
       <button onclick={() => run(a)} disabled={busy} class:danger={a === "remove"}>
         {pending === a && needsConfirm(a) ? `Confirm remove ${item.name}` : a[0].toUpperCase() + a.slice(1)}
       </button>

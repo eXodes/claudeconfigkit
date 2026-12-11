@@ -40,7 +40,7 @@
             <div class="drag">{#if APP_VERSION}<span class="faint">v{APP_VERSION}</span>{/if}</div>
             {#if issues.length}
               <div class="callout warn" role="status">
-                {#each issues as [feature, reason]}<p><b>{feature} unavailable.</b> {reason}</p>{/each}
+                {#each issues as [feature, reason] (feature)}<p><b>{feature} unavailable.</b> {reason}</p>{/each}
               </div>
             {/if}
             <div class="view">

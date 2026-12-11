@@ -314,12 +314,12 @@
   <div class="detail">
     {#if focused}
       <strong>{focused.group === "source" ? sourceText(focused) : focused.label}</strong>
-      {#each layersBy("applies") as l}
+      {#each layersBy("applies") as l (l)}
         <span class="who"><LayerMark layer={l} decorative /> {label(l)} applies</span>
       {/each}
       {#each [["beats", layersBy("beaten")], ["from", layersBy("loads")]] as const as [word, ls]}
         {#if ls.length}
-          <span class="who muted">{word} {#each ls as l}<LayerMark layer={l} decorative /> {label(l)}{" "}{/each}</span>
+          <span class="who muted">{word} {#each ls as l (l)}<LayerMark layer={l} decorative /> {label(l)}{" "}{/each}</span>
         {/if}
       {/each}
       {#if focused.state === "off"}<span class="muted">Off: {focused.reason}</span>{/if}
@@ -352,7 +352,7 @@
       {#each lay.columns as c}
         <text class="head" x={c.x} y={ROW_H / 2} dominant-baseline="middle">{c.label}</text>
       {/each}
-      {#each g.edges as e}
+      {#each g.edges as e (`${e.from}>${e.to}:${e.kind}`)}
         {@const a = at(e.from)}
         {@const b = at(e.to)}
         {@const src = byId.get(e.from)}
