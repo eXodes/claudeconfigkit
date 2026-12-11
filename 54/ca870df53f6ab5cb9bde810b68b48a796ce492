@@ -1,0 +1,19 @@
+src/components/Inspector.svelte
+  s_28a819cb66f9a1::t_cfdf6691a4b61d 430-434,436
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "54ca870df53f6ab5cb9bde810b68b48a796ce492",
+  "prompts": {},
+  "sessions": {
+    "s_28a819cb66f9a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a99761e-5cd4-456c-ac85-f787c7357f14",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
