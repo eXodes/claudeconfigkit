@@ -20,11 +20,11 @@
   let loaded = $state(false);
   let error = $state("");
   let now = $state(Date.now());
-  let limit = $state(PAGE);
   let open = $state<Record<string, boolean>>({});
   let restoring = $state<{ entryId: string; scope: Scope; title: string; undo?: boolean } | null>(null);
 
   const file = $derived(route.param);
+  let limit = $derived.by(() => (void file, PAGE));
   const shown = $derived(filterEntries(entries, file));
   const home = $derived(app.host.home);
 
@@ -44,11 +44,6 @@
   $effect(() => {
     void app.items;
     void reload();
-  });
-
-  $effect(() => {
-    void route.param;
-    limit = PAGE;
   });
 
   const entryTitle = (e: Entry) => `Restore everything to ${new Date(e.ts).toLocaleString()}`;

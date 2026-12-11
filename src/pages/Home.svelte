@@ -10,7 +10,7 @@
   import Overview from "../components/Overview.svelte";
   import { TREE_WIDTH, clampTreeWidth } from "../lib/prefs";
 
-  let editing = $state(false);
+  let editing = $derived.by(() => (void route.param, false));
   const item = $derived(app.items.find((i) => i.id === app.selected));
 
   let width = $state(app.prefs.treeWidth ?? TREE_WIDTH.default);
@@ -42,7 +42,6 @@
 
   $effect(() => {
     void route.param;
-    editing = false;
     app.notice = null;
   });
 </script>
