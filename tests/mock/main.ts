@@ -222,3 +222,10 @@ await app.tick();
 clock = realNow() - 60_000;
 await app.store.append({ source: "editor", files: [{ path: `${H}/work/gone/.claude/settings.json`, keyPath: ["model"], before: null, after: await app.store.put('"opus"') }] });
 clock = null;
+
+// The real CLI takes seconds, so the Inspector's running state can be looked at.
+const exec = host.exec.bind(host);
+host.exec = async (cmd, cwd, opts) => {
+  if (/ (plugin|mcp) /.test(cmd)) await wait(2000);
+  return exec(cmd, cwd, opts);
+};
