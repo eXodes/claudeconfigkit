@@ -1,6 +1,6 @@
 <script lang="ts">
   import { errorText } from "../lib/util";
-  import { untrack } from "svelte";
+  import { onMount } from "svelte";
   import { APP_NAME } from "../lib/app";
   import { iconSvg } from "../lib/icon";
   import { desktopLink } from "../lib/platform/desktop-link";
@@ -39,16 +39,7 @@
     }
   };
 
-  $effect(() => {
-    const visible = () => document.visibilityState === "visible" && refresh();
-    untrack(refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  });
+  onMount(refresh);
 
   const act = async () => {
     if (!desktop || busy) return;
@@ -106,6 +97,9 @@
     ["Find config", "Press ⌘K to jump to any page or config item."],
   ];
 </script>
+
+<svelte:window onfocus={refresh} />
+<svelte:document onvisibilitychange={() => document.visibilityState === "visible" && refresh()} />
 
 <main class="landing">
   <h1 class="hero"><img src={logo} width="48" height="48" alt="" />{APP_NAME}</h1>
