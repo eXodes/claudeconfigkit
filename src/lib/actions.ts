@@ -92,11 +92,17 @@ export function availableActions(item: Item, wholeProject = false): Action[] {
   }
 }
 
-async function readJson(host: Host, path: string): Promise<{ ok: true; value: unknown } | Fail> {
+async function readJson(host: Host, path: string): Promise<{ ok: true; value: unknown; text: string | null } | Fail> {
   const text = await host.read(path);
-  if (text === null) return { ok: true, value: {} };
+  if (text === null) return { ok: true, value: {}, text };
   const r = parseJson(text);
-  return r.ok ? r : fail("invalid", `Invalid JSON in ${path}: ${r.error}`);
+  return r.ok ? { ...r, text } : fail("invalid", `Invalid JSON in ${path}: ${r.error}`);
+}
+
+const NEW_FILE = { indent: "  ", trailingNewline: true };
+
+async function writeWhole(ctx: Ctx, file: string, next: unknown, text: string | null): Promise<WriteResult> {
+  return writeText(ctx, file, stringify(next, text === null ? NEW_FILE : detectFormat(text)), text === null ? null : await sha256(text), "editor");
 }
 
 // An unexpected shape fails instead of being replaced; a __proto__ key would be silently dropped.
@@ -233,13 +239,9 @@ async function mcpProject(ctx: Ctx, item: Item, action: Action, input: Record<st
   if (action === "add") return mcpAdd(ctx, "project", project, input, tracked, t);
   const file = `${project}/.claude/settings.local.json`;
   const [on, off] = action === "enable" ? ["enabledMcpjsonServers", "disabledMcpjsonServers"] : ["disabledMcpjsonServers", "enabledMcpjsonServers"];
-  const text = await ctx.host.read(file);
-  let root: unknown = {};
-  if (text !== null) {
-    const p = parseJson(text);
-    if (!p.ok) return fail("invalid", `Invalid JSON in ${file}: ${p.error}`);
-    root = p.value;
-  }
+  const r = await readJson(ctx.host, file);
+  if (!r.ok) return r;
+  const root = r.value;
   const list = (k: string) => {
     const v = getAt(root, [k]);
     return Array.isArray(v) ? v : [];
@@ -249,8 +251,7 @@ async function mcpProject(ctx: Ctx, item: Item, action: Action, input: Record<st
   if (na.length === a.length && nb.length === b.length) return { ok: true, entry: null };
   let next = setAt(root, [on], na);
   if (nb.length !== b.length) next = setAt(next, [off], nb);
-  const w = await writeText(ctx, file, stringify(next, text === null ? { indent: "  ", trailingNewline: true } : detectFormat(text)), text === null ? null : await sha256(text), "editor");
-  return w;
+  return writeWhole(ctx, file, next, r.text);
 }
 
 function mcpAdd(ctx: Ctx, scope: string, cwd: string | undefined, input: Record<string, string> | undefined, tracked: Tracked[] | undefined, files: Tracked[]): Promise<ActionResult> | ActionResult {
@@ -331,9 +332,8 @@ async function projectToggle(ctx: Ctx, item: Item, action: Action, shared = true
   const on = action === "enable";
   if (project === ctx.host.home) return fail("invalid", "The home folder's settings.json is your user settings, not a project's");
   const file = `${project}/.claude/${shared ? "settings.json" : "settings.local.json"}`;
-  const text = await ctx.host.read(file);
-  const parsed = text === null ? { ok: true as const, value: {} } : parseJson(text);
-  if (!parsed.ok) return fail("invalid", `Invalid JSON in ${file}: ${parsed.error}`);
+  const parsed = await readJson(ctx.host, file);
+  if (!parsed.ok) return parsed;
   const root = parsed.value;
   if (!isObj(root)) return fail("invalid", `${file} is not a JSON object`);
   const next: Record<string, unknown> = { ...root };
@@ -377,8 +377,7 @@ async function projectToggle(ctx: Ctx, item: Item, action: Action, shared = true
   const note = shared && (await overridden(ctx.host, item, on)) ? OVERRIDES : undefined;
   if (Object.keys(next).every((k) => next[k] === root[k]))
     return { ok: true, entry: null, ...(shared ? { message: note ? `${UNCHANGED} ${note}` : UNCHANGED } : {}) };
-  const fmt = text === null ? { indent: "  ", trailingNewline: true } : detectFormat(text);
-  const w = await writeText(ctx, file, stringify(next, fmt), text === null ? null : await sha256(text), "editor");
+  const w = await writeWhole(ctx, file, next, parsed.text);
   return w.ok && note ? { ...w, message: note } : w;
 }
 
