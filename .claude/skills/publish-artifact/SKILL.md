@@ -9,7 +9,7 @@ Arguments: `[preview|live] [<artifact id or claude.ai link>]`. No target means l
 
 | Target | Artifact title | Builds |
 |---|---|---|
-| live | `ClaudeConfigKit` | the latest release of your `origin` repo, else its highest `v*` tag |
+| live | `ClaudeConfigKit` | the latest release of your `origin` repo, else its latest release commit on `main` |
 | preview | `Preview ClaudeConfigKit` | your working tree |
 
 Tool names differ by session. Where `publish_files` and the other tools named here are missing (cloud sessions), use the `Artifact` tool's matching actions, and pass `capabilities` on publish: the existing declaration plus `desktop` and `sample`. If the last-changed time cannot be read there, the artifact is up to date when its live version is labelled with the tag.
@@ -25,8 +25,12 @@ Run all commands from the repo root.
      ```sh
      rm -rf dist/release && mkdir -p dist/release && curl -sS -o dist/release/release.json -w '%{http_code}' https://api.github.com/repos/<REPO>/releases/latest
      ```
-     - `200`: `TAG` is `tag_name` in that file, the date is `published_at`.
-     - `404`: no release. Run `git fetch --tags --quiet origin`, then `git tag --list 'v*' --sort=-v:refname | head -n 1` for `TAG` (empty: stop and say so). The date is `git log -1 --format=%cI <TAG>`.
+     - `200`: `TAG` is `tag_name` in that file, `REF` is `TAG`, the date is `published_at`.
+     - `404`: no release (forks have none, and often no tags). Use the release commit that release-please leaves on `main`:
+       ```sh
+       git fetch --quiet origin main && git log -1 --format='%H %cI %s' --grep='^chore(main): release ' origin/main
+       ```
+       No output: stop and say so. `REF` is the SHA, the date is `%cI`, `TAG` is `v` plus the version in the subject (`chore(main): release 0.4.0 (#30)` gives `v0.4.0`).
      - Any other code: stop and report it.
 
      If the artifact's last-changed time (`list_artifacts`) is after that date, it is up to date: skip to step 4. Each new version re-asks the user for full access. Otherwise get the file, with the values filled in.
@@ -35,9 +39,9 @@ Run all commands from the repo root.
      ```sh
      curl -fsSL -o dist/release/index.html https://github.com/<REPO>/releases/download/<TAG>/index.html
      ```
-     Without a release, or if that download fails (the asset is attached a few minutes after a release appears), run `git fetch --tags --quiet origin` and build the tag in the ignored `dist/release` folder, leaving the checkout alone. Output: `dist/release/dist/index.html`.
+     Without a release, or if that download fails (the asset is attached a few minutes after a release appears), build `REF` in the ignored `dist/release` folder, leaving the checkout alone. After a `200`, run `git fetch --tags --quiet origin` first. Output: `dist/release/dist/index.html`.
      ```sh
-     git archive -o dist/release/src.tar <TAG>
+     git archive -o dist/release/src.tar <REF>
      (cd dist/release && tar -xf src.tar && npm ci && npx vite build)
      ```
 
@@ -50,4 +54,4 @@ Run all commands from the repo root.
 
 - Publish to an artifact the user does not own, or change its sharing or icon.
 - Remove a declared capability, or add any other than `desktop` and `sample`.
-- Publish live from anything but a release tag.
+- Publish live from anything but a release tag or release commit.

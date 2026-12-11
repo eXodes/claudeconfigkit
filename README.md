@@ -41,7 +41,7 @@ The installed app also runs the `claude` command. It asks your login shell (`com
 
 3. Open the link it prints, choose **Install as app**, and allow full access. ClaudeConfigKit needs it to read and write your config files.
 
-Live publishes the latest release of your `origin` repo, or builds its highest `v*` tag if it has none. It never publishes your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
+Live publishes the latest release of your `origin` repo, or builds its latest release commit on `main` if it has none (a fork, for example). It never publishes your local changes. To try your own changes, use `/publish-artifact preview`, which publishes a separate "Preview ClaudeConfigKit" artifact.
 
 To target a specific artifact, pass the id or link of an artifact you own: `/publish-artifact https://claude.ai/artifact/<id>`.
 
@@ -53,7 +53,7 @@ Download https://github.com/eXodes/claudeconfigkit/releases/latest/download/inde
 
 ### Keep it updated
 
-Run `/publish-artifact` again, or paste the prompt again. The skill does nothing if your artifact is already newer. A fork gets new versions once you push the upstream tags to it.
+Run `/publish-artifact` again, or paste the prompt again. The skill does nothing if your artifact is already newer. A fork gets new versions once you sync its `main` with upstream.
 
 To automate it, create a Claude Code scheduled task that runs `/publish-artifact` daily. This ships new releases of a full-access app into your account without you reviewing them first.
 
