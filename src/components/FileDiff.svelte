@@ -18,13 +18,19 @@
 
   const blob = async (h: string | null) => (h === null ? "" : app.store.get(h));
 
-  $effect(() => {
-    if (!shown || texts || error) return;
+  const load = () => {
+    if (texts || error) return;
     Promise.all([blob(file.before), blob(file.after)]).then(
       ([before, after]) => (texts = { before, after }),
       () => (error = "This version is no longer stored."),
     );
-  });
+  };
+  const toggle = () => {
+    shown = !shown;
+    if (shown) load();
+  };
+  // svelte-ignore state_referenced_locally
+  if (open) load();
 
   const layer = $derived(markFor(app.items, file.path));
   const kind = $derived(file.before === null ? "Created" : file.after === null ? "Removed" : "Changed");
@@ -32,7 +38,7 @@
 
 <div class="file">
   <div class="head">
-    <button class="toggle" aria-expanded={shown} onclick={() => (shown = !shown)}>
+    <button class="toggle" aria-expanded={shown} onclick={toggle}>
       <span class="chev"><Icon name="chevron" size={14} /></span>
       {#if layer}<LayerMark {layer} />{/if}
       <code title={file.path}>{fileLabel(file, app.host.home)}</code>
