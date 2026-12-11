@@ -3,7 +3,7 @@ import { SYNCED_SKILL, type Item, type Kind } from "../scan/model";
 import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../scan/plugins";
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 import { SKILL_MODES, skillMode, skillSettings } from "../scan/skill-state";
-import { mixesLayers, type LayerKey } from "./layer";
+import { itemLayer, mixesLayers, type LayerKey } from "./layer";
 
 export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean; layer?: LayerKey };
 export type Group = { label: string; items: Row[] };
@@ -62,7 +62,7 @@ const row = (i: Item, dup: Set<string>): Row => ({
   item: i,
   detail: join(i.detail ?? (dup.has(i.name) ? baseName(i.file) : ""), i.disabled ? "disabled" : "", i.error ? "error" : ""),
   off: !!i.disabled,
-  layer: i.layer,
+  layer: itemLayer(i),
 });
 
 function skillRow(r: Row, settings: Item[], project?: string): Row {

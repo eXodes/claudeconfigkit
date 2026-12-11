@@ -23,6 +23,9 @@ export const mixesLayers = (rows: { layer?: LayerKey }[]): boolean =>
 export const itemLayer = (i: Item): LayerKey =>
   (i.kind === "skill" && i.name.startsWith(SYNCED_SKILL)) || i.keyPath?.[0] === "claudeAiMcpEverConnected" ? "claude-ai" : i.layer;
 
+export const storedIn = (i: Item, wholeProject = false): LayerKey =>
+  wholeProject && i.kind.endsWith("-state") && i.project ? "project-shared" : i.layer;
+
 export const markFor = (items: Item[], file: string): LayerKey | undefined => {
   const i = items.find((x) => x.file === file);
   return i && itemLayer(i);
