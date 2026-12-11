@@ -128,7 +128,7 @@
     <div class="side">
       <div class="lights"><i></i><i></i><i></i></div>
       {#each NAV as [label, icon], i}
-        <span class="row" class:active={i === 0}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
+        <span class={["row", { active: i === 0 }]}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
       {/each}
       <span class="row find"><Icon name="search" />Find config<kbd>⌘K</kbd></span>
     </div>
@@ -140,7 +140,7 @@
           <span class="row group"><Icon name="chevron" size={10} />{group}<small class="faint">{items.length}</small></span>
           {#each items as [name, severity, layer, selected]}
             {@const m = layer && layerMark(layer)}
-            <span class="row item" class:selected>
+            <span class={["row item", { selected }]}>
               {#if m}<span class="layer-chip" style="--hue: var({m.token})"><Icon name={m.icon} size={13} /></span>{/if}
               <span class="name">{name}</span>{#if severity}<i class="dot {severity}"></i>{/if}
             </span>

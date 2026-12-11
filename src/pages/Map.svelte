@@ -361,9 +361,8 @@
           {@const mx = (x1 + b.x) / 2}
           <path
             d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}"
-            class="edge {e.kind}"
+            class={[`edge ${e.kind}`, { dim: dimmed(e.from) || dimmed(e.to) }]}
             opacity={entering(e.from) || entering(e.to) ? Math.min(loc(e.from), loc(e.to)) : undefined}
-            class:dim={dimmed(e.from) || dimmed(e.to)}
             style={e.kind === "applies" && src?.layer ? `--hue: var(${layerMark(src.layer).token})` : undefined}
           />
         {/if}
@@ -403,13 +402,17 @@
           opacity={o < 1 ? o : undefined}
           pointer-events={live ? undefined : "none"}
           transform="translate({p.x} {p.y - NH / 2})"
-          class="node"
-          class:source={n.group === "source"}
-          class:wins={n.group !== "source" && n.winner && n.state !== "off"}
-          class:hollow={n.group !== "source" && (!n.winner || n.state === "off")}
-          class:off={n.state === "off"}
-          class:dim={dimmed(n.id)}
-          class:pinned={pinned === n.id}
+          class={[
+            "node",
+            {
+              source: n.group === "source",
+              wins: n.group !== "source" && n.winner && n.state !== "off",
+              hollow: n.group !== "source" && (!n.winner || n.state === "off"),
+              off: n.state === "off",
+              dim: dimmed(n.id),
+              pinned: pinned === n.id,
+            },
+          ]}
           style={m ? `--hue: var(${m.token})` : undefined}
           role="button"
           tabindex="0"

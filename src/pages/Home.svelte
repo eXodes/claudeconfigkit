@@ -46,7 +46,7 @@
   });
 </script>
 
-<div class="home" class:dragging bind:this={homeEl} style:--tree-w="{width}px">
+<div class={["home", { dragging }]} bind:this={homeEl} style:--tree-w="{width}px">
   <div class="pane tree">
     <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} meta={app.prefs.projectMeta} plugins={app.plugins} selected={app.selected} />
   </div>

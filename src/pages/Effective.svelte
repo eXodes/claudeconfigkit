@@ -117,7 +117,7 @@
                     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                     <div class="lines" tabindex="0" role="region" aria-label="{r.key} value">
                       {#each runsOf(lines) as run}
-                        <div class="run" class:owned={run.layer && !run.lost} class:lost={run.lost} style={run.layer ? `--hue: var(${layerMark(run.layer).token})` : undefined}>
+                        <div class={["run", { owned: run.layer && !run.lost, lost: run.lost }]} style={run.layer ? `--hue: var(${layerMark(run.layer).token})` : undefined}>
                           <span class="gutter">
                             {#if run.layer}<LayerMark layer={run.layer} /><span class="sr">{run.lost ? ", overridden" : ", applies"}</span>{/if}
                           </span>

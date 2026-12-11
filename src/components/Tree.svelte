@@ -98,7 +98,7 @@
 {/snippet}
 
 {#snippet section(s: Section)}
-  <details {@attach follow} class:plugin={s.key.startsWith("plugin:")} class:off={s.off}>
+  <details {@attach follow} class={{ plugin: s.key.startsWith("plugin:"), off: s.off }}>
     <summary>{s.label}{#if s.note}<span class="note">{s.note}</span>{/if}</summary>
     {#if s.sections}
       {#each s.sections as c (c.key)}{@render section(c)}{/each}
@@ -115,12 +115,12 @@
                   {@const found = worst(r)}
                   <!-- a state row also stands for the definition or entry behind it: a project's own, or the global entry behind a Global state -->
                   {@const sel = r.item.id === selected || (!!r.def && r.def.id === selected && (!!r.def.project || !r.item.project))}
-                  <a href={href("home", r.item.id)} class:sel class:off={r.off} title={r.item.file}>
+                  <a href={href("home", r.item.id)} class={{ sel, off: r.off }} title={r.item.file}>
                     {@render label(r, mixed)}
                     {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
                   </a>
                 {:else}
-                  <span class="row" class:off={r.off}>{@render label(r, mixed)}</span>
+                  <span class={["row", { off: r.off }]}>{@render label(r, mixed)}</span>
                 {/if}
               </li>
             {/each}

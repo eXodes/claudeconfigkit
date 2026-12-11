@@ -6,7 +6,7 @@
   const lines = $derived(lineDiff(before, after));
 </script>
 
-<pre class="diff" class:wrap={app.prefs.wrapDiff}><code>{#each lines as l}<span class={l.op === "+" ? "add" : l.op === "-" ? "del" : ""}>{l.op === "=" ? " " : l.op} {l.line}
+<pre class={["diff", { wrap: app.prefs.wrapDiff }]}><code>{#each lines as l}<span class={l.op === "+" ? "add" : l.op === "-" ? "del" : ""}>{l.op === "=" ? " " : l.op} {l.line}
 </span>{/each}</code></pre>
 
 <style>

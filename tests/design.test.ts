@@ -156,7 +156,7 @@ test("the progress bar is themed", () => {
 
 test("diff lines scroll by default with a full-width highlight, and wrap only on request", () => {
   const diff = readFileSync("src/components/DiffView.svelte", "utf8");
-  expect(diff).toContain("class:wrap={app.prefs.wrapDiff}");
+  expect(diff).toContain("{ wrap: app.prefs.wrapDiff }");
   expect(diff).toMatch(/code\s*\{[^}]*width: max-content;[^}]*min-width: 100%;/);
   expect(diff).toMatch(/\n  span\s*\{[^}]*white-space: pre;/);
   expect(diff).toMatch(/\.wrap span\s*\{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/);

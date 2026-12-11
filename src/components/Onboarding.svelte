@@ -19,7 +19,7 @@
   {#if app.suggestions.length}
     <ul>
       {#each app.suggestions as s (s.path)}
-        <li class:missing={!s.exists}>
+        <li class={{ missing: !s.exists }}>
           <label>
             <input type="checkbox" value={s.path} bind:group={chosen} disabled={!s.exists} />
             <span>{s.path}</span>
