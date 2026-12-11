@@ -1,0 +1,23 @@
+CLAUDE.md
+  s_34c2c263d77c95::t_469855d3f3c9f2 9
+.github/workflows/release-pr.yml
+  s_34c2c263d77c95::t_8da39695ee5f54 1-48
+.github/workflows/release.yml
+  s_34c2c263d77c95::t_8f191cedeb7c6a 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "715007bc451a8db18931cb35a7c9c457906d95b5",
+  "prompts": {},
+  "sessions": {
+    "s_34c2c263d77c95": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46ce8303-3507-4f1d-acde-ae439b67bfc3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
