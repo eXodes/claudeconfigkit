@@ -1,0 +1,27 @@
+tests/layer.test.ts
+  s_597f5128babaa7::t_86b78cd479504f 3-4
+  s_597f5128babaa7::t_63c356d6961c8d 69-90
+src/lib/views/layer.ts
+  s_597f5128babaa7::t_3ddb02236b84c7 26-28
+src/lib/views/tree.ts
+  s_597f5128babaa7::t_975b856f39357e 6
+  s_597f5128babaa7::t_feba536c961981 65
+tests/views/tree.test.ts
+  s_597f5128babaa7::t_9dc18218311b73 479-486
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa532b03f0cf578922021175f3a07652efde6213",
+  "prompts": {},
+  "sessions": {
+    "s_597f5128babaa7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4303e5f2-0a84-4b33-ae2d-7b3d0f96d9b5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
