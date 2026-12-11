@@ -18,6 +18,7 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          skip-github-pull-request: true
       - uses: actions/checkout@v7
         if: ${{ steps.release.outputs.release_created }}
         with:
@@ -35,33 +36,3 @@ jobs:
           npm ci
           npx vite build
           gh release upload "${{ steps.release.outputs.tag_name }}" dist/index.html
-
-  # Builds main, not the release branch: release-please leaves its PR alone when
-  # only changelog-hidden commits land, though they can change the bundle size.
-  badge:
-    needs: release-please
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - name: Amend the release commit with the bundle size
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          branch=$(gh pr list --state open --label 'autorelease: pending' --json headRefName --jq '.[0].headRefName // empty')
-          [ -z "$branch" ] && exit 0
-          npm ci
-          npx vite build
-          git fetch -q --depth=2 origin "$branch"
-          old=$(git rev-parse FETCH_HEAD)
-          git worktree add -q ../release "$old"
-          mkdir -p ../release/dist
-          cp dist/index.html ../release/dist/
-          cd ../release
-          node "$GITHUB_WORKSPACE/scripts/bundle-badge.mjs"
-          git diff --quiet README.md && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q --amend --no-edit README.md
-          git push -q --force-with-lease="$branch:$old" origin "HEAD:$branch"
