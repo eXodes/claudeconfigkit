@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { slide } from "svelte/transition";
   import { flip } from "svelte/animate";
   import { dur } from "../lib/motion";
@@ -14,6 +13,7 @@
   import LayerMark from "./LayerMark.svelte";
   import SettingInput from "./SettingInput.svelte";
   import Combobox from "./Combobox.svelte";
+  import { errorText } from "../lib/util";
 
   const FIELDS = formFields();
   const common = FIELDS.filter((f) => PINNED.includes(f.key.join(".")));

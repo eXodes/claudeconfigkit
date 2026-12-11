@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
   import { availableActions, type Action } from "../lib/actions";
@@ -19,6 +18,7 @@
   import Icon from "./Icon.svelte";
   import LayerMark from "./LayerMark.svelte";
   import Markdown from "./Markdown.svelte";
+  import { errorText } from "../lib/util";
 
   let { item, onedit }: { item: Item; onedit: () => void } = $props();
 

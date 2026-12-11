@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { sha256 } from "../lib/history/hash";
   import { getAt, parseJson } from "../lib/json/keypath";
   import { app, validateText } from "../lib/state.svelte";
@@ -7,6 +6,7 @@
   import type { Item } from "../lib/scan/model";
   import DiffView from "./DiffView.svelte";
   import SettingInput from "./SettingInput.svelte";
+  import { errorText } from "../lib/util";
 
   let { item, onclose }: { item: Item; onclose: () => void } = $props();
 

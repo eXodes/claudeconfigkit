@@ -7,11 +7,11 @@ A behaviour-preserving cleanup from a Refactoring Guru smell audit and the Svelt
 - One copy of each tiny helper (`isObj`, error text, file name, parent dir) in `src/lib/util.ts`; the unused copy in `history/restore.ts` goes.
 - `actions.ts` reads and writes whole JSON settings files one way (`readJson` plus one whole-file writer) instead of three.
 - Dynamic `{#each}` lists are keyed where a unique key exists.
-- State that only resets when an input changes is a writable `$derived`, not an `$effect` (Timeline `limit`, Map `pin`, Home `editing`).
+- State that only resets when an input changes is a writable `$derived`, not an `$effect` (Timeline `limit`, Home `editing`). Map `pin` stays an `$effect`: as a derived it would read `graph()` and form a cycle.
 - Landing listens to window and document through `<svelte:window>` and `<svelte:document>`.
 - FileDiff loads its blobs when the file is opened, not from an effect.
 - `class:` directives become `class` arrays or objects.
-- `App` loses pass-through wrappers and the casts that fill `ctx` before the host exists.
+- `App` loses pass-through wrappers. The casts that fill `ctx` before the host exists stay: removing them ripples through `Ctx` typing for no runtime gain.
 - Constants used only in their own file are no longer exported; stale `svelte-ignore` comments are removed.
 
 ## Non-goals

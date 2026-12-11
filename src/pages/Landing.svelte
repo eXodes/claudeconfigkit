@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { onMount } from "svelte";
   import { APP_NAME } from "../lib/app";
   import { iconSvg } from "../lib/icon";
@@ -9,6 +8,7 @@
   import { layerMark, type LayerKey } from "../lib/views/layer";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
+  import { errorText } from "../lib/util";
 
   const logo = `data:image/svg+xml,${encodeURIComponent(iconSvg())}`;
   const REPO = "https://github.com/eXodes/claudeconfigkit";

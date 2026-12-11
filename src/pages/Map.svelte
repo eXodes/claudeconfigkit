@@ -4,7 +4,7 @@
   import { cubicOut } from "svelte/easing";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { NOUNS, agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
+  import { NOUNS, agentUses, edgeKey, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
   import { layout, KINDS, ROW_H, HEAD, GAP, PAD_L } from "../lib/views/layout";
   import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
   import { hold, mix, ms, type XY } from "../lib/views/motion";
@@ -352,7 +352,7 @@
       {#each lay.columns as c}
         <text class="head" x={c.x} y={ROW_H / 2} dominant-baseline="middle">{c.label}</text>
       {/each}
-      {#each g.edges as e (`${e.from}>${e.to}:${e.kind}`)}
+      {#each g.edges as e (edgeKey(e))}
         {@const a = at(e.from)}
         {@const b = at(e.to)}
         {@const src = byId.get(e.from)}

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { onMount } from "svelte";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
@@ -9,6 +8,7 @@
   import type { RestoreChange, RestorePlan, Scope } from "../lib/history/restore";
   import DiffView from "./DiffView.svelte";
   import LayerMark from "./LayerMark.svelte";
+  import { errorText } from "../lib/util";
 
   let { entryId, scope, title, undo = false, onclose }: { entryId: string; scope: Scope; undo?: boolean; title: string; onclose: () => void } = $props();
 

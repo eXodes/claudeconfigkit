@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import LayerMark from "./LayerMark.svelte";
   import Combobox from "./Combobox.svelte";
   import { slide } from "svelte/transition";
@@ -9,6 +8,7 @@
   import { expandHome } from "../lib/platform/host";
   import { posInt, prefProblems, reorder } from "../lib/views/prefs";
   import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
+  import { errorText } from "../lib/util";
 
   const SAMPLE_MODELS = ["claude-sonnet-5-5", "claude-opus-5-5"];
   let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();

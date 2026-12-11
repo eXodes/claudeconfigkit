@@ -27,7 +27,6 @@ const stable = (v: unknown): string =>
       : x,
   ) ?? "undefined";
 
-
 function layer(lo: unknown, hi: unknown): unknown {
   if (Array.isArray(lo) && Array.isArray(hi)) return [...new Map([...lo, ...hi].map((v) => [stable(v), v])).values()];
   if (!isObj(lo) || !isObj(hi)) return hi;

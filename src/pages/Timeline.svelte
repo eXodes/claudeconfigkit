@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
   import { dur } from "../lib/motion";
@@ -13,6 +12,7 @@
   import RestoreDialog from "../components/RestoreDialog.svelte";
   import Icon from "../components/Icon.svelte";
   import LayerMark from "../components/LayerMark.svelte";
+  import { errorText } from "../lib/util";
 
   const PAGE = 50;
 

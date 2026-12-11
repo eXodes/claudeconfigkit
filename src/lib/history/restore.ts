@@ -12,7 +12,6 @@ export type RestorePlan = { changes: RestoreChange[]; skipped: Skipped[]; later?
 export type Scope = { path?: string; keyPath?: string[] } | "all";
 type Unit = { path: string; keyPath?: string[] };
 
-
 const isCont = (v: unknown) => typeof v === "object" && v !== null;
 
 function diffPaths(a: unknown, b: unknown, at: string[], out: string[][]) {

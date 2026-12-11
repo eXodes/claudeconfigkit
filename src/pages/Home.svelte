@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { errorText } from "../lib/util";
   import { app } from "../lib/state.svelte";
   import { route } from "../lib/router.svelte";
   import { fly } from "svelte/transition";
@@ -9,6 +8,7 @@
   import Editor from "../components/Editor.svelte";
   import Overview from "../components/Overview.svelte";
   import { TREE_WIDTH, clampTreeWidth } from "../lib/prefs";
+  import { errorText } from "../lib/util";
 
   let editing = $derived.by(() => (void route.param, false));
   const item = $derived(app.items.find((i) => i.id === app.selected));
