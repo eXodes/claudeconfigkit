@@ -234,3 +234,21 @@ it("closes the raw value again when another item is shown", () => {
   flushSync();
   expect(document.querySelector("details")!.open).toBe(false);
 });
+
+it("labels the meta mark with where the item is stored", () => {
+  const skill: Item = { id: "s", kind: "skill", name: "anthropic-skills:docx", layer: "global", file: "/h/.claude/skills/docx", value: {}, readonly: false };
+  app.items = [skill];
+  cmp = mount(Inspector, { target: document.body, props: { item: skill, onedit: () => {} } });
+  flushSync();
+  expect(document.querySelector(".meta .layer-chip")!.getAttribute("aria-label")).toBe("Stored in: Global");
+});
+
+it("says Project once the whole-project box is ticked on a state item", () => {
+  app.items = [state];
+  cmp = mount(Inspector, { target: document.body, props: { item: state, onedit: () => {} } });
+  flushSync();
+  expect(document.querySelector(".meta .layer-chip")!.getAttribute("aria-label")).toBe("Stored in: Project local");
+  document.querySelector<HTMLInputElement>(".check input")!.click();
+  flushSync();
+  expect(document.querySelector(".meta .layer-chip")!.getAttribute("aria-label")).toBe("Stored in: Project");
+});
