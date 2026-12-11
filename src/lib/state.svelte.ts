@@ -15,6 +15,7 @@ import { loadPlugins, type Plugin } from "./scan/plugins";
 import { suggestProjects, type ProjectMeta } from "./scan/projects";
 import { listTracked, trackedScope, type Tracked } from "./scan/tracked";
 import { writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
+import { errorText, fileName } from "./util";
 
 export const WINDOW_OPTIONS: ClaudeDesktop.WindowOptions = Object.freeze({
   titleBarStyle: "hiddenInset",
@@ -27,12 +28,10 @@ export const WINDOW_OPTIONS: ClaudeDesktop.WindowOptions = Object.freeze({
 
 export type Phase = "loading" | "no-access" | "onboarding" | "ready" | "error";
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const denied = (e: unknown) => /^(EPERM|ENOSYS)/.test(msg(e));
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+const denied = (e: unknown) => /^(EPERM|ENOSYS)/.test(errorText(e));
 
 export function validateText(path: string, text: string): string | null {
-  const b = base(path);
+  const b = fileName(path);
   if (b === "SKILL.md" || /\/(agents|commands)\/[^/]+\.md$/.test(path)) {
     const fm = parseFrontmatter(text);
     return fm.ok ? null : `Invalid frontmatter: ${fm.error}`;
@@ -88,7 +87,7 @@ export class App {
   }
 
   note(feature: string, e: unknown) {
-    this.unavailable[feature] = msg(e);
+    this.unavailable[feature] = errorText(e);
   }
 
   private async guard<T>(feature: string, fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -137,13 +136,13 @@ export class App {
     this.phase = "loading";
     this.bootStep = 0;
     try {
-      await this.boot1(d);
+      await this.bootSteps(d);
     } finally {
       this.bootingNow = false;
     }
   }
 
-  private async boot1(d: ClaudeDesktop): Promise<void> {
+  private async bootSteps(d: ClaudeDesktop): Promise<void> {
     if (!this.windowSet && this.windowTries < 2) {
       this.windowTries++;
       if (this.windowTries === 1) await this.guard("App icon", async () => d.app.dock.setIcon(drawIcon(256)), undefined);
@@ -151,7 +150,7 @@ export class App {
     }
     this.access = await d.permissions.state("full-access").catch(() => "unavailable" as const);
     this.refused = false;
-    if (this.access !== "granted" || !d.fs) return this.noAccess();
+    if (this.access !== "granted" || !d.fs) return this.accessWatcher.noAccess();
     try {
       this.bootStep = 1;
       if (!this.store) {
@@ -177,15 +176,15 @@ export class App {
       if (based) await this.guard("Change tracking", () => detectDrift(this.host, this.store, tracked, { scope: this.ctx }), null);
       this.bootStep = 4;
       await this.refresh();
-      this.unwatch();
+      this.accessWatcher.unwatch();
       this.phase = "ready";
       this.start();
     } catch (e) {
       if (denied(e)) {
         this.refused = true;
-        this.noAccess();
+        this.accessWatcher.noAccess();
       } else {
-        this.error = msg(e);
+        this.error = errorText(e);
         this.phase = "error";
       }
     }
@@ -204,19 +203,11 @@ export class App {
     }
   }
 
-  private noAccess() {
-    this.accessWatcher.noAccess();
-  }
-
-  private unwatch() {
-    this.accessWatcher.unwatch();
-  }
-
   grantAccess(): Promise<void> {
     return this.accessWatcher.grantAccess();
   }
 
-  async finishOnboarding(projects: string[] | null): Promise<void> {
+  finishOnboarding(projects: string[] | null) {
     this.onboarded?.(projects);
   }
 
@@ -269,7 +260,7 @@ export class App {
   }
 
   stop() {
-    this.unwatch();
+    this.accessWatcher.unwatch();
     clearInterval(this.timer);
   }
 

@@ -2,6 +2,7 @@ import { sha256 } from "../history/hash";
 import { getAt, parseJson } from "../json/keypath";
 import type { WriteResult } from "../write";
 import type { Proposal } from "./tools";
+import { errorText } from "../util";
 
 export type ProposalStatus = "open" | "applying" | "applied" | "discarded" | "conflict";
 export type ProposalEntry = { p: Proposal; status: ProposalStatus; include: boolean; failure?: string; current?: string };
@@ -33,7 +34,7 @@ export async function applyEntry(w: Writer, e: ProposalEntry, prompt: string): P
       e.status = "conflict";
     }
   } catch (err) {
-    e.failure = `Apply failed: ${err instanceof Error ? err.message : String(err)}`;
+    e.failure = `Apply failed: ${errorText(err)}`;
     e.status = "open";
   }
 }

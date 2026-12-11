@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onMount } from "svelte";
   import { APP_NAME } from "../lib/app";
   import { iconSvg } from "../lib/icon";
   import { desktopLink } from "../lib/platform/desktop-link";
@@ -8,6 +8,7 @@
   import { layerMark, type LayerKey } from "../lib/views/layer";
   import { PAGE_ICON, PAGE_LABEL } from "../lib/views/quickopen";
   import Icon from "../components/Icon.svelte";
+  import { errorText } from "../lib/util";
 
   const logo = `data:image/svg+xml,${encodeURIComponent(iconSvg())}`;
   const REPO = "https://github.com/eXodes/claudeconfigkit";
@@ -27,7 +28,6 @@
     phase = next;
     error = "";
   };
-  const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   const refresh = async () => {
     if (!desktop || busy) return;
@@ -35,20 +35,11 @@
       move(await desktop.install.state());
     } catch (e) {
       // A failed re-read must not turn a known app into install advice.
-      if (phase === "unavailable") error = `Install is unavailable: ${reason(e)}.`;
+      if (phase === "unavailable") error = `Install is unavailable: ${errorText(e)}.`;
     }
   };
 
-  $effect(() => {
-    const visible = () => document.visibilityState === "visible" && refresh();
-    untrack(refresh);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  });
+  onMount(refresh);
 
   const act = async () => {
     if (!desktop || busy) return;
@@ -60,7 +51,7 @@
       if (result === "installed" || (result === "unavailable" && verb === "install")) move(result);
       else if (result === "failed" || result === "unavailable") error = `Could not ${verb} the app.`;
     } catch (e) {
-      error = `Could not ${verb} the app: ${reason(e)}.`;
+      error = `Could not ${verb} the app: ${errorText(e)}.`;
     } finally {
       busy = false;
     }
@@ -107,6 +98,9 @@
   ];
 </script>
 
+<svelte:window onfocus={refresh} />
+<svelte:document onvisibilitychange={() => document.visibilityState === "visible" && refresh()} />
+
 <main class="landing">
   <h1 class="hero"><img src={logo} width="48" height="48" alt="" />{APP_NAME}</h1>
   <p class="lead">
@@ -134,7 +128,7 @@
     <div class="side">
       <div class="lights"><i></i><i></i><i></i></div>
       {#each NAV as [label, icon], i}
-        <span class="row" class:active={i === 0}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
+        <span class={["row", { active: i === 0 }]}><Icon name={icon} />{label}{#if i === 0}<span class="badge err">1</span>{/if}</span>
       {/each}
       <span class="row find"><Icon name="search" />Find config<kbd>⌘K</kbd></span>
     </div>
@@ -146,7 +140,7 @@
           <span class="row group"><Icon name="chevron" size={10} />{group}<small class="faint">{items.length}</small></span>
           {#each items as [name, severity, layer, selected]}
             {@const m = layer && layerMark(layer)}
-            <span class="row item" class:selected>
+            <span class={["row item", { selected }]}>
               {#if m}<span class="layer-chip" style="--hue: var({m.token})"><Icon name={m.icon} size={13} /></span>{/if}
               <span class="name">{name}</span>{#if severity}<i class="dot {severity}"></i>{/if}
             </span>

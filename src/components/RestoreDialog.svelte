@@ -8,6 +8,7 @@
   import type { RestoreChange, RestorePlan, Scope } from "../lib/history/restore";
   import DiffView from "./DiffView.svelte";
   import LayerMark from "./LayerMark.svelte";
+  import { errorText } from "../lib/util";
 
   let { entryId, scope, title, undo = false, onclose }: { entryId: string; scope: Scope; undo?: boolean; title: string; onclose: () => void } = $props();
 
@@ -35,7 +36,7 @@
       plan = p;
       shown = rows;
     } catch (e) {
-      loadError = e instanceof Error ? e.message : String(e);
+      loadError = errorText(e);
     }
   }
 
@@ -57,7 +58,7 @@
       if (r.ok) return onclose();
       failure = r.message;
     } catch (e) {
-      failure = e instanceof Error ? e.message : String(e);
+      failure = errorText(e);
     }
     await load();
     running = false;

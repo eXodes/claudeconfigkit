@@ -1,6 +1,7 @@
 import { parseJson } from "./json/keypath";
 import type { Host } from "./platform/host";
 import { isHome, type ProjectMeta } from "./scan/projects";
+import { isObj } from "./util";
 
 export type Prefs = {
   claude: { modelTier: "quick" | "default" | "complex"; model?: string; effort?: "low" | "medium" | "high" };
@@ -30,8 +31,6 @@ export const DEFAULT_PREFS: Prefs = {
   wrapDiff: false,
 };
 
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const strs = (v: unknown, fallback: string[]) =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string"))] : [...fallback];
 const validRe = (p: string) => {

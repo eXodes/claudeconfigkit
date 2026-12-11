@@ -15,7 +15,7 @@ export function layerFile(home: string, t: Target): string {
 
 type Meta = Record<string, ProjectMeta>;
 
-export const targetLabel = (t: Target, meta: Meta = {}) => (t.layer === "global" ? "Global" : `${projectName(meta, t.project)} (${t.layer === "project-local" ? "local" : "shared"})`);
+const targetLabel = (t: Target, meta: Meta = {}) => (t.layer === "global" ? "Global" : `${projectName(meta, t.project)} (${t.layer === "project-local" ? "local" : "shared"})`);
 
 export function targets(projects: string[], meta: Meta = {}): { id: string; label: string; target: Target }[] {
   const all: Target[] = [

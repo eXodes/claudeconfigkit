@@ -4,14 +4,13 @@ import { withLock, writeJsonKey, writeText, type Ctx, type Unrecorded, type Writ
 import { sha256 } from "./hash";
 import { stillTracked, unitContent } from "./unit";
 import { stateKey, type Entry, type FileChange } from "./store";
+import { errorText } from "../util";
 
 export type RestoreChange = { path: string; keyPath?: string[]; current: string | null; target: string | null; touchesSecret: boolean };
 export type Skipped = { path: string; keyPath?: string[]; reason: "not tracked then" | "no longer tracked" };
 export type RestorePlan = { changes: RestoreChange[]; skipped: Skipped[]; later?: boolean };
 export type Scope = { path?: string; keyPath?: string[] } | "all";
 type Unit = { path: string; keyPath?: string[] };
-
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 const isCont = (v: unknown) => typeof v === "object" && v !== null;
 
@@ -137,10 +136,10 @@ async function applyOne(ctx: Ctx, c: RestoreChange): Promise<Unrecorded> {
       try {
         await ctx.host.trash(c.path);
       } catch (e) {
-        return { ok: false, reason: "io", message: e instanceof Error ? e.message : String(e) };
+        return { ok: false, reason: "io", message: errorText(e) };
       }
       return { ok: true, change: { path: c.path, before: c.current, after: null } };
-    }).catch((e): Unrecorded => ({ ok: false, reason: "io", message: e instanceof Error ? e.message : String(e) }));
+    }).catch((e): Unrecorded => ({ ok: false, reason: "io", message: errorText(e) }));
   }
   const raw = await ctx.host.read(c.path);
   const parsed = raw === null ? undefined : parseJson(raw);

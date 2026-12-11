@@ -2,6 +2,7 @@ import { redactText, redactValue } from "../claude/redact";
 import type { Item, Kind } from "../scan/model";
 import type { Plugin } from "../scan/plugins";
 import { definitionOf } from "./tree";
+import { isObj } from "../util";
 
 export type Row = { label: string; text?: string; links?: { label: string; itemId: string }[] };
 export type Details = { description?: string; rows: Row[]; body?: string };
@@ -10,7 +11,6 @@ const SHIPS: [Kind, string][] = [["skill", "Skills"], ["agent", "Agents"], ["com
 // hooks and servers can hold env and header values
 const HIDDEN = new Set(["name", "description", "hooks", "mcpServers"]);
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 // objects are dropped: a hand-edited one can make join throw
 const scalars = (v: unknown) => (Array.isArray(v) ? v : [v]).filter((x) => ["string", "number", "boolean"].includes(typeof x));

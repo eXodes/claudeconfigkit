@@ -4,6 +4,7 @@ import { decidedBy, isManaged, managedEntry, pluginOn, type Plugin } from "../sc
 import { baseName, projectName, type ProjectMeta } from "../scan/projects";
 import { SKILL_MODES, skillMode, skillSettings } from "../scan/skill-state";
 import { itemLayer, mixesLayers, type LayerKey } from "./layer";
+import { parentDir } from "../util";
 
 export type Row = { key: string; name: string; item?: Item; def?: Item; detail: string; off: boolean; layer?: LayerKey };
 export type Group = { label: string; items: Row[] };
@@ -28,8 +29,6 @@ const PRECEDENCE: Partial<Record<Kind, string[]>> = {
   command: ["project", "global", "managed"],
   agent: ["global", "project", "managed"],
 };
-
-const parent = (p: string) => p.slice(0, p.lastIndexOf("/")) || "/";
 
 const shortId = (id: string) => id.slice(0, id.lastIndexOf("@"));
 const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
@@ -265,7 +264,7 @@ export function treeSections(items: Item[], projects: string[], missing: string[
     const group = lab(p) ?? (grouped ? "Other" : plugins.length ? "Projects" : undefined);
     out.push({
       key: `project:${p}`,
-      label: clash ? `${names[x]} (${parent(p)})` : names[x],
+      label: clash ? `${names[x]} (${parentDir(p)})` : names[x],
       ...(group && { group }),
       ...(missing.includes(p) ? { note: "Missing" } : {}),
       groups: missing.includes(p) ? byKind(items.filter((i) => i.project === p)) : projectGroups(items, p, plugins),

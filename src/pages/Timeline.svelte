@@ -12,6 +12,7 @@
   import RestoreDialog from "../components/RestoreDialog.svelte";
   import Icon from "../components/Icon.svelte";
   import LayerMark from "../components/LayerMark.svelte";
+  import { errorText } from "../lib/util";
 
   const PAGE = 50;
 
@@ -19,11 +20,11 @@
   let loaded = $state(false);
   let error = $state("");
   let now = $state(Date.now());
-  let limit = $state(PAGE);
   let open = $state<Record<string, boolean>>({});
   let restoring = $state<{ entryId: string; scope: Scope; title: string; undo?: boolean } | null>(null);
 
   const file = $derived(route.param);
+  let limit = $derived.by(() => (void file, PAGE));
   const shown = $derived(filterEntries(entries, file));
   const home = $derived(app.host.home);
 
@@ -33,7 +34,7 @@
       if (next.length !== entries.length || next[0]?.id !== entries[0]?.id) entries = next;
       error = "";
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorText(e);
     }
     now = Date.now();
     loaded = true;
@@ -43,11 +44,6 @@
   $effect(() => {
     void app.items;
     void reload();
-  });
-
-  $effect(() => {
-    void route.param;
-    limit = PAGE;
   });
 
   const entryTitle = (e: Entry) => `Restore everything to ${new Date(e.ts).toLocaleString()}`;

@@ -2,20 +2,21 @@ import { expandHome, type Host } from "../platform/host";
 import { paths } from "../platform/paths";
 import { getAt, parseJson } from "../json/keypath";
 import type { Layer } from "./tracked";
+import { fileName } from "../util";
 
 const trim = (p: string) => p.replace(/\/+$/, "") || "/";
 export const isHome = (home: string, p: string) => trim(expandHome(home, p.trim())) === trim(home);
 
 export type ProjectMeta = { name?: string; label?: string; hidden?: boolean };
 
-export const baseName = (p: string) => p.slice(p.lastIndexOf("/") + 1) || p;
+export const baseName = (p: string) => fileName(p) || p;
 export const projectName = (meta: Record<string, ProjectMeta>, p: string) => meta[p]?.name ?? baseName(p);
 
 // A linked worktree's .git is a file: "gitdir: <repo>/.git/worktrees/<name>". Submodules point at .git/modules instead.
 const linked = (gitFile: string | null) => /^gitdir:.*\/worktrees\//m.test(gitFile ?? "");
 
 // The path check also catches Claude Code worktrees that were deleted but are still listed in ~/.claude.json.
-export async function isWorktree(host: Host, path: string): Promise<boolean> {
+async function isWorktree(host: Host, path: string): Promise<boolean> {
   if (path.includes("/.claude/worktrees/")) return true;
   const git = await host.stat(`${path}/.git`);
   // reading a directory throws, so only read when .git is a file
@@ -52,7 +53,7 @@ function ignorer(text: string | null) {
       return { dirOnly, anchored, re };
     });
   return (rel: string, isDir: boolean) =>
-    rules.some((r) => (!r.dirOnly || isDir) && r.re.test(r.anchored ? rel : rel.slice(rel.lastIndexOf("/") + 1)));
+    rules.some((r) => (!r.dirOnly || isDir) && r.re.test(r.anchored ? rel : fileName(rel)));
 }
 
 const MEMORY: Record<string, Layer> = { "CLAUDE.md": "project-shared", "CLAUDE.local.md": "project-local" };

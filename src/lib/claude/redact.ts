@@ -1,3 +1,5 @@
+import { isObj } from "../util";
+
 export const PH = "‹redacted›";
 const KEY_RE = /token|key|secret|(?<!by|com)pass(?!ive|through|thru)|pwd|credential|auth/i;
 const PREFIX_RE = /(?<![A-Za-z0-9])(?:sk-|sk_live_|rk_live_|ghp_|gho_|github_pat_|xox|AKIA|AIza|glpat-)[A-Za-z0-9_\-]{8,}/g;
@@ -71,8 +73,6 @@ const isSecretLeaf = (v: unknown) => typeof v === "string" ? v !== "" : typeof v
 export function redactText(s: string): string {
   return redactStr(s);
 }
-
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 export function redactValue(v: unknown, keyPath: string[] = [], extra?: string[], force = false): unknown {
   if (isSecretLeaf(v) && (force || isSecretPath(keyPath, extra))) return PH;

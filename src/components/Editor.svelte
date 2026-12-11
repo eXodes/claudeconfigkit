@@ -6,6 +6,7 @@
   import type { Item } from "../lib/scan/model";
   import DiffView from "./DiffView.svelte";
   import SettingInput from "./SettingInput.svelte";
+  import { errorText } from "../lib/util";
 
   let { item, onclose }: { item: Item; onclose: () => void } = $props();
 
@@ -49,7 +50,7 @@
   }
 
   // Home remounts the editor per item id; refreshes hand in a new item object and must not reload the text.
-  load().catch((e) => (failure = `Could not read ${item.file}: ${e instanceof Error ? e.message : e}`));
+  load().catch((e) => (failure = `Could not read ${item.file}: ${errorText(e)}`));
 
   const parts = $derived(settingKey ? formParts(settingKey, formBase) : null);
   const result = $derived(mode === "form" ? formValue(parts!, formBase, drafts) : null);
@@ -101,7 +102,7 @@
         ? await app.saveKey(item, result && typeof result !== "string" ? result.value : JSON.parse(text), baseValue)
         : await app.saveText(item.file, text, baseHash);
     } catch (e) {
-      failure = `Save failed: ${e instanceof Error ? e.message : e}`;
+      failure = `Save failed: ${errorText(e)}`;
       return;
     } finally {
       saving = false;

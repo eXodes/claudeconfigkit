@@ -15,6 +15,8 @@ export type Node = {
 export type Edge = { from: string; to: string; kind: "applies" | "beaten" | "loads" | "provides" | "uses" };
 type G = { nodes: Node[]; edges: Edge[] };
 
+export const edgeKey = (e: Edge) => `${e.from}>${e.to}:${e.kind}`;
+
 export const columnOf = (k: RelKind): Column | undefined => (k === "settings" || k === "memory" ? undefined : k === "commands" ? "skills" : k);
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -44,7 +46,10 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
     });
     return id;
   };
-  const edge = (from: string, to: string, kind: Edge["kind"]) => edges.set(`${from}>${to}:${kind}`, { from, to, kind });
+  const edge = (from: string, to: string, kind: Edge["kind"]) => {
+    const e = { from, to, kind };
+    edges.set(edgeKey(e), e);
+  };
 
   // what each plugin provides, by folded node id
   const folds = new Map<string, { plugin: string; group: Column; kinds: RelKind[]; off: { reason: string }[] }>();
@@ -170,7 +175,7 @@ export function graph(items: Item[], plugins: Plugin[], opts: { project?: string
 
   return {
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
-    edges: [...edges.values()].sort((a, b) => cmp(`${a.from}>${a.to}:${a.kind}`, `${b.from}>${b.to}:${b.kind}`)),
+    edges: [...edges.values()].sort((a, b) => cmp(edgeKey(a), edgeKey(b))),
   };
 }
 

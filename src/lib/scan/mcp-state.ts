@@ -8,7 +8,7 @@ export type McpState = { origin: Origin; enabled: boolean; locked?: string; loca
 
 const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 export const NOT_OPENED = "Open this project in Claude Code once first";
-export const SHARED_OFF = "Disabled in shared settings";
+const SHARED_OFF = "Disabled in shared settings";
 const MANAGED = "Set by your organization";
 const PROJECT_DENIED = "Blocked by this project's settings";
 

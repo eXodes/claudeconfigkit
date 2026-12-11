@@ -4,6 +4,7 @@ import { flushSync, mount, unmount } from "svelte";
 import Timeline from "../../src/pages/Timeline.svelte";
 import RestoreDialog from "../../src/components/RestoreDialog.svelte";
 import { app } from "../../src/lib/state.svelte";
+import { route } from "../../src/lib/router.svelte";
 import type { Item } from "../../src/lib/scan/model";
 import type { Entry } from "../../src/lib/history/store";
 
@@ -20,6 +21,7 @@ afterEach(() => {
   unmount(cmp);
   document.body.innerHTML = "";
   app.items = [];
+  route.param = undefined;
 });
 
 const settle = async () => {
@@ -81,4 +83,14 @@ it("each change row in the restore panel shows its layer mark", async () => {
   expect(rows).toHaveLength(2);
   expect(rows[0].querySelector("[role=img].layer-chip")).not.toBeNull();
   expect(rows[1].querySelector(".layer-chip")).toBeNull();
+});
+
+it("the page limit resets when the file filter changes", async () => {
+  await renderTimeline(Array.from({ length: 60 }, (_, i) => entry([{ path: SETTINGS, before: null, after: "h" }], `e${i}`)));
+  (document.querySelector(".more") as HTMLButtonElement).click();
+  flushSync();
+  expect(document.querySelectorAll(".entry")).toHaveLength(60);
+  route.param = SETTINGS;
+  flushSync();
+  expect(document.querySelectorAll(".entry")).toHaveLength(50);
 });

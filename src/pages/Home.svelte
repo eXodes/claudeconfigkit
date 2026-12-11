@@ -8,8 +8,9 @@
   import Editor from "../components/Editor.svelte";
   import Overview from "../components/Overview.svelte";
   import { TREE_WIDTH, clampTreeWidth } from "../lib/prefs";
+  import { errorText } from "../lib/util";
 
-  let editing = $state(false);
+  let editing = $derived.by(() => (void route.param, false));
   const item = $derived(app.items.find((i) => i.id === app.selected));
 
   let width = $state(app.prefs.treeWidth ?? TREE_WIDTH.default);
@@ -20,7 +21,7 @@
   const save = () => {
     if (width === savedWidth) return;
     savedWidth = width;
-    return app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) }));
+    return app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: errorText(e) }));
   };
   const move = (e: PointerEvent) => {
     if (!dragging) return;
@@ -41,12 +42,11 @@
 
   $effect(() => {
     void route.param;
-    editing = false;
     app.notice = null;
   });
 </script>
 
-<div class="home" class:dragging bind:this={homeEl} style:--tree-w="{width}px">
+<div class={["home", { dragging }]} bind:this={homeEl} style:--tree-w="{width}px">
   <div class="pane tree">
     <Tree items={app.items} findings={app.findings} projects={app.prefs.projects} missing={app.missingProjects} meta={app.prefs.projectMeta} plugins={app.plugins} selected={app.selected} />
   </div>

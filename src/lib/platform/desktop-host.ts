@@ -1,4 +1,5 @@
 import { expandHome, type Host } from "./host";
+import { parentDir } from "../util";
 
 const missing = (e: unknown) => e instanceof Error && e.message.startsWith("ENOENT");
 const orNull = async <T>(p: Promise<T>): Promise<T | null> => p.catch((e) => (missing(e) ? null : Promise.reject(e)));
@@ -6,7 +7,7 @@ const orNull = async <T>(p: Promise<T>): Promise<T | null> => p.catch((e) => (mi
 export async function createDesktopHost(d: ClaudeDesktop): Promise<Host> {
   const home = await d.os.homedir();
   const x = (p: string) => expandHome(home, p);
-  const mkdirFor = (path: string) => d.fs.mkdir(path.slice(0, path.lastIndexOf("/")) || "/", { recursive: true });
+  const mkdirFor = (path: string) => d.fs.mkdir(parentDir(path), { recursive: true });
   return {
     home,
     read: (p) => orNull(d.fs.readFile(x(p), "utf8")),

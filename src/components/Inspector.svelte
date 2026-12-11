@@ -18,6 +18,7 @@
   import Icon from "./Icon.svelte";
   import LayerMark from "./LayerMark.svelte";
   import Markdown from "./Markdown.svelte";
+  import { errorText } from "../lib/util";
 
   let { item, onedit }: { item: Item; onedit: () => void } = $props();
 
@@ -89,7 +90,7 @@
     try {
       r = await app.act(item, a, needsInput(a) ? { name: input.name, ...(item.kind === "mcp" ? { json: input.json } : {}) } : undefined, wholeProject);
     } catch (e) {
-      app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) };
+      app.notice = { ok: false, text: errorText(e) };
       return;
     } finally {
       busy = false;
@@ -197,8 +198,8 @@
   {/if}
   <div class="actions">
     {#if editable}<button class="primary" onclick={onedit}>Edit</button>{/if}
-    {#each actions as a}
-      <button onclick={() => run(a)} disabled={busy} class:danger={a === "remove"}>
+    {#each actions as a (a)}
+      <button onclick={() => run(a)} disabled={busy} class={{ danger: a === "remove" }}>
         {pending === a && needsConfirm(a) ? `Confirm remove ${item.name}` : a[0].toUpperCase() + a.slice(1)}
       </button>
     {/each}

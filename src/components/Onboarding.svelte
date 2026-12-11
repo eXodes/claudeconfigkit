@@ -4,9 +4,9 @@
   let chosen = $state<string[]>(app.suggestions.filter((s) => s.exists).map((s) => s.path));
   let busy = $state(false);
 
-  const finish = async (projects: string[] | null) => {
+  const finish = (projects: string[] | null) => {
     busy = true;
-    await app.finishOnboarding(projects);
+    app.finishOnboarding(projects);
   };
 </script>
 
@@ -19,7 +19,7 @@
   {#if app.suggestions.length}
     <ul>
       {#each app.suggestions as s (s.path)}
-        <li class:missing={!s.exists}>
+        <li class={{ missing: !s.exists }}>
           <label>
             <input type="checkbox" value={s.path} bind:group={chosen} disabled={!s.exists} />
             <span>{s.path}</span>

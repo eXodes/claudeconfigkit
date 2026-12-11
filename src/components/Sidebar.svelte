@@ -15,7 +15,7 @@
   <div class="drag"></div>
   <nav>
     {#each PAGES as page}
-      <a href={href(page)} class:active={route.page === page} aria-current={route.page === page ? "page" : undefined}>
+      <a href={href(page)} class={{ active: route.page === page }} aria-current={route.page === page ? "page" : undefined}>
         <Icon name={PAGE_ICON[page]} />
         <span class="label">{PAGE_LABEL[page]}</span>
         {#if page === "home"}

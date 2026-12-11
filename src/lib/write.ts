@@ -3,6 +3,7 @@ import { sha256 } from "./history/hash";
 import { unitContent } from "./history/unit";
 import type { Entry, FileChange, HistoryStore, Source } from "./history/store";
 import { detectFormat, getAt, parseJson, setAt, stringify, type Format } from "./json/keypath";
+import { errorText } from "./util";
 
 export type Ctx = {
   host: Host;
@@ -30,7 +31,6 @@ const fail = (reason: Fail["reason"], message: string, current?: string): Fail =
   message,
   current,
 });
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const stable = (v: unknown): string =>
   v === undefined
@@ -53,7 +53,7 @@ async function realPath(host: Host, path: string): Promise<string> {
   try {
     return await host.realpath(path);
   } catch (e) {
-    if ((await host.stat(path))?.isLink) throw new Error(`Dangling symlink: ${msg(e)}`);
+    if ((await host.stat(path))?.isLink) throw new Error(`Dangling symlink: ${errorText(e)}`);
     return expandHome(host.home, path);
   }
 }
@@ -90,7 +90,7 @@ async function commit(
     const real = await realPath(host, path);
     return await serialized(real, () => run(real));
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 
   async function run(real: string): Promise<WriteResult> {
@@ -132,7 +132,7 @@ async function commit(
       return { ok: true, entry };
     } catch (e) {
       if (tmp) await host.remove(tmp).catch(() => {});
-      return fail("io", msg(e));
+      return fail("io", errorText(e));
     }
   }
 }

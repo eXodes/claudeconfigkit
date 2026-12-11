@@ -13,6 +13,7 @@
   import LayerMark from "./LayerMark.svelte";
   import SettingInput from "./SettingInput.svelte";
   import Combobox from "./Combobox.svelte";
+  import { errorText } from "../lib/util";
 
   const FIELDS = formFields();
   const common = FIELDS.filter((f) => PINNED.includes(f.key.join(".")));
@@ -48,7 +49,7 @@
       } else status = { ok: false, text: r.message };
       return r.ok || r.reason === "conflict";
     } catch (e) {
-      status = { ok: false, text: e instanceof Error ? e.message : String(e) };
+      status = { ok: false, text: errorText(e) };
       return false;
     } finally {
       busy = false;

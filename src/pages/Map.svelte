@@ -4,7 +4,7 @@
   import { cubicOut } from "svelte/easing";
   import { app } from "../lib/state.svelte";
   import { href } from "../lib/router.svelte";
-  import { NOUNS, agentUses, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
+  import { NOUNS, agentUses, edgeKey, graph, highlight, only, rule, type Column, type Edge, type Node } from "../lib/views/graph";
   import { layout, KINDS, ROW_H, HEAD, GAP, PAD_L } from "../lib/views/layout";
   import { anchor, fit, step, MAX, MIN } from "../lib/views/zoom";
   import { hold, mix, ms, type XY } from "../lib/views/motion";
@@ -314,12 +314,12 @@
   <div class="detail">
     {#if focused}
       <strong>{focused.group === "source" ? sourceText(focused) : focused.label}</strong>
-      {#each layersBy("applies") as l}
+      {#each layersBy("applies") as l (l)}
         <span class="who"><LayerMark layer={l} decorative /> {label(l)} applies</span>
       {/each}
       {#each [["beats", layersBy("beaten")], ["from", layersBy("loads")]] as const as [word, ls]}
         {#if ls.length}
-          <span class="who muted">{word} {#each ls as l}<LayerMark layer={l} decorative /> {label(l)}{" "}{/each}</span>
+          <span class="who muted">{word} {#each ls as l (l)}<LayerMark layer={l} decorative /> {label(l)}{" "}{/each}</span>
         {/if}
       {/each}
       {#if focused.state === "off"}<span class="muted">Off: {focused.reason}</span>{/if}
@@ -332,7 +332,7 @@
     {/if}
   </div>
 
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
     class="box"
     bind:this={box}
@@ -352,7 +352,7 @@
       {#each lay.columns as c}
         <text class="head" x={c.x} y={ROW_H / 2} dominant-baseline="middle">{c.label}</text>
       {/each}
-      {#each g.edges as e}
+      {#each g.edges as e (edgeKey(e))}
         {@const a = at(e.from)}
         {@const b = at(e.to)}
         {@const src = byId.get(e.from)}
@@ -361,9 +361,8 @@
           {@const mx = (x1 + b.x) / 2}
           <path
             d="M{x1} {a.y} C{mx} {a.y} {mx} {b.y} {b.x} {b.y}"
-            class="edge {e.kind}"
+            class={[`edge ${e.kind}`, { dim: dimmed(e.from) || dimmed(e.to) }]}
             opacity={entering(e.from) || entering(e.to) ? Math.min(loc(e.from), loc(e.to)) : undefined}
-            class:dim={dimmed(e.from) || dimmed(e.to)}
             style={e.kind === "applies" && src?.layer ? `--hue: var(${layerMark(src.layer).token})` : undefined}
           />
         {/if}
@@ -403,13 +402,17 @@
           opacity={o < 1 ? o : undefined}
           pointer-events={live ? undefined : "none"}
           transform="translate({p.x} {p.y - NH / 2})"
-          class="node"
-          class:source={n.group === "source"}
-          class:wins={n.group !== "source" && n.winner && n.state !== "off"}
-          class:hollow={n.group !== "source" && (!n.winner || n.state === "off")}
-          class:off={n.state === "off"}
-          class:dim={dimmed(n.id)}
-          class:pinned={pinned === n.id}
+          class={[
+            "node",
+            {
+              source: n.group === "source",
+              wins: n.group !== "source" && n.winner && n.state !== "off",
+              hollow: n.group !== "source" && (!n.winner || n.state === "off"),
+              off: n.state === "off",
+              dim: dimmed(n.id),
+              pinned: pinned === n.id,
+            },
+          ]}
           style={m ? `--hue: var(${m.token})` : undefined}
           role="button"
           tabindex="0"

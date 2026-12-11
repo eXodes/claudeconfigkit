@@ -11,6 +11,7 @@ import type { PluginState } from "./scan/plugin-state";
 import type { SkillState } from "./scan/skill-state";
 import { readText, type Tracked } from "./scan/tracked";
 import { withLock, writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
+import { errorText, fileName, isObj, parentDir } from "./util";
 
 export type Action = "enable" | "disable" | "add" | "remove" | "install";
 type Fail = Extract<WriteResult, { ok: false }>;
@@ -18,14 +19,10 @@ export type ActionResult = Fail | { ok: true; entry: Entry | null; message?: str
 
 const RESTART = "Restart Claude Desktop to apply";
 const fail = (reason: Fail["reason"], message: string): Fail => ({ ok: false, reason, message });
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 export const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 const SCOPE = { global: "user", "project-shared": "project", "project-local": "local" } as const;
 const scopeOf = (i: Item) => (i.layer in SCOPE ? SCOPE[i.layer as keyof typeof SCOPE] : undefined);
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
-const dir = (p: string) => p.slice(0, p.lastIndexOf("/"));
 
 type Route =
   | "plugin"
@@ -48,12 +45,12 @@ function route(item: Item): Route | null {
   if (item.kind === "plugin-state") return (item.project || item.layer === "global") && isObj(item.value) ? "plugin-state" : null;
   if (item.kind === "skill-state") return item.project && isObj(item.value) ? "skill-state" : null;
   if (item.kind === "plugin") return scope && item.keyPath?.[item.keyPath.length - 2] === "enabledPlugins" ? "plugin" : null;
-  if (item.kind === "skill" && scope) return base(item.file) === "SKILL.md" ? "file-skill" : null;
+  if (item.kind === "skill" && scope) return fileName(item.file) === "SKILL.md" ? "file-skill" : null;
   if ((item.kind === "agent" || item.kind === "command") && scope) return "file-remove";
   if (item.kind !== "mcp") return null;
-  if (item.layer === "desktop") return base(item.file) === "claude_desktop_config.json" && item.keyPath?.[0] === "mcpServers" ? (item.disabled ? "mcp-desktop-disabled" : "mcp-desktop") : null;
+  if (item.layer === "desktop") return fileName(item.file) === "claude_desktop_config.json" && item.keyPath?.[0] === "mcpServers" ? (item.disabled ? "mcp-desktop-disabled" : "mcp-desktop") : null;
   if (item.layer === "project-shared") return item.project && item.file === `${item.project}/.mcp.json` ? "mcp-project" : null;
-  return (item.layer === "global" || item.layer === "project-local") && base(item.file) === ".claude.json" ? "mcp-cli" : null;
+  return (item.layer === "global" || item.layer === "project-local") && fileName(item.file) === ".claude.json" ? "mcp-cli" : null;
 }
 
 export function availableActions(item: Item, wholeProject = false): Action[] {
@@ -95,11 +92,17 @@ export function availableActions(item: Item, wholeProject = false): Action[] {
   }
 }
 
-async function readJson(host: Host, path: string): Promise<{ ok: true; value: unknown } | Fail> {
+async function readJson(host: Host, path: string): Promise<{ ok: true; value: unknown; text: string | null } | Fail> {
   const text = await host.read(path);
-  if (text === null) return { ok: true, value: {} };
+  if (text === null) return { ok: true, value: {}, text };
   const r = parseJson(text);
-  return r.ok ? r : fail("invalid", `Invalid JSON in ${path}: ${r.error}`);
+  return r.ok ? { ...r, text } : fail("invalid", `Invalid JSON in ${path}: ${r.error}`);
+}
+
+const NEW_FILE = { indent: "  ", trailingNewline: true };
+
+async function writeWhole(ctx: Ctx, file: string, next: unknown, text: string | null): Promise<WriteResult> {
+  return writeText(ctx, file, stringify(next, text === null ? NEW_FILE : detectFormat(text)), text === null ? null : await sha256(text), "editor");
 }
 
 // An unexpected shape fails instead of being replaced; a __proto__ key would be silently dropped.
@@ -155,7 +158,7 @@ async function cli(ctx: Ctx, args: string, cwd: string | undefined, tracked: Tra
     await detectDrift(ctx.host, ctx.store, all, { scope: ctx });
     res = await execCli(ctx.host, `${shellQuote(bin)} ${args}`, cwd);
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
   if (res.timedOut) return fail("io", "The claude command timed out");
   if (res.code === 127) {
@@ -166,7 +169,7 @@ async function cli(ctx: Ctx, args: string, cwd: string | undefined, tracked: Tra
   try {
     return { ok: true, entry: await detectDrift(ctx.host, ctx.store, all, { source: "editor", note: cmd, only: (p) => only.has(p), scope: ctx }) };
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 }
 
@@ -203,7 +206,7 @@ async function filesUnder(host: Host, d: string): Promise<string[]> {
 
 // A skill is removed as a folder, so every text file in it is recorded and undo brings the whole skill back.
 async function removeFile(ctx: Ctx, item: Item): Promise<ActionResult> {
-  const target = item.kind === "skill" ? dir(item.file) : item.file;
+  const target = item.kind === "skill" ? parentDir(item.file) : item.file;
   try {
     return await withLock(ctx, item.file, async () => {
       const text = await ctx.host.read(item.file);
@@ -225,7 +228,7 @@ async function removeFile(ctx: Ctx, item: Item): Promise<ActionResult> {
       return { ok: true as const, entry };
     });
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 }
 
@@ -236,13 +239,9 @@ async function mcpProject(ctx: Ctx, item: Item, action: Action, input: Record<st
   if (action === "add") return mcpAdd(ctx, "project", project, input, tracked, t);
   const file = `${project}/.claude/settings.local.json`;
   const [on, off] = action === "enable" ? ["enabledMcpjsonServers", "disabledMcpjsonServers"] : ["disabledMcpjsonServers", "enabledMcpjsonServers"];
-  const text = await ctx.host.read(file);
-  let root: unknown = {};
-  if (text !== null) {
-    const p = parseJson(text);
-    if (!p.ok) return fail("invalid", `Invalid JSON in ${file}: ${p.error}`);
-    root = p.value;
-  }
+  const r = await readJson(ctx.host, file);
+  if (!r.ok) return r;
+  const root = r.value;
   const list = (k: string) => {
     const v = getAt(root, [k]);
     return Array.isArray(v) ? v : [];
@@ -252,8 +251,7 @@ async function mcpProject(ctx: Ctx, item: Item, action: Action, input: Record<st
   if (na.length === a.length && nb.length === b.length) return { ok: true, entry: null };
   let next = setAt(root, [on], na);
   if (nb.length !== b.length) next = setAt(next, [off], nb);
-  const w = await writeText(ctx, file, stringify(next, text === null ? { indent: "  ", trailingNewline: true } : detectFormat(text)), text === null ? null : await sha256(text), "editor");
-  return w;
+  return writeWhole(ctx, file, next, r.text);
 }
 
 function mcpAdd(ctx: Ctx, scope: string, cwd: string | undefined, input: Record<string, string> | undefined, tracked: Tracked[] | undefined, files: Tracked[]): Promise<ActionResult> | ActionResult {
@@ -334,9 +332,8 @@ async function projectToggle(ctx: Ctx, item: Item, action: Action, shared = true
   const on = action === "enable";
   if (project === ctx.host.home) return fail("invalid", "The home folder's settings.json is your user settings, not a project's");
   const file = `${project}/.claude/${shared ? "settings.json" : "settings.local.json"}`;
-  const text = await ctx.host.read(file);
-  const parsed = text === null ? { ok: true as const, value: {} } : parseJson(text);
-  if (!parsed.ok) return fail("invalid", `Invalid JSON in ${file}: ${parsed.error}`);
+  const parsed = await readJson(ctx.host, file);
+  if (!parsed.ok) return parsed;
   const root = parsed.value;
   if (!isObj(root)) return fail("invalid", `${file} is not a JSON object`);
   const next: Record<string, unknown> = { ...root };
@@ -380,8 +377,7 @@ async function projectToggle(ctx: Ctx, item: Item, action: Action, shared = true
   const note = shared && (await overridden(ctx.host, item, on)) ? OVERRIDES : undefined;
   if (Object.keys(next).every((k) => next[k] === root[k]))
     return { ok: true, entry: null, ...(shared ? { message: note ? `${UNCHANGED} ${note}` : UNCHANGED } : {}) };
-  const fmt = text === null ? { indent: "  ", trailingNewline: true } : detectFormat(text);
-  const w = await writeText(ctx, file, stringify(next, fmt), text === null ? null : await sha256(text), "editor");
+  const w = await writeWhole(ctx, file, next, parsed.text);
   return w.ok && note ? { ...w, message: note } : w;
 }
 
@@ -466,7 +462,7 @@ async function mcpDesktop(ctx: Ctx, item: Item, action: Action, input: Record<st
       return w.ok ? done(w.entry) : w;
     });
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 }
 

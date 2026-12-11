@@ -8,6 +8,7 @@
   import { expandHome } from "../lib/platform/host";
   import { posInt, prefProblems, reorder } from "../lib/views/prefs";
   import { baseName, isHome, suggestProjects, type ProjectMeta } from "../lib/scan/projects";
+  import { errorText } from "../lib/util";
 
   const SAMPLE_MODELS = ["claude-sonnet-5-5", "claude-opus-5-5"];
   let { section, dirty = $bindable(false) }: { section: "projects" | "app"; dirty?: boolean } = $props();
@@ -68,7 +69,7 @@
       d = snap();
       status = { ok: true, text: "Saved." };
     } catch (e) {
-      status = { ok: false, text: `Could not save: ${e instanceof Error ? e.message : e}` };
+      status = { ok: false, text: `Could not save: ${errorText(e)}` };
     } finally {
       busy = false;
     }
@@ -80,7 +81,7 @@
   });
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
   const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
-  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => ((fromAdd = false), (trackMsg = e instanceof Error ? e.message : String(e))));
+  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => ((fromAdd = false), (trackMsg = errorText(e))));
   async function move(from: number, to: number) {
     if (busy) return;
     busy = true;
@@ -89,7 +90,7 @@
     try {
       await app.setProjectOrder(reorder(app.prefs.projects, from, to));
     } catch (e) {
-      trackMsg = e instanceof Error ? e.message : String(e);
+      trackMsg = errorText(e);
     } finally {
       busy = false;
     }
@@ -107,7 +108,7 @@
     try {
       await app.setTracking(projects, desktop);
     } catch (e) {
-      trackMsg = e instanceof Error ? e.message : String(e);
+      trackMsg = errorText(e);
     } finally {
       busy = false;
     }
@@ -137,9 +138,8 @@
     {#each app.prefs.projects as p, i (p)}
       {@const m = app.prefs.projectMeta[p] ?? {}}
       <li
-        class="proj"
+        class={["proj", { dim: m.hidden }]}
         transition:slide={{ duration: dur("base") }}
-        class:dim={m.hidden}
         draggable="true"
         ondragstart={(e) => {
           if (e.target !== e.currentTarget) return;
@@ -171,7 +171,7 @@
     <p class="muted">From your Claude Code history:</p>
     <ul>
       {#each untracked as s (s.path)}
-        <li class:muted={!s.exists}>
+        <li class={{ muted: !s.exists }}>
           <span>{s.path}</span>
           {#if s.exists}<button onclick={() => track([...app.prefs.projects, s.path])} disabled={busy}>Add</button>{:else}<small>Folder not found</small>{/if}
         </li>
@@ -185,7 +185,7 @@
         <input id="proj-add" bind:value={newPath} placeholder="~/path/to/project" aria-invalid={fromAdd && !!trackMsg ? "true" : undefined} aria-describedby="proj-add-help" onkeydown={(e) => e.key === "Enter" && addPath()} />
         <button onclick={addPath} disabled={busy || !newPath.trim()}>Add folder</button>
       </div>
-      <span id="proj-add-help" class="help" class:bad={!!trackMsg}>{trackMsg || "Use a full path, like ~/work/app"}</span>
+      <span id="proj-add-help" class={["help", { bad: !!trackMsg }]}>{trackMsg || "Use a full path, like ~/work/app"}</span>
     </div>
     <label class="check">
       <input type="checkbox" checked={app.prefs.includeDesktop} onchange={(e) => track(app.prefs.projects, e.currentTarget.checked)} disabled={busy} />
@@ -226,17 +226,17 @@
       <div class="field">
         <label for="app-drift">Check for changes every (seconds)</label>
         <input id="app-drift" bind:value={d.drift} inputmode="decimal" aria-invalid={problem.drift ? "true" : undefined} aria-describedby="app-drift-help" />
-        <span id="app-drift-help" class="help" class:bad={!!problem.drift}>{problem.drift ?? "Minimum 2 seconds"}</span>
+        <span id="app-drift-help" class={["help", { bad: !!problem.drift }]}>{problem.drift ?? "Minimum 2 seconds"}</span>
       </div>
       <div class="field">
         <label for="app-age">Keep entries for (days)</label>
         <input id="app-age" bind:value={d.age} inputmode="numeric" placeholder="Forever" aria-invalid={problem.age ? "true" : undefined} aria-describedby="app-age-help" />
-        <span id="app-age-help" class="help" class:bad={!!problem.age}>{problem.age ?? "Leave empty to keep forever"}</span>
+        <span id="app-age-help" class={["help", { bad: !!problem.age }]}>{problem.age ?? "Leave empty to keep forever"}</span>
       </div>
       <div class="field">
         <label for="app-entries">Keep at most (entries)</label>
         <input id="app-entries" bind:value={d.entries} inputmode="numeric" placeholder="No limit" aria-invalid={problem.entries ? "true" : undefined} aria-describedby="app-entries-help" />
-        <span id="app-entries-help" class="help" class:bad={!!problem.entries}>{problem.entries ?? "Leave empty for no limit"}</span>
+        <span id="app-entries-help" class={["help", { bad: !!problem.entries }]}>{problem.entries ?? "Leave empty for no limit"}</span>
       </div>
     </fieldset>
 
@@ -253,7 +253,7 @@
       <div class="field">
         <label for="app-patterns">Extra redaction patterns</label>
         <textarea id="app-patterns" bind:value={d.patterns} rows="3" spellcheck="false" aria-invalid={problem.patterns ? "true" : undefined} aria-describedby="app-patterns-help"></textarea>
-        <span id="app-patterns-help" class="help" class:bad={!!problem.patterns}>{problem.patterns ?? "One pattern per line. Keys matching a pattern are hidden from Claude, like token or password."}</span>
+        <span id="app-patterns-help" class={["help", { bad: !!problem.patterns }]}>{problem.patterns ?? "One pattern per line. Keys matching a pattern are hidden from Claude, like token or password."}</span>
       </div>
     </fieldset>
 
