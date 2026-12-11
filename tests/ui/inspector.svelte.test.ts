@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import Inspector from "../../src/components/Inspector.svelte";
 import { href } from "../../src/lib/router.svelte";
 import { app } from "../../src/lib/state.svelte";
 import type { Item } from "../../src/lib/scan/model";
+import type { ActionResult } from "../../src/lib/actions";
 
 const state: Item = {
   id: "state", kind: "mcp-state", name: "db", layer: "project-local", project: "/p", file: "/p/.mcp.json",
@@ -17,6 +18,8 @@ afterEach(() => {
   unmount(cmp);
   document.body.innerHTML = "";
   app.items = [];
+  app.notice = null;
+  vi.restoreAllMocks();
 });
 
 function definedIn(items: Item[], item = state) {
@@ -251,4 +254,61 @@ it("says Project once the whole-project box is ticked on a state item", () => {
   document.querySelector<HTMLInputElement>(".check input")!.click();
   flushSync();
   expect(document.querySelector(".meta .layer-chip")!.getAttribute("aria-label")).toBe("Stored in: Project");
+});
+
+function hold() {
+  let finish!: (r: ActionResult) => void;
+  let fail!: (e: unknown) => void;
+  const act = vi.spyOn(app, "act").mockReturnValue(new Promise((res, rej) => ((finish = res), (fail = rej))));
+  const item = pluginState({ enabled: true });
+  show(item);
+  const button = () => [...document.querySelectorAll("button")].find((b) => /^Disabl/.test(b.textContent!))!;
+  return { act, button, finish, fail };
+}
+const settle = async () => (await Promise.resolve(), await Promise.resolve(), flushSync());
+
+it("shows the running action and a status line until it finishes", async () => {
+  const { button, finish } = hold();
+  app.notice = { ok: true, text: "Enable done." };
+  button().click();
+  flushSync();
+  expect(button().textContent!.trim()).toBe("Disabling…");
+  expect(button().getAttribute("aria-busy")).toBe("true");
+  expect(document.querySelector('[role="status"] progress')).not.toBeNull();
+  expect(app.notice).toBeNull();
+  finish({ ok: true, entry: null });
+  await settle();
+  expect(document.querySelector("progress")).toBeNull();
+  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("Disable done.");
+});
+
+it("clears the running state when the action fails", async () => {
+  const { button, finish } = hold();
+  button().click();
+  flushSync();
+  finish({ ok: false, reason: "io", message: "boom" });
+  await settle();
+  expect(document.querySelector("progress")).toBeNull();
+  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("boom");
+  expect(button().disabled).toBe(false);
+  expect(button().hasAttribute("aria-busy") && button().getAttribute("aria-busy")).not.toBe("true");
+});
+
+it("clears the running state when the action throws", async () => {
+  const { button, fail } = hold();
+  button().click();
+  flushSync();
+  fail(new Error("x"));
+  await settle();
+  expect(document.querySelector("progress")).toBeNull();
+  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("x");
+});
+
+it("does not call act twice while running", () => {
+  const { act, button } = hold();
+  button().click();
+  flushSync();
+  button().click();
+  flushSync();
+  expect(act).toHaveBeenCalledTimes(1);
 });

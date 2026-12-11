@@ -73,8 +73,9 @@
 
   let pending = $state<Action | null>(null);
   let input = $state({ name: "", json: "" });
-  let busy = $state(false);
-
+  let running = $state<Action | null>(null);
+  const busy = $derived(running !== null);
+  const PROGRESS: Record<Action, string> = { enable: "Enabling…", disable: "Disabling…", add: "Adding…", remove: "Removing…", install: "Installing…" };
 
   const needsInput = (a: Action) => a === "add";
   const needsConfirm = (a: Action) => a === "remove";
@@ -85,7 +86,8 @@
       app.notice = null;
       return;
     }
-    busy = true;
+    running = a;
+    app.notice = null;
     let r;
     try {
       r = await app.act(item, a, needsInput(a) ? { name: input.name, ...(item.kind === "mcp" ? { json: input.json } : {}) } : undefined, wholeProject);
@@ -93,7 +95,7 @@
       app.notice = { ok: false, text: errorText(e) };
       return;
     } finally {
-      busy = false;
+      running = null;
     }
     if (r.ok || !needsInput(a)) pending = null;
     if (r.ok && needsInput(a)) input = { name: "", json: "" };
@@ -199,8 +201,8 @@
   <div class="actions">
     {#if editable}<button class="primary" onclick={onedit}>Edit</button>{/if}
     {#each actions as a (a)}
-      <button onclick={() => run(a)} disabled={busy} class={{ danger: a === "remove" }}>
-        {pending === a && needsConfirm(a) ? `Confirm remove ${item.name}` : a[0].toUpperCase() + a.slice(1)}
+      <button onclick={() => run(a)} disabled={busy} aria-busy={running === a} class={{ danger: a === "remove" }}>
+        {running === a ? PROGRESS[a] : pending === a && needsConfirm(a) ? `Confirm remove ${item.name}` : a[0].toUpperCase() + a.slice(1)}
       </button>
     {/each}
     <span class="more">
@@ -216,11 +218,12 @@
         <textarea rows="4" placeholder={'{"command": "npx", "args": []}'} bind:value={input.json} spellcheck="false"></textarea>
       {/if}
       <div>
-        <button type="submit" disabled={busy || !input.name.trim()}>Add</button>
+        <button type="submit" disabled={busy || !input.name.trim()} aria-busy={running === "add"}>{running === "add" ? PROGRESS.add : "Add"}</button>
         <button type="button" onclick={() => (pending = null)}>Cancel</button>
       </div>
     </form>
   {/if}
+  {#if running}<p class="callout running" role="status" in:slide={{ duration: dur("base") }}><progress aria-label="Working"></progress> Applying change…</p>{/if}
   {#if app.notice}<p class="callout {app.notice.ok ? 'ok' : 'err'}" role="status" in:slide={{ duration: dur("base") }}>{app.notice.text}</p>{/if}
 
   {#if info.body}<div class="doc"><Markdown text={info.body} /></div>{/if}
@@ -419,6 +422,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--s1);
+  }
+  .running {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .running progress {
+    width: 6rem;
   }
   .add {
     display: grid;
