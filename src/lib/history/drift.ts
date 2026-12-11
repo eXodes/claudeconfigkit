@@ -51,7 +51,7 @@ export async function trackUnits(host: Host, store: HistoryStore, tracked: Track
 const ofProject = (k: string[], p: string) => k[0] === "projects" && k[1] === p;
 
 // A group is a project (its files plus its keyed units in ~/.claude.json) or Claude Desktop.
-export function trackingGroups(tracked: Tracked[]): { label: string; tracked: Tracked[] }[] {
+function trackingGroups(tracked: Tracked[]): { label: string; tracked: Tracked[] }[] {
   const groups: { label: string; tracked: Tracked[] }[] = [];
   for (const p of new Set(tracked.flatMap((t) => (t.project ? [t.project] : [])))) {
     const list: Tracked[] = tracked.filter((t) => t.project === p);

@@ -16,7 +16,7 @@ export const projectName = (meta: Record<string, ProjectMeta>, p: string) => met
 const linked = (gitFile: string | null) => /^gitdir:.*\/worktrees\//m.test(gitFile ?? "");
 
 // The path check also catches Claude Code worktrees that were deleted but are still listed in ~/.claude.json.
-export async function isWorktree(host: Host, path: string): Promise<boolean> {
+async function isWorktree(host: Host, path: string): Promise<boolean> {
   if (path.includes("/.claude/worktrees/")) return true;
   const git = await host.stat(`${path}/.git`);
   // reading a directory throws, so only read when .git is a file

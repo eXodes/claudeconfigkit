@@ -1,6 +1,6 @@
 import type { Entry, FileChange, Source } from "../history/store";
 
-export const SOURCE_LABEL: Record<Source, string> = {
+const SOURCE_LABEL: Record<Source, string> = {
   baseline: "First snapshot",
   editor: "Edited in app",
   preferences: "Preferences",
