@@ -4,9 +4,9 @@
   let chosen = $state<string[]>(app.suggestions.filter((s) => s.exists).map((s) => s.path));
   let busy = $state(false);
 
-  const finish = async (projects: string[] | null) => {
+  const finish = (projects: string[] | null) => {
     busy = true;
-    await app.finishOnboarding(projects);
+    app.finishOnboarding(projects);
   };
 </script>
 
