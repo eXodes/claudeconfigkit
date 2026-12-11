@@ -1,3 +1,4 @@
+import { errorText } from "../util";
 export type Frontmatter = { ok: true; data: Record<string, unknown>; body: string } | { ok: false; error: string };
 
 const unquote = (s: string) => {
@@ -56,7 +57,7 @@ export function parseFrontmatter(text: string): Frontmatter {
       } else throw new Error(`line ${i + 1}: cannot parse "${s}"`);
     }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, error: errorText(e) };
   }
   return { ok: true, data, body: lines.slice(end + 1).join("\n") };
 }

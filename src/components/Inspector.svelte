@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
   import { availableActions, type Action } from "../lib/actions";
@@ -89,7 +90,7 @@
     try {
       r = await app.act(item, a, needsInput(a) ? { name: input.name, ...(item.kind === "mcp" ? { json: input.json } : {}) } : undefined, wholeProject);
     } catch (e) {
-      app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) };
+      app.notice = { ok: false, text: errorText(e) };
       return;
     } finally {
       busy = false;

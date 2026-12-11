@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import LayerMark from "./LayerMark.svelte";
   import Combobox from "./Combobox.svelte";
   import { slide } from "svelte/transition";
@@ -68,7 +69,7 @@
       d = snap();
       status = { ok: true, text: "Saved." };
     } catch (e) {
-      status = { ok: false, text: `Could not save: ${e instanceof Error ? e.message : e}` };
+      status = { ok: false, text: `Could not save: ${errorText(e)}` };
     } finally {
       busy = false;
     }
@@ -80,7 +81,7 @@
   });
   const untracked = $derived(suggestions.filter((s) => !app.prefs.projects.includes(s.path)));
   const labels = $derived([...new Set(Object.values(app.prefs.projectMeta).flatMap((m) => (m.label ? [m.label] : [])))]);
-  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => ((fromAdd = false), (trackMsg = e instanceof Error ? e.message : String(e))));
+  const meta = (p: string, patch: ProjectMeta) => app.setProjectMeta(p, patch).catch((e) => ((fromAdd = false), (trackMsg = errorText(e))));
   async function move(from: number, to: number) {
     if (busy) return;
     busy = true;
@@ -89,7 +90,7 @@
     try {
       await app.setProjectOrder(reorder(app.prefs.projects, from, to));
     } catch (e) {
-      trackMsg = e instanceof Error ? e.message : String(e);
+      trackMsg = errorText(e);
     } finally {
       busy = false;
     }
@@ -107,7 +108,7 @@
     try {
       await app.setTracking(projects, desktop);
     } catch (e) {
-      trackMsg = e instanceof Error ? e.message : String(e);
+      trackMsg = errorText(e);
     } finally {
       busy = false;
     }

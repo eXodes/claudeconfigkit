@@ -2,13 +2,14 @@ import { expandHome, type Host } from "../platform/host";
 import { paths } from "../platform/paths";
 import { getAt, parseJson } from "../json/keypath";
 import type { Layer } from "./tracked";
+import { fileName } from "../util";
 
 const trim = (p: string) => p.replace(/\/+$/, "") || "/";
 export const isHome = (home: string, p: string) => trim(expandHome(home, p.trim())) === trim(home);
 
 export type ProjectMeta = { name?: string; label?: string; hidden?: boolean };
 
-export const baseName = (p: string) => p.slice(p.lastIndexOf("/") + 1) || p;
+export const baseName = (p: string) => fileName(p) || p;
 export const projectName = (meta: Record<string, ProjectMeta>, p: string) => meta[p]?.name ?? baseName(p);
 
 // A linked worktree's .git is a file: "gitdir: <repo>/.git/worktrees/<name>". Submodules point at .git/modules instead.
@@ -52,7 +53,7 @@ function ignorer(text: string | null) {
       return { dirOnly, anchored, re };
     });
   return (rel: string, isDir: boolean) =>
-    rules.some((r) => (!r.dirOnly || isDir) && r.re.test(r.anchored ? rel : rel.slice(rel.lastIndexOf("/") + 1)));
+    rules.some((r) => (!r.dirOnly || isDir) && r.re.test(r.anchored ? rel : fileName(rel)));
 }
 
 const MEMORY: Record<string, Layer> = { "CLAUDE.md": "project-shared", "CLAUDE.local.md": "project-local" };

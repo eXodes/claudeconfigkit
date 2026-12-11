@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
   import { dur } from "../lib/motion";
@@ -33,7 +34,7 @@
       if (next.length !== entries.length || next[0]?.id !== entries[0]?.id) entries = next;
       error = "";
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorText(e);
     }
     now = Date.now();
     loaded = true;

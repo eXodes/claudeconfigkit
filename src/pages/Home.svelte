@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import { app } from "../lib/state.svelte";
   import { route } from "../lib/router.svelte";
   import { fly } from "svelte/transition";
@@ -20,7 +21,7 @@
   const save = () => {
     if (width === savedWidth) return;
     savedWidth = width;
-    return app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: e instanceof Error ? e.message : String(e) }));
+    return app.setTreeWidth(width).catch((e) => (app.notice = { ok: false, text: errorText(e) }));
   };
   const move = (e: PointerEvent) => {
     if (!dragging) return;

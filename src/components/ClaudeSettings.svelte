@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import { slide } from "svelte/transition";
   import { flip } from "svelte/animate";
   import { dur } from "../lib/motion";
@@ -48,7 +49,7 @@
       } else status = { ok: false, text: r.message };
       return r.ok || r.reason === "conflict";
     } catch (e) {
-      status = { ok: false, text: e instanceof Error ? e.message : String(e) };
+      status = { ok: false, text: errorText(e) };
       return false;
     } finally {
       busy = false;

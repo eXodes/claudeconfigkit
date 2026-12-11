@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import { onMount } from "svelte";
   import { slide } from "svelte/transition";
   import { dur } from "../lib/motion";
@@ -35,7 +36,7 @@
       plan = p;
       shown = rows;
     } catch (e) {
-      loadError = e instanceof Error ? e.message : String(e);
+      loadError = errorText(e);
     }
   }
 
@@ -57,7 +58,7 @@
       if (r.ok) return onclose();
       failure = r.message;
     } catch (e) {
-      failure = e instanceof Error ? e.message : String(e);
+      failure = errorText(e);
     }
     await load();
     running = false;

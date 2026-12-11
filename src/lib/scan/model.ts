@@ -8,6 +8,7 @@ import { skillStateItems } from "./skill-state";
 import { pluginsFromFiles, type Plugin } from "./plugins";
 import { paths } from "../platform/paths";
 import { extensionFiles, MAX_BYTES, readText, type Layer, type Tracked } from "./tracked";
+import { errorText, fileName, isObj, parentDir } from "../util";
 
 export type Kind = "setting" | "hook" | "mcp" | "mcp-state" | "plugin" | "plugin-state" | "skill" | "skill-state" | "agent" | "command" | "memory" | "extension";
 export const KIND_LABEL: Record<Kind, string> = {
@@ -22,9 +23,7 @@ export type Item = {
 
 type Ctx = { layer: Layer; project?: string; file: string; readonly: boolean; fromPlugin?: string; pluginRoot?: string };
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
-const parentName = (p: string) => base(p.slice(0, p.lastIndexOf("/")));
+const parentName = (p: string) => fileName(parentDir(p));
 
 function mk(c: Ctx, kind: Kind, name: string, value: unknown, keyPath?: string[], error?: string): Item {
   return {
@@ -72,7 +71,7 @@ function connectorItems(file: string, claudeJson: unknown): Item[] {
   }));
 }
 
-const badJson = (c: Ctx, error: string) => mk(c, "setting", base(c.file), null, undefined, `invalid-json: ${error}`);
+const badJson = (c: Ctx, error: string) => mk(c, "setting", fileName(c.file), null, undefined, `invalid-json: ${error}`);
 
 function jsonItems(c: Ctx, text: string, t: Tracked): Item[] {
   const r = parseJson(text);
@@ -95,7 +94,7 @@ function jsonItems(c: Ctx, text: string, t: Tracked): Item[] {
 }
 
 function textItem(c: Ctx, text: string, root?: string, as?: Kind): Item {
-  const name = base(c.file);
+  const name = fileName(c.file);
   if (!as && (name === "CLAUDE.md" || name === "CLAUDE.local.md"))
     return mk(c, "memory", root && c.file.startsWith(`${root}/`) ? c.file.slice(root.length + 1) : name, text);
   const kind: Kind = as ?? (name === "SKILL.md" ? "skill" : parentName(c.file) === "agents" ? "agent" : "command");
@@ -254,11 +253,11 @@ async function syncedSkillItems(host: Host): Promise<Item[]> {
 function extensionItems(c: Ctx, text: string): Item[] {
   const r = parseJson(text);
   if (!r.ok || !isObj(r.value)) return [badJson(c, r.ok ? "top-level value is not an object" : r.error)];
-  if (base(c.file) === INSTALLS) {
+  if (fileName(c.file) === INSTALLS) {
     const reg = isObj(r.value.extensions) ? r.value.extensions : r.value;
     return Object.entries(reg).map(([id, v]) => mk(c, "extension", id, v));
   }
-  return [mk(c, "extension", base(c.file).replace(/\.json$/, ""), r.value)];
+  return [mk(c, "extension", fileName(c.file).replace(/\.json$/, ""), r.value)];
 }
 
 const INSTALLS = "extensions-installations.json";
@@ -274,10 +273,10 @@ function mergeExtensions(items: Item[]): Item[] {
     if (done.has(i.name)) return [];
     done.add(i.name);
     const g = groups.get(i.name)!;
-    const primary = g.find((x) => base(x.file) === INSTALLS) ?? g[0];
+    const primary = g.find((x) => fileName(x.file) === INSTALLS) ?? g[0];
     const rest = g.filter((x) => x !== primary);
     const v = isObj(primary.value) ? primary.value : {};
-    const m = base(primary.file) === INSTALLS && isObj(v.manifest) ? v.manifest : {};
+    const m = fileName(primary.file) === INSTALLS && isObj(v.manifest) ? v.manifest : {};
     const author = isObj(m.author) ? str(m.author.name) : undefined;
     const version = str(m.version) ?? str(v.version);
     const detail = [version, author].filter(Boolean).join(" · ");
@@ -293,7 +292,7 @@ function mergeExtensions(items: Item[]): Item[] {
 async function fileItems(host: Host, t: Tracked): Promise<Item[]> {
   const text = await readText(host, t.path, t.keyPaths ? Infinity : MAX_BYTES);
   if (text === null) return [];
-  const b = base(t.path);
+  const b = fileName(t.path);
   const readonly = t.layer === "managed" || t.layer === "plugin" || (t.layer === "global" && (b === "remote-settings.json" || b === "settings.local.json"));
   const c: Ctx = { layer: t.layer, ...(t.project ? { project: t.project } : {}), file: t.path, readonly };
   // the registry only feeds the plugin list; here it can just be broken
@@ -307,7 +306,7 @@ async function fileItems(host: Host, t: Tracked): Promise<Item[]> {
 
 export async function buildModel(host: Host, tracked: Tracked[], plugins?: Plugin[]): Promise<{ items: Item[]; missingProjects: string[]; plugins: Plugin[] }> {
   const items: Item[] = [];
-  const failed = (c: Ctx, e: unknown) => mk(c, "setting", base(c.file), null, undefined, `read-failed: ${e instanceof Error ? e.message : String(e)}`);
+  const failed = (c: Ctx, e: unknown) => mk(c, "setting", fileName(c.file), null, undefined, `read-failed: ${errorText(e)}`);
   for (const t of tracked) {
     try {
       items.push(...(await fileItems(host, t)));

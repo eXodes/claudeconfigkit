@@ -2,6 +2,7 @@ import type { Item, Kind } from "../scan/model";
 import { isManaged } from "../scan/plugins";
 import { RULES, SETTING_RULES } from "../relationships";
 import { fullText } from "./format";
+import { isObj } from "../util";
 
 export type Column = "desktop" | "global" | "project-shared" | "project-local";
 export type Row = {
@@ -26,7 +27,6 @@ const stable = (v: unknown): string =>
       : x,
   ) ?? "undefined";
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function layer(lo: unknown, hi: unknown): unknown {
   if (Array.isArray(lo) && Array.isArray(hi)) return [...new Map([...lo, ...hi].map((v) => [stable(v), v])).values()];

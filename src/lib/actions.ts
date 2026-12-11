@@ -11,6 +11,7 @@ import type { PluginState } from "./scan/plugin-state";
 import type { SkillState } from "./scan/skill-state";
 import { readText, type Tracked } from "./scan/tracked";
 import { withLock, writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
+import { errorText, fileName, isObj, parentDir } from "./util";
 
 export type Action = "enable" | "disable" | "add" | "remove" | "install";
 type Fail = Extract<WriteResult, { ok: false }>;
@@ -18,14 +19,10 @@ export type ActionResult = Fail | { ok: true; entry: Entry | null; message?: str
 
 const RESTART = "Restart Claude Desktop to apply";
 const fail = (reason: Fail["reason"], message: string): Fail => ({ ok: false, reason, message });
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 export const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 const SCOPE = { global: "user", "project-shared": "project", "project-local": "local" } as const;
 const scopeOf = (i: Item) => (i.layer in SCOPE ? SCOPE[i.layer as keyof typeof SCOPE] : undefined);
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
-const dir = (p: string) => p.slice(0, p.lastIndexOf("/"));
 
 type Route =
   | "plugin"
@@ -48,12 +45,12 @@ function route(item: Item): Route | null {
   if (item.kind === "plugin-state") return (item.project || item.layer === "global") && isObj(item.value) ? "plugin-state" : null;
   if (item.kind === "skill-state") return item.project && isObj(item.value) ? "skill-state" : null;
   if (item.kind === "plugin") return scope && item.keyPath?.[item.keyPath.length - 2] === "enabledPlugins" ? "plugin" : null;
-  if (item.kind === "skill" && scope) return base(item.file) === "SKILL.md" ? "file-skill" : null;
+  if (item.kind === "skill" && scope) return fileName(item.file) === "SKILL.md" ? "file-skill" : null;
   if ((item.kind === "agent" || item.kind === "command") && scope) return "file-remove";
   if (item.kind !== "mcp") return null;
-  if (item.layer === "desktop") return base(item.file) === "claude_desktop_config.json" && item.keyPath?.[0] === "mcpServers" ? (item.disabled ? "mcp-desktop-disabled" : "mcp-desktop") : null;
+  if (item.layer === "desktop") return fileName(item.file) === "claude_desktop_config.json" && item.keyPath?.[0] === "mcpServers" ? (item.disabled ? "mcp-desktop-disabled" : "mcp-desktop") : null;
   if (item.layer === "project-shared") return item.project && item.file === `${item.project}/.mcp.json` ? "mcp-project" : null;
-  return (item.layer === "global" || item.layer === "project-local") && base(item.file) === ".claude.json" ? "mcp-cli" : null;
+  return (item.layer === "global" || item.layer === "project-local") && fileName(item.file) === ".claude.json" ? "mcp-cli" : null;
 }
 
 export function availableActions(item: Item, wholeProject = false): Action[] {
@@ -155,7 +152,7 @@ async function cli(ctx: Ctx, args: string, cwd: string | undefined, tracked: Tra
     await detectDrift(ctx.host, ctx.store, all, { scope: ctx });
     res = await execCli(ctx.host, `${shellQuote(bin)} ${args}`, cwd);
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
   if (res.timedOut) return fail("io", "The claude command timed out");
   if (res.code === 127) {
@@ -166,7 +163,7 @@ async function cli(ctx: Ctx, args: string, cwd: string | undefined, tracked: Tra
   try {
     return { ok: true, entry: await detectDrift(ctx.host, ctx.store, all, { source: "editor", note: cmd, only: (p) => only.has(p), scope: ctx }) };
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 }
 
@@ -203,7 +200,7 @@ async function filesUnder(host: Host, d: string): Promise<string[]> {
 
 // A skill is removed as a folder, so every text file in it is recorded and undo brings the whole skill back.
 async function removeFile(ctx: Ctx, item: Item): Promise<ActionResult> {
-  const target = item.kind === "skill" ? dir(item.file) : item.file;
+  const target = item.kind === "skill" ? parentDir(item.file) : item.file;
   try {
     return await withLock(ctx, item.file, async () => {
       const text = await ctx.host.read(item.file);
@@ -225,7 +222,7 @@ async function removeFile(ctx: Ctx, item: Item): Promise<ActionResult> {
       return { ok: true as const, entry };
     });
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 }
 
@@ -466,7 +463,7 @@ async function mcpDesktop(ctx: Ctx, item: Item, action: Action, input: Record<st
       return w.ok ? done(w.entry) : w;
     });
   } catch (e) {
-    return fail("io", msg(e));
+    return fail("io", errorText(e));
   }
 }
 

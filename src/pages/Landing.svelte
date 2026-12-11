@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../lib/util";
   import { untrack } from "svelte";
   import { APP_NAME } from "../lib/app";
   import { iconSvg } from "../lib/icon";
@@ -27,7 +28,6 @@
     phase = next;
     error = "";
   };
-  const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   const refresh = async () => {
     if (!desktop || busy) return;
@@ -35,7 +35,7 @@
       move(await desktop.install.state());
     } catch (e) {
       // A failed re-read must not turn a known app into install advice.
-      if (phase === "unavailable") error = `Install is unavailable: ${reason(e)}.`;
+      if (phase === "unavailable") error = `Install is unavailable: ${errorText(e)}.`;
     }
   };
 
@@ -60,7 +60,7 @@
       if (result === "installed" || (result === "unavailable" && verb === "install")) move(result);
       else if (result === "failed" || result === "unavailable") error = `Could not ${verb} the app.`;
     } catch (e) {
-      error = `Could not ${verb} the app: ${reason(e)}.`;
+      error = `Could not ${verb} the app: ${errorText(e)}.`;
     } finally {
       busy = false;
     }

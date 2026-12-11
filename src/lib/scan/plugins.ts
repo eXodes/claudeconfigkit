@@ -5,6 +5,7 @@ import { expandHome, type ExecResult, type Host } from "../platform/host";
 import { paths } from "../platform/paths";
 import type { Item } from "./model";
 import { MANAGED_DIR, readText } from "./tracked";
+import { isObj } from "../util";
 
 export type Plugin = {
   id: string;
@@ -23,7 +24,6 @@ export const PLUGIN_LIST_ARGS = "plugin list --json";
 // One install record; `project` is set for project and local scope only.
 type Install = { id: string; enabled: boolean; installPath?: string; project?: string };
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 const projectOf = (r: Record<string, unknown>) => (r.scope === "project" || r.scope === "local" ? str(r.projectPath) : undefined);
 const isDir = async (host: Host, path: string) => !!(await host.stat(path))?.isDir;

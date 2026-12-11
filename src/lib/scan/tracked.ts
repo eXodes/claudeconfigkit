@@ -1,6 +1,7 @@
 import type { Host } from "../platform/host";
 import { paths } from "../platform/paths";
 import { projectFiles } from "./projects";
+import { parentDir } from "../util";
 
 export type Layer = "desktop" | "global" | "project-shared" | "project-local" | "managed" | "plugin";
 export type Tracked = { path: string; layer: Layer; project?: string; mode: "text" | "json"; keyPaths?: string[][] };
@@ -41,7 +42,7 @@ export const claudeJsonKeyPaths = (projects: string[]): string[][] => [
 // Where tracked config can live, including files that are currently missing.
 export function trackedScope(home: string, projects: string[], includeDesktop: boolean) {
   const p = paths(home);
-  const roots = [p.claudeDir, MANAGED_DIR, ...projects, ...(includeDesktop ? [p.desktopConfig.slice(0, p.desktopConfig.lastIndexOf("/"))] : [])];
+  const roots = [p.claudeDir, MANAGED_DIR, ...projects, ...(includeDesktop ? [parentDir(p.desktopConfig)] : [])];
   return {
     tracks: (path: string) => path === p.claudeJson || roots.some((r) => path.startsWith(`${r}/`)),
     keyedUnits: (path: string): string[][] | undefined =>
@@ -69,7 +70,7 @@ export async function listTracked(host: Host, projects: string[], includeDesktop
   await addDir(`${MANAGED_DIR}/managed-settings.d`, "managed");
 
   if (includeDesktop) {
-    const dir = p.desktopConfig.slice(0, p.desktopConfig.lastIndexOf("/"));
+    const dir = parentDir(p.desktopConfig);
     await add(p.desktopConfig, "desktop", undefined, [["mcpServers"]]);
     await add(`${dir}/extensions-installations.json`, "desktop");
     await addDir(`${dir}/Claude Extensions Settings`, "desktop");

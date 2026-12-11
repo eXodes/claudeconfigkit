@@ -15,6 +15,7 @@ import { loadPlugins, type Plugin } from "./scan/plugins";
 import { suggestProjects, type ProjectMeta } from "./scan/projects";
 import { listTracked, trackedScope, type Tracked } from "./scan/tracked";
 import { writeJsonKey, writeText, type Ctx, type WriteResult } from "./write";
+import { errorText, fileName } from "./util";
 
 export const WINDOW_OPTIONS: ClaudeDesktop.WindowOptions = Object.freeze({
   titleBarStyle: "hiddenInset",
@@ -27,12 +28,10 @@ export const WINDOW_OPTIONS: ClaudeDesktop.WindowOptions = Object.freeze({
 
 export type Phase = "loading" | "no-access" | "onboarding" | "ready" | "error";
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const denied = (e: unknown) => /^(EPERM|ENOSYS)/.test(msg(e));
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+const denied = (e: unknown) => /^(EPERM|ENOSYS)/.test(errorText(e));
 
 export function validateText(path: string, text: string): string | null {
-  const b = base(path);
+  const b = fileName(path);
   if (b === "SKILL.md" || /\/(agents|commands)\/[^/]+\.md$/.test(path)) {
     const fm = parseFrontmatter(text);
     return fm.ok ? null : `Invalid frontmatter: ${fm.error}`;
@@ -88,7 +87,7 @@ export class App {
   }
 
   note(feature: string, e: unknown) {
-    this.unavailable[feature] = msg(e);
+    this.unavailable[feature] = errorText(e);
   }
 
   private async guard<T>(feature: string, fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -185,7 +184,7 @@ export class App {
         this.refused = true;
         this.noAccess();
       } else {
-        this.error = msg(e);
+        this.error = errorText(e);
         this.phase = "error";
       }
     }

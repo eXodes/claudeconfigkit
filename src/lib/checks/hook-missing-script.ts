@@ -1,8 +1,8 @@
 import { expandHome } from "../platform/host";
 import type { Item } from "../scan/model";
 import { live, type Check, type Finding } from "./types";
+import { isObj } from "../util";
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const PROJECT_VAR = /\$\{CLAUDE_PROJECT_DIR\}|\$CLAUDE_PROJECT_DIR/;
 const PLUGIN_VAR = /\$\{CLAUDE_PLUGIN_ROOT\}/;
 const sub = (re: RegExp, s: string, v: string) => s.replace(new RegExp(re.source, "g"), () => v);
