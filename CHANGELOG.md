@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/eXodes/claudeconfigkit/compare/v0.3.0...v0.4.0) (2026-12-11)
+
+
+### Features
+
+* **design:** layer identity and a stronger DESIGN.md ([#29](https://github.com/eXodes/claudeconfigkit/issues/29)) ([3f20df3](https://github.com/eXodes/claudeconfigkit/commit/3f20df37d29e75ef78ee9c87d0566197f715de17))
+* **effective:** soft winner fill, per-line owners in the expanded row, slide ([#32](https://github.com/eXodes/claudeconfigkit/issues/32)) ([9c60863](https://github.com/eXodes/claudeconfigkit/commit/9c608631672e820039f2387a054f818bc65153fa))
+* **map:** follow source relationships, fold plugin contents and animate the map ([#33](https://github.com/eXodes/claudeconfigkit/issues/33)) ([2c2eb86](https://github.com/eXodes/claudeconfigkit/commit/2c2eb8634d90690af99778cbd3dc5d6802fffa63))
+* **pages:** layer marks and motion on Overview, Timeline, Ask and Preferences ([#35](https://github.com/eXodes/claudeconfigkit/issues/35)) ([91edeb5](https://github.com/eXodes/claudeconfigkit/commit/91edeb5b7315f9bd5cb3a3443f58bcd8401aa8f7))
+
+
+### Bug Fixes
+
+* **home:** layer marks say applies from in the tree and stored in in the inspector ([#37](https://github.com/eXodes/claudeconfigkit/issues/37)) ([c9f4969](https://github.com/eXodes/claudeconfigkit/commit/c9f4969ad72884a78b936ce49bec41103ba32d32))
+* **plugins:** toggle a plugin at user scope ([#31](https://github.com/eXodes/claudeconfigkit/issues/31)) ([7612af4](https://github.com/eXodes/claudeconfigkit/commit/7612af4ada6c4d2398c23f2328245c232266138a))
+* **ui:** Find config in the sidebar, Title Case kinds, pointer cursors and uppercase group labels ([#36](https://github.com/eXodes/claudeconfigkit/issues/36)) ([fb68d4e](https://github.com/eXodes/claudeconfigkit/commit/fb68d4ebea2a904792064d72d453d0a1addc2dfd))
+
 ## [0.3.0](https://github.com/eXodes/claudeconfigkit/compare/v0.2.0...v0.3.0) (2026-12-09)
 
 
