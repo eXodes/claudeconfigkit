@@ -17,14 +17,15 @@ The release PR is opened or updated by every push to `main`. Open it only when a
 - The repo must keep allowing Actions to create pull requests.
 
 ## Approaches
-- **Split triggers** (chosen): `release-please-action` gets `skip-github-pull-request` on push and `skip-github-release` on dispatch. One dispatch per release, tagging stays automatic. Trade-off: an open PR goes stale if more merges land, so re-dispatch to refresh it.
+- **Two workflows** (chosen): `release.yml` runs on push with `skip-github-pull-request` and only tags, releases and uploads. New `release-pr.yml` runs on `workflow_dispatch` with `skip-github-release` and opens the PR and amends the badge. One dispatch per release, tagging stays automatic. Each file has one purpose and no event-name conditionals. Trade-off: an open PR goes stale if more merges land, so re-dispatch to refresh it.
+- **One workflow, two triggers**: same behavior with `github.event_name` conditionals on the action inputs and the badge job. Rejected: mixes two purposes in one file.
 - **Dispatch only**: no push trigger. Two manual runs per release (open the PR, then tag after merge). Simpler file, but forgetting the second run leaves a merged release untagged.
 
 ## Design
-- `on:` gains `workflow_dispatch`.
-- release-please step: `skip-github-pull-request: ${{ github.event_name == 'push' }}`, `skip-github-release: ${{ github.event_name == 'workflow_dispatch' }}`.
-- `badge` job runs only on dispatch, since only dispatch opens a PR.
-- `CLAUDE.md` names the dispatch as the way to open a release PR.
+- `release.yml` (name `Release`): `on: push: branches: [main]`; release-please step gets `skip-github-pull-request: true`; the `badge` job is removed (moved).
+- `release-pr.yml` (name `Release PR`): `on: workflow_dispatch`; release-please step gets `skip-github-release: true`; carries the `badge` job unchanged, needing the release-please job; no build/upload steps.
+- Permissions: `release.yml` keeps `contents: write`, `issues: write`, `pull-requests: write` (release-please labels the merged PR). `release-pr.yml` the same.
+- `CLAUDE.md` names `gh workflow run release-pr.yml` as the way to open a release PR.
 
 ## Left to the builder
 Wording of the `CLAUDE.md` sentence.
