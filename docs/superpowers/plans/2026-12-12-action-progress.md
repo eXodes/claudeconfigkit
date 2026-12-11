@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Show which action is running, with an indeterminate progress line, while an Inspector action (mostly `claude` CLI calls) is in flight.
+**Goal:** Show which action is running, with a spinner in its button, while an Inspector action (mostly `claude` CLI calls) is in flight.
 
-**Architecture:** Inspector tracks the running action locally. The button label, `aria-busy` and a `role="status"` line derive from it, and the line is replaced in place by the result notice. An indeterminate `<progress>` style is added to `src/app.css`.
+**Architecture:** Inspector tracks the running action locally. The button label, a spinner in the button, `aria-busy` and a hidden `role="status"` line derive from it. The first version (callout plus indeterminate bar) was replaced after review in the mock: the progress is not measurable.
 
 **Tech Stack:** Svelte 5 runes, vitest + happy-dom, plain CSS tokens from `DESIGN.md`.
 
@@ -23,7 +23,7 @@
 - An action that fails: the status line must go and the error notice show (running is reset in `finally`).
 - A thrown error from `app.act`: same, the catch path sets the error notice and running resets.
 - A second click while running: buttons are disabled, so no second `app.act` call.
-- Reduced motion: no shimmer smudge on the indeterminate bar.
+- Reduced motion: the spinner stops turning (the verb label still says what runs).
 
 ---
 
@@ -31,7 +31,6 @@
 
 **Files:**
 - Modify: `src/components/Inspector.svelte` (script lines 74-101, actions block lines 199-205, notice line 224)
-- Modify: `src/app.css` (after the `progress::-webkit-progress-value` rules, line ~726)
 - Test: `tests/ui/inspector.svelte.test.ts`
 
 **Interfaces:**
@@ -41,7 +40,7 @@
 - [ ] **Step 1: Write the failing tests** in `tests/ui/inspector.svelte.test.ts`. Mount `Inspector` with a `plugin` item (`kind: "plugin"`, `layer: "global"`, `keyPath: ["enabledPlugins", "fmt@acme"]`, `value: true`, so `availableActions` offers Disable, Remove, Add). Replace `app.act` with a `vi.spyOn(app, "act")` returning a promise the test resolves by hand. Restore the spy and clear `app.notice` in `afterEach`.
   - `it("shows the running action and a status line until it finishes")`: set `app.notice = { ok: true, text: "Enable done." }`, click the Disable button, then `flushSync()`. Expect the button text to be `Disabling…` with `aria-busy="true"`, `document.querySelector('[role="status"] progress')` not null, and `app.notice` null. Resolve with `{ ok: true, entry: null }`, await a microtask tick, `flushSync()`. Expect no `progress` element, and the status element's text to be `Disable done.`.
   - `it("clears the running state when the action fails")`: resolve with `{ ok: false, reason: "io", message: "boom" }`. Expect no `progress`, the notice text `boom`, and the Disable button enabled again with no `aria-busy`.
-  - `it("clears the running state when the action throws")`: reject with `new Error("x")`. Expect no `progress` and the notice text `x`.
+  - `it("clears the running state when the action throws")`: reject with `new Error("x")`. Expect no `.spinner` and the `.callout` text `x`.
   - `it("does not call act twice while running")`: click Disable twice before resolving. Expect `app.act` called once.
 
 - [ ] **Step 2: Run to verify they fail**
@@ -54,9 +53,9 @@ Expected: the four new tests FAIL (no `aria-busy`, no `progress`).
   - `const PROGRESS: Record<Action, string> = { enable: "Enabling…", disable: "Disabling…", add: "Adding…", remove: "Removing…", install: "Installing…" };`
   - In `run()`, after the confirm/input early return: `running = a; app.notice = null;`; the `finally` sets `running = null`.
   - Action button: label is `PROGRESS[a]` when `running === a`, add `aria-busy={running === a}`. The `add` form's submit button keeps `Add` but also reads `Adding…` while `running === "add"`.
-  - Next to the notice (line 224), render `{#if running}<p class="callout running" role="status" in:slide={{ duration: dur("base") }}><progress aria-label="Working"></progress> Applying change…</p>{/if}` before the existing notice `{#if}`. Scoped style: `.running { display: flex; align-items: center; gap: var(--s3); }` and `.running progress { width: 6rem; }`.
+  - Inside the running button (and the add form's submit button) render `<span class="spinner" aria-hidden="true"></span>` before the label while `running === a`. Before the notice, an always-present `<span class="sr" role="status">{running ? "Applying change…" : ""}</span>`. Scoped style `.spinner`: 0.9em ring, 2px `currentColor` border with a transparent right edge, `--r-full`, animated `spin` over `calc(var(--dur-slow) * 3)` linear infinite.
 
-- [ ] **Step 4: Add the indeterminate bar in `src/app.css`.** `progress:indeterminate` has no WebKit value element, so put the shimmer on the element itself: a `background-image` using the same translucent-white gradient over `var(--accent)` at `background-size: 40% 100%`, `no-repeat`, animated with the existing `shimmer` keyframes and the same `calc(var(--dur-slow) * 6)` duration. Inside the existing `prefers-reduced-motion: reduce` block, drop the background image and animation so a plain track remains.
+- [ ] **Step 4: Leave `src/app.css` unchanged.** The spinner is scoped to the component; `--dur-slow` is 0 under reduced motion, which stops it.
 
 - [ ] **Step 5: Run to verify they pass**
 
@@ -77,7 +76,7 @@ git commit -m "fix(home): show progress while an action runs"
 - Modify: `tests/mock/main.ts`
 
 **Interfaces:**
-- Consumes: the `running` callout and indeterminate `progress` from Task 1.
+- Consumes: the running button spinner from Task 1.
 - Produces: nothing.
 
 - [ ] **Step 1: Update `DESIGN.md`.** Extend the Progress entry: an indeterminate `<progress>` shimmers on its track; a running action shows the progressive verb on its own button (`aria-busy`) plus a status callout with a 6rem bar, replaced in place by the result notice.

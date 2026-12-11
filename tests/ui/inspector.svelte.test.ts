@@ -262,24 +262,27 @@ function hold() {
   const act = vi.spyOn(app, "act").mockReturnValue(new Promise((res, rej) => ((finish = res), (fail = rej))));
   const item = pluginState({ enabled: true });
   show(item);
-  const button = () => [...document.querySelectorAll("button")].find((b) => /^Disabl/.test(b.textContent!))!;
+  const button = () => [...document.querySelectorAll("button")].find((b) => /^Disabl/.test(b.textContent!.trim()))!;
   return { act, button, finish, fail };
 }
 const settle = async () => (await Promise.resolve(), await Promise.resolve(), flushSync());
 
-it("shows the running action and a status line until it finishes", async () => {
+it("shows the running action with a spinner and announces it until it finishes", async () => {
   const { button, finish } = hold();
   app.notice = { ok: true, text: "Enable done." };
   button().click();
   flushSync();
   expect(button().textContent!.trim()).toBe("Disabling…");
   expect(button().getAttribute("aria-busy")).toBe("true");
-  expect(document.querySelector('[role="status"] progress')).not.toBeNull();
+  expect(button().querySelector(".spinner")).not.toBeNull();
+  expect(document.querySelector("progress")).toBeNull();
+  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("Applying change…");
   expect(app.notice).toBeNull();
   finish({ ok: true, entry: null });
   await settle();
-  expect(document.querySelector("progress")).toBeNull();
-  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("Disable done.");
+  expect(document.querySelector(".spinner")).toBeNull();
+  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("");
+  expect(document.querySelector(".callout")!.textContent!.trim()).toBe("Disable done.");
 });
 
 it("clears the running state when the action fails", async () => {
@@ -288,8 +291,8 @@ it("clears the running state when the action fails", async () => {
   flushSync();
   finish({ ok: false, reason: "io", message: "boom" });
   await settle();
-  expect(document.querySelector("progress")).toBeNull();
-  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("boom");
+  expect(document.querySelector(".spinner")).toBeNull();
+  expect(document.querySelector(".callout")!.textContent!.trim()).toBe("boom");
   expect(button().disabled).toBe(false);
   expect(button().hasAttribute("aria-busy") && button().getAttribute("aria-busy")).not.toBe("true");
 });
@@ -300,8 +303,8 @@ it("clears the running state when the action throws", async () => {
   flushSync();
   fail(new Error("x"));
   await settle();
-  expect(document.querySelector("progress")).toBeNull();
-  expect(document.querySelector('[role="status"]')!.textContent!.trim()).toBe("x");
+  expect(document.querySelector(".spinner")).toBeNull();
+  expect(document.querySelector(".callout")!.textContent!.trim()).toBe("x");
 });
 
 it("does not call act twice while running", () => {

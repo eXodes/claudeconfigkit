@@ -723,20 +723,10 @@ progress::-webkit-progress-value {
   /* a long step still looks alive; a zero duration under reduced motion stops it */
   animation: shimmer calc(var(--dur-slow) * 6) linear infinite;
 }
-/* No value, so no fill element: the shimmer rides on the track itself. */
-progress:indeterminate {
-  background: linear-gradient(90deg, transparent, var(--accent), transparent) var(--line) no-repeat;
-  background-size: 40% 100%;
-  animation: shimmer calc(var(--dur-slow) * 6) linear infinite;
-}
 /* A stopped shimmer would sit on the fill as a smudge. */
 @media (prefers-reduced-motion: reduce) {
   progress::-webkit-progress-value {
     background-image: none;
-  }
-  progress:indeterminate {
-    background-image: none;
-    animation: none;
   }
 }
 @keyframes shimmer {
