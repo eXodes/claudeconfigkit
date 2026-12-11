@@ -427,12 +427,15 @@
     align-items: center;
     gap: var(--s1);
   }
+  button[aria-busy="true"] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+  }
   .spinner {
-    display: inline-block;
+    flex: none;
     width: 0.9em;
     height: 0.9em;
-    margin-right: var(--s1);
-    vertical-align: -0.1em;
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: var(--r-full);
