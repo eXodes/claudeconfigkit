@@ -3,6 +3,7 @@ import { paths } from "../../src/lib/platform/paths";
 import { app } from "../../src/lib/state.svelte";
 import { APP, homeFiles } from "../fixtures/home";
 import type { Sample, SampleMessage, SampleOptions } from "../../src/lib/platform/claude";
+import { CLAUDE_PROBE } from "../../src/lib/platform/claude-bin";
 import { fakeDesktop } from "../support/fake-desktop";
 import { createMemoryHost } from "../support/memory-host";
 
@@ -226,6 +227,7 @@ clock = null;
 // The real CLI takes seconds, so the Inspector's running state can be looked at.
 const exec = host.exec.bind(host);
 host.exec = async (cmd, cwd, opts) => {
+  if (cmd === CLAUDE_PROBE) return { stdout: "/usr/local/bin/claude\n", stderr: "", code: 0 };
   if (/ (plugin|mcp) /.test(cmd)) await wait(2000);
   return exec(cmd, cwd, opts);
 };
