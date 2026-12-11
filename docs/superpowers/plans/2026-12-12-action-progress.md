@@ -72,14 +72,14 @@ git commit -m "fix(home): show progress while an action runs"
 ### Task 2: Design doc, mock case and visual check
 
 **Files:**
-- Modify: `DESIGN.md` (Progress bullet, line ~324)
+- Modify: `DESIGN.md` (Running action entry), `docs/ui-behaviour.md` (new Actions subsection under Inspector)
 - Modify: `tests/mock/main.ts`
 
 **Interfaces:**
 - Consumes: the running button spinner from Task 1.
 - Produces: nothing.
 
-- [ ] **Step 1: Update `DESIGN.md`.** Extend the Progress entry: an indeterminate `<progress>` shimmers on its track; a running action shows the progressive verb on its own button (`aria-busy`) plus a status callout with a 6rem bar, replaced in place by the result notice.
+- [ ] **Step 1: Update the docs.** `DESIGN.md` Running action entry for the look (spinner ring, duration, centered row). `docs/ui-behaviour.md` Inspector Actions subsection for the behaviour (verb label, buttons disabled, notice cleared then replaced, hidden status line).
 
 - [ ] **Step 2: Slow the mock CLI.** In `tests/mock/main.ts`, after `const host = createMemoryHost(...)`, wrap `host.exec` so commands containing ` plugin ` or ` mcp ` wait 2000 ms before delegating to the original `exec`.
 
