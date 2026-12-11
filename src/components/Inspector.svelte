@@ -11,7 +11,7 @@
   import { KIND_LABEL, type Item } from "../lib/scan/model";
   import { projectName } from "../lib/scan/projects";
   import { ENV_NAMES, settingMeta } from "../lib/schema/settings";
-  import { itemLayer, layerMark } from "../lib/views/layer";
+  import { itemLayer, layerMark, storedIn } from "../lib/views/layer";
   import { layerRows } from "../lib/views/layers";
   import { truncate, valueText } from "../lib/views/format";
   import { checkTitle } from "../lib/checks";
@@ -113,7 +113,7 @@
   <header>
     <h2>{item.name}</h2>
     <p class="meta">
-      <LayerMark layer={itemLayer(item)} />
+      <LayerMark layer={storedIn(item, wholeProject)} prefix="Stored in" />
       <span class="badge">{KIND_LABEL[item.kind]}</span>
       {#if item.disabled}<span class="badge warn">disabled</span>{:else if mode !== "on"}<span class="badge">{SKILL_MODES[mode]}</span>{/if}
     </p>

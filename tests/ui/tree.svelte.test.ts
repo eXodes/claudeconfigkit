@@ -236,3 +236,16 @@ it("marks a global plugin state row for its global entry, but not a project's ro
   await settle();
   expect([...document.querySelectorAll("a.sel")].map((a) => a.getAttribute("href"))).toEqual([expect.stringContaining("gs")]);
 });
+
+it("labels a mark in a mixed section with where it applies from", () => {
+  const base = { layer: "global" as const, file: "/h/.claude/x", readonly: false };
+  const items: Item[] = [
+    { ...base, id: "g-skill", kind: "skill", name: "mine", value: {} },
+    { ...base, id: "g-synced", kind: "skill", name: "anthropic-skills:docx", value: {}, detail: "claude.ai" },
+  ];
+  cmp = mount(Tree, { target: document.body, props: { items, findings: [], projects: [], missing: [] } });
+  flushSync();
+  const labels = [...document.querySelectorAll(".layer-chip[aria-label]")].map((c) => c.getAttribute("aria-label"));
+  expect(labels).toContain("Applies from: Global");
+  expect(labels).toContain("Applies from: claude.ai");
+});

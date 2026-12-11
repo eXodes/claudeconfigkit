@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { itemLayer, layerMark, markFor, mixesLayers, type LayerKey } from "../src/lib/views/layer";
-import type { Item } from "../src/lib/scan/model";
+import { itemLayer, layerMark, markFor, mixesLayers, storedIn, type LayerKey } from "../src/lib/views/layer";
+import { SYNCED_SKILL, type Item } from "../src/lib/scan/model";
 
 describe("layerMark", () => {
   const marks: [LayerKey, string, string, string][] = [
@@ -63,6 +63,28 @@ describe("itemLayer", () => {
 
   it("keeps the stored layer for other MCP servers", () => {
     expect(itemLayer(item({ keyPath: ["mcpServers", "db"] }))).toBe("global");
+  });
+});
+
+describe("storedIn", () => {
+  const item = (o: Partial<Item>): Item => ({ id: "x", kind: "setting", name: "n", layer: "global", file: "/a", value: 1, readonly: false, ...o });
+
+  it("keeps the stored layer of a synced skill", () => {
+    expect(storedIn(item({ kind: "skill", name: `${SYNCED_SKILL}pdf` }))).toBe("global");
+  });
+
+  it("puts a project's state in the local layer, or the shared one for the whole project", () => {
+    const state = item({ kind: "skill-state", layer: "project-local", project: "/a/app" });
+    expect(storedIn(state)).toBe("project-local");
+    expect(storedIn(state, true)).toBe("project-shared");
+  });
+
+  it("ignores the whole-project tick on a state without a project", () => {
+    expect(storedIn(item({ kind: "plugin-state" }), true)).toBe("global");
+  });
+
+  it("ignores the whole-project tick on a non-state item", () => {
+    expect(storedIn(item({ project: "/a/app", layer: "project-local" }), true)).toBe("project-local");
   });
 });
 

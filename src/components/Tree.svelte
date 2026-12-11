@@ -91,7 +91,7 @@
 </script>
 
 {#snippet label(r: Row, chip: boolean)}
-  {#if chip && r.layer}<LayerMark layer={r.layer} />{/if}
+  {#if chip && r.layer}<LayerMark layer={r.layer} prefix="Applies from" />{/if}
   <span class="name">{r.name}</span>
   {@const detail = rowDetail(r, chip)}
   {#if detail}<span class="detail">{detail}</span>{/if}

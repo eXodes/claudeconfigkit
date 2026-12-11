@@ -476,11 +476,14 @@ it("gives a not-installed plugin row the layer of the entry that wants it", () =
   expect(Object.fromEntries(g.Plugins)).toEqual({ "gone@m": "project-shared" });
 });
 
-it("keeps a synced skill on its stored layer outside a project", () => {
-  const s = treeSections([mk("global", "skill", `${SYNCED_SKILL}pdf`), mk("global", "skill", "lean")], [], []);
-  const rows = s[0].groups.flatMap((g) => g.items);
-  expect(rows.map((r) => r.layer)).toEqual(["global", "global"]);
-  expect(mixesLayers(rows)).toBe(false);
+it("marks claude.ai skills and connectors under Global with the claude.ai layer", () => {
+  const s = treeSections([
+    mk("global", "skill", `${SYNCED_SKILL}pdf`), mk("global", "mcp", "ctx", { keyPath: ["claudeAiMcpEverConnected", "0"] }),
+    mk("global", "skill", "lean"), mk("global", "setting", "model"),
+  ], [], []);
+  const rows = Object.fromEntries(s[0].groups.flatMap((g) => g.items).map((r) => [r.name, r.layer]));
+  expect(rows).toEqual({ [`${SYNCED_SKILL}pdf`]: "claude-ai", ctx: "claude-ai", lean: "global", model: "global" });
+  expect(mixesLayers(Object.values(rows).map((layer) => ({ layer })))).toBe(true);
 });
 
 it("decides chips per section across its groups", () => {
