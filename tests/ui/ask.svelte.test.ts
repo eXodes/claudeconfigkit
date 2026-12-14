@@ -43,6 +43,14 @@ it("a tool line shows the target in mono after the tool name", () => {
   expect(render({ name: "list_findings", label: "List findings", ok: true, at: 0 }).querySelector("code")).toBeNull();
 });
 
-it("a failed tool line keeps the warn style", () => {
-  expect(render(event(undefined, false)).classList.contains("bad")).toBe(true);
+it("a failed tool line keeps the warn style and says it failed", () => {
+  const line = render(event(undefined, false));
+  expect(line.classList.contains("bad")).toBe(true);
+  expect(line.textContent?.trim().endsWith("failed")).toBe(true);
+  unmount(cmp);
+  document.body.innerHTML = "";
+  expect(render({ name: "read_item", label: "Read item · model", ok: false, at: 0 }).querySelector("code")?.textContent).toBe("model");
+  unmount(cmp);
+  document.body.innerHTML = "";
+  expect(render(event()).textContent).not.toContain("failed");
 });

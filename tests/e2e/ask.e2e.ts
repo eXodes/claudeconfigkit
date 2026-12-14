@@ -39,9 +39,10 @@ test("an answer streams text, tool lines, proposal cards and a refusal", async (
 
   const done = page.getByText("List findings", { exact: true });
   await expect(done).toBeVisible();
-  // the gone item has no name to show, and a failed call is marked only by its colour
-  const failed = page.getByText("Read item", { exact: true });
-  await expect(failed).toBeVisible();
+  // the gone item has no name to show, and a failed call names its failure as well as taking the warn colour
+  const failed = page.locator(".tool-line.bad").filter({ hasText: "Read item" });
+  await expect(failed).toContainText("Read item");
+  await expect(failed).toContainText("failed");
   await expect(failed).not.toHaveCSS("color", await done.evaluate((e) => getComputedStyle(e).color));
 
   await expect(page.getByText("4 changes proposed")).toBeVisible();
