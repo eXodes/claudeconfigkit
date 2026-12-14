@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import ProposalGroup from "../../src/components/ProposalGroup.svelte";
 import type { ProposalEntry, Writer } from "../../src/lib/claude/apply";
@@ -8,6 +8,7 @@ let cmp: ReturnType<typeof mount>;
 afterEach(() => {
   unmount(cmp);
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
 const entry = (k: string): ProposalEntry => ({
@@ -30,4 +31,16 @@ it("holds the batch actions while the turn is still running", () => {
   flushSync();
   expect(button("Apply selected (2)").disabled).toBe(false);
   expect(button("Discard rest").disabled).toBe(false);
+});
+
+it("ticking a proposal changes it without an ownership warning", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const props = $state({ entries: [entry("a"), entry("b")], prompt: "x", writer: {} as Writer, live: false });
+  cmp = mount(ProposalGroup, { target: document.body, props });
+  flushSync();
+  document.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
+  flushSync();
+  expect(props.entries[0].include).toBe(false);
+  expect(button("Apply selected (1)")).toBeTruthy();
+  expect(warn.mock.calls.some(([m]) => String(m).includes("ownership_invalid_mutation"))).toBe(false);
 });

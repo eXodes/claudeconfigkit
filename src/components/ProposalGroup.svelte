@@ -29,7 +29,7 @@
   </header>
 
   {#each entries as e}
-    <ProposalCard entry={e} selectable onapply={() => {}} ondiscard={() => (e.status = "discarded")} />
+    <ProposalCard entry={e} selectable onapply={() => {}} ondiscard={() => (e.status = "discarded")} oninclude={(v) => (e.include = v)} />
   {/each}
 
   {#if open.length || busy}

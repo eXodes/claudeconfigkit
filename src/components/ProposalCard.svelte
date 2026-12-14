@@ -8,7 +8,7 @@
   import DiffView from "./DiffView.svelte";
   import LayerMark from "./LayerMark.svelte";
 
-  let { entry, onapply, ondiscard, selectable = false }: { entry: ProposalEntry; onapply: () => void; ondiscard: () => void; selectable?: boolean } = $props();
+  let { entry, onapply, ondiscard, oninclude, selectable = false }: { entry: ProposalEntry; onapply: () => void; ondiscard: () => void; oninclude?: (v: boolean) => void; selectable?: boolean } = $props();
 
   const p = $derived(entry.p);
   const status = $derived(entry.status);
@@ -20,7 +20,7 @@
 <article class={{ done: status === "applied" || status === "discarded" }} in:fly={{ y: 8, duration: dur("slow") }}>
   <header class="head">
     {#if selectable}
-      <input type="checkbox" bind:checked={entry.include} disabled={status !== "open"} aria-label={`Include ${item ? item.name : (p.keyPath?.join(".") ?? where)}`} />
+      <input type="checkbox" checked={entry.include} onchange={(e) => oninclude?.(e.currentTarget.checked)} disabled={status !== "open"} aria-label={`Include ${item ? item.name : (p.keyPath?.join(".") ?? where)}`} />
     {/if}
     <div>
       <strong>{item ? `Change ${item.name}` : `Set ${p.keyPath?.join(".") ?? "file"}`}</strong>
