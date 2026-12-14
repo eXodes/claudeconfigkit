@@ -28,8 +28,8 @@ test("a plugin is disabled and enabled for the project", async ({ page, open, fi
   expect((await json(file, LOCAL)).enabledPlugins["kit@acme"]).toBe(true);
 });
 
-test("a running command blocks every action until its result shows", async ({ page, open }) => {
-  await open({ delay: "400" });
+test("a running command blocks every action until its result shows", async ({ page, open, file, execs }) => {
+  await open({ delay: "1500" });
   await openRow(page, "Global", "Plugins", row("kit"));
   await page.getByRole("article").getByRole("link", { name: `${H}/.claude/settings.json` }).click();
   await button(page, "Disable").click();
@@ -39,6 +39,8 @@ test("a running command blocks every action until its result shows", async ({ pa
   await expect(page.getByRole("status").filter({ hasText: "Disable done." })).toBeVisible();
   await expect(button(page, "Enable")).toBeEnabled();
   await expect(button(page, "Remove")).toBeEnabled();
+  expect(await execs()).toEqual(ran("plugin disable --scope user -- 'kit@acme'"));
+  expect((await json(file, `${H}/.claude/settings.json`)).enabledPlugins["kit@acme"]).toBe(false);
 });
 
 test("a project MCP server is disabled and enabled", async ({ page, open, file }) => {
