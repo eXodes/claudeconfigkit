@@ -31,7 +31,7 @@ A row with something to open is a link to that item. A row with nothing to open 
 
 ### Highlighting
 
-Selecting an item highlights every copy of it in the tree. The tree opens and scrolls to the first copy only when no copy is already in view.
+Selecting an item highlights every copy of it in the tree. The tree opens and scrolls to the first copy only when no copy is already in view. Each highlighted copy carries `aria-current="true"`, so assistive tech hears which rows are the selection.
 
 ## Inspector
 

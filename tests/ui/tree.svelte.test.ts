@@ -181,7 +181,7 @@ it("leaves other copies closed when one copy of the selected item is already vis
   props.selected = "s";
   flushSync();
   await new Promise((r) => setTimeout(r));
-  expect(document.querySelectorAll("a.sel")).toHaveLength(2);
+  expect(document.querySelectorAll('a[aria-current="true"]')).toHaveLength(2);
   expect(global.open).toBe(false);
 });
 
@@ -213,7 +213,8 @@ it("selects and flags a server's state row for its own definition", () => {
   flushSync();
   const links = [...document.querySelectorAll("a")];
   expect(links).toHaveLength(1);
-  expect(links[0].classList.contains("sel")).toBe(true);
+  expect(links[0].getAttribute("aria-current")).toBe("true");
+  expect(document.querySelectorAll("a.sel")).toHaveLength(0);
   expect(links[0].querySelector(".dot")!.classList.contains("error")).toBe(true);
 });
 
@@ -234,7 +235,7 @@ it("marks a global plugin state row for its global entry, but not a project's ro
   cmp = mount(Tree, { target: document.body, props: { items: [entry, global, mine], findings: [], projects: ["/a/app"], missing: [], plugins: [{ id: "g@m", source: "marketplace", enabled: true }], selected: "entry" } });
   flushSync();
   await settle();
-  expect([...document.querySelectorAll("a.sel")].map((a) => a.getAttribute("href"))).toEqual([expect.stringContaining("gs")]);
+  expect([...document.querySelectorAll('a[aria-current="true"]')].map((a) => a.getAttribute("href"))).toEqual([expect.stringContaining("gs")]);
 });
 
 it("labels a mark in a mixed section with where it applies from", () => {
