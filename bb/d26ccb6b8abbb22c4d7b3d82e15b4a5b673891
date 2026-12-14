@@ -1,0 +1,27 @@
+tests/e2e/home.e2e.ts
+  s_468e699c086160::t_fafeae292d8136 1,3
+tests/mock/main.ts
+  s_468e699c086160::t_fafeae292d8136 51
+tests/e2e/home-actions.e2e.ts
+  s_468e699c086160::t_bdc77e036f93aa 33-34,120-121,126
+  s_468e699c086160::t_fafeae292d8136 1-32,35-119,122-125,127-131
+tests/e2e/fixtures.ts
+  s_468e699c086160::t_fafeae292d8136 1,58-67
+  s_468e699c086160::t_c064d677992022 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bbd26ccb6b8abbb22c4d7b3d82e15b4a5b673891",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
