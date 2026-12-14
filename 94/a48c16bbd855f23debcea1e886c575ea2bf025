@@ -1,0 +1,21 @@
+tests/e2e/preferences.e2e.ts
+  s_468e699c086160::t_eb42aaeb1aa381 160
+  s_468e699c086160::t_9211877c333a68 1-20,22-159,161-216
+  s_468e699c086160::t_5f752364d730ef 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "94a48c16bbd855f23debcea1e886c575ea2bf025",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
