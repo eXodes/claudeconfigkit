@@ -62,9 +62,31 @@ Unit and component tests (Vitest + happy-dom) cover the libraries and single com
 | `sample` | `none` | `claude.use("sample")` returns null, so Ask shows unavailable. |
 | `delay` | ms, default `2000` | Delay for `claude plugin` and `claude mcp` commands. Tests pass `0`, or a small value when they check the running state. |
 
-The page also exposes `window.mockHost` beside `window.mockApp`, and `window.mockDesktop` calls (install requests, permission requests), for assertions.
+The page also exposes `window.mockHost` beside `window.mockApp`, and `window.mockDesktop` calls (install requests, permission requests), for assertions. `fakeDesktop` gains `install.request`, `install.open` and records them and `permissions.request`.
+
+The history seeding and exec override at the end of `main.ts` run only in the default scenario (no parameters other than `delay` and `sample`); other scenarios start clean. When setup is done the page sets `window.mockReady = true`, and tests wait on it, not on the sidebar, since seeding writes files and pins `Date.now` after the sidebar shows. (Builder-check finding; my call.)
+
+The fixture data gains a project-scoped `enabledPlugins` id that is not in `installed_plugins.json`, so Install is offered somewhere. This also shows on the manual mock page. (My call.)
 
 The fake `sample` honours its abort signal so Stop can be tested.
+
+### Fake `claude` CLI (Exo's call)
+
+The mock's `claude plugin` and `claude mcp` commands change the in-memory files the way the real CLI does, so flows round-trip (disable then enable, add then see it, remove then gone). It lives in `tests/support/fake-cli.ts`, is unit-tested in `tests/support/fake-cli.test.ts`, and the mock wires it into `host.exec` (after the probe and the `delay`). It parses the command strings `actions.ts` builds and nothing else:
+
+| Command | Effect |
+|---|---|
+| `plugin enable\|disable --scope S -- ID` | `enabledPlugins[ID] = true\|false` in the scope's settings file |
+| `plugin install --scope S -- ID` | adds `ID` to `installed_plugins.json` and sets `enabledPlugins[ID] = true` |
+| `plugin uninstall --scope S -y -- ID` | removes `ID` from `installed_plugins.json` and from `enabledPlugins` |
+| `mcp add-json --scope S -- NAME JSON` | adds the server to the scope's MCP file |
+| `mcp remove --scope S -- NAME` | removes it; exit 1 with a message if it is not there |
+
+Scope files: `user` is `~/.claude/settings.json` for plugins and `~/.claude.json` `mcpServers` for MCP; `project` is `<cwd>/.claude/settings.json` and `<cwd>/.mcp.json`; `local` is `<cwd>/.claude/settings.local.json` and `~/.claude.json` `projects[<cwd>].mcpServers`. Any other command keeps today's behaviour (exit 0, no change). Writes keep 2-space JSON with a trailing newline. The fake can drift from the real CLI; that risk is accepted, and the CLI's real behaviour stays a manual check.
+
+### Bugs the suite finds
+
+A test that exposes a real defect is kept, marked `test.fixme` with a one-line reason, and listed in the PR's Notes. The fix comes in its own follow-up PR through the normal pipeline, so this PR stays test-only. (Default I proposed; Exo did not object.)
 
 ### Test helpers
 
@@ -74,7 +96,7 @@ The fake `sample` honours its abort signal so Stop can be tested.
 - `file(path)`, `trashed()`, `execs()`, `history()`: read the in-memory host and history store through `page.evaluate`.
 - A per-test listener that fails the test on any `console.error` or uncaught page error, except where a test opts in to one.
 
-Paths in tests come from `tests/fixtures/home.ts` constants (`APP`, `H`) so they match the mock.
+Paths in tests come from constants exported by `tests/fixtures/home.ts` (`H`, `APP`, and `EMPTY`, `PLUGIN`, `KIT`, `SYNCED` moved there from `tests/mock/main.ts`) so they match the mock.
 
 ### Flow inventory and spec files
 
@@ -100,7 +122,7 @@ Each line is a flow with its checked outcome. One spec file per area.
 - Conflict: change the file in the host after opening the editor, save, see the conflict; Reload shows the outside text; Keep editing keeps the draft.
 - Invalid JSON is refused with a message and nothing is written.
 - Actions on a project MCP server, plugin and skill: disable then enable (running state shows the progressive verb, then the result notice); the expected `claude` command ran or the settings file changed. "Apply to the whole project" writes `.claude/settings.json`.
-- Add an MCP server through the form; remove one (Trash for a file, `claude mcp remove` for CLI servers); install a missing plugin.
+- Add an MCP server through the form; remove a CLI server (`claude mcp remove`); remove a skill or agent file (goes to the Trash); install a missing plugin.
 - QuickChange from the overview: ask, get proposals, apply one; the file changes with source `claude`.
 
 **`map.e2e.ts`**
@@ -116,7 +138,7 @@ Each line is a flow with its checked outcome. One spec file per area.
 - A cell value link opens the item on Home.
 
 **`timeline.e2e.ts`**
-- Seeded entries show newest first, with source labels (Claude, editor, outside edit, untracked file).
+- Seeded entries show newest first, with their source labels ("Claude", "Edited in app", "Changed outside the app", "First snapshot"). The entry for a file no longer tracked says so in its Restore dialog.
 - Expand an entry to its diff.
 - Restore a file to an entry: the dialog lists the change; Restore writes it and a new entry appears. Undo an entry. A plan with nothing to change offers Close.
 - Show more pages in older entries (the test appends entries through `mockApp.store`).
@@ -128,8 +150,8 @@ Each line is a flow with its checked outcome. One spec file per area.
 
 **`preferences.e2e.ts`**
 - Tabs by click and by arrow, Home and End keys; the hash follows.
-- Projects: track and untrack a suggestion, add a folder by path, rename, hide, reorder, toggle Claude Desktop; `prefs.json` and the tree follow.
-- App: change a pref, the unsaved dot shows, Save writes `prefs.json`, Reset restores.
+- Projects: track and untrack a suggestion, add a folder by path, rename, clear Show to hide, reorder, toggle Claude Desktop; `prefs.json` and the tree follow.
+- App: change a pref, the unsaved dot shows, Save writes `prefs.json`, Revert restores.
 - Claude settings: edit and save a setting (file written); save an agent's model.
 
 **`look.e2e.ts`**
