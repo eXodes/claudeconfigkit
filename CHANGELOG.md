@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/eXodes/claudeconfigkit/compare/v0.4.0...v0.4.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ask,tree:** hold batch proposal actions until the turn ends, name failed tool calls and expose the selected tree row ([#44](https://github.com/eXodes/claudeconfigkit/issues/44)) ([8556a17](https://github.com/eXodes/claudeconfigkit/commit/8556a177cbc66e8195845794d584bf2906a4d407))
+* **home:** show a spinner while an action runs ([#41](https://github.com/eXodes/claudeconfigkit/issues/41)) ([a901abb](https://github.com/eXodes/claudeconfigkit/commit/a901abb7ee4a3fa8689f7e81eeea173568f9cacb))
+* **skills:** publish live from the release commit when a fork has no release or tags ([#40](https://github.com/eXodes/claudeconfigkit/issues/40)) ([3f30075](https://github.com/eXodes/claudeconfigkit/commit/3f30075520e4235fa6519fd7f4451116314329a4))
+
 ## [0.4.0](https://github.com/eXodes/claudeconfigkit/compare/v0.3.0...v0.4.0) (2026-12-11)
 
 
