@@ -23,6 +23,7 @@ Plan: `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`
 - [ ] `npm run check`
 - [ ] `npx vitest run`
 - [ ] `npx vite build`
+- [ ] `npx playwright test`
 - [ ] Checked in the installed app on macOS
 
 ## Notes

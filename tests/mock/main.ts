@@ -1,21 +1,16 @@
 // The real app over an in-memory home folder, for looking at the UI: `npx vite`, then open /tests/mock/.
 import { paths } from "../../src/lib/platform/paths";
 import { app } from "../../src/lib/state.svelte";
-import { APP, homeFiles } from "../fixtures/home";
+import { APP, EMPTY, H, homeFiles, KIT, PLUGIN, SYNCED } from "../fixtures/home";
 import type { Sample, SampleMessage, SampleOptions } from "../../src/lib/platform/claude";
 import { CLAUDE_PROBE } from "../../src/lib/platform/claude-bin";
 import { fakeDesktop } from "../support/fake-desktop";
 import { createMemoryHost } from "../support/memory-host";
 
-const H = "/Users/exo";
-const PLUGIN = `${H}/.claude/plugins/cache/acme/fmt/1.0.0`;
-const KIT = `${H}/.claude/plugins/cache/acme/kit/2.0.0`;
 const KIT_SKILLS = ["review", "test", "bench", "docs", "changelog", "migrate", "audit", "profile", "i18n", "a11y", "seo", "triage"];
-const SYNCED = `${H}/.claude/plugins/synced/acct/stripe-uuid`;
 const j = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 const MANAGED = "/Library/Application Support/ClaudeCode/managed-settings.json";
 const DESKTOP = `${H}/Library/Application Support/Claude/claude_desktop_config.json`;
-const EMPTY = `${H}/work/empty`;
 const GITHUB = { type: "http", url: "https://api.github.example/mcp" };
 const home = homeFiles();
 const read = (path: string) => JSON.parse(home[path]);
@@ -191,6 +186,8 @@ const { desktop } = fakeDesktop(host);
 Object.assign(window, {
   claude: { use: async (name: string) => (name === "desktop" ? desktop : name === "sample" ? sample : null) },
   mockApp: app,
+  mockHost: host,
+  mockReady: false,
 });
 // Timeline: entries take their time from Date.now, so it is held in the past while the history is seeded.
 const realNow = Date.now.bind(Date);
@@ -231,3 +228,4 @@ host.exec = async (cmd, cwd, opts) => {
   if (/ (plugin|mcp) /.test(cmd)) await wait(2000);
   return exec(cmd, cwd, opts);
 };
+window.mockReady = true;
