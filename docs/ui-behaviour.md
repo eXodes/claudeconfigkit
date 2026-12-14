@@ -76,6 +76,14 @@ For a project's plugin, MCP server or skill, the inspector offers the opposite o
 - A callout says why a button is missing.
 - A plugin's state under Global toggles at user scope and has no checkbox. Neither does a state that no project file can change.
 
+### Actions
+
+What a button does while its action runs (enable, disable, add, remove, install):
+
+- The acted-on button keeps its place, reads a progressive verb (Disabling…, Removing…) and shows a spinner before it. Every action button is disabled until the action ends.
+- The previous result notice clears when the action starts. The result notice (done, or the error) shows when it ends, whether it worked, failed or threw.
+- A screen reader hears "Applying change…" while it runs. There is no progress bar or callout, since the work has no measurable progress.
+
 ## Effective
 
 One row per key for the chosen project, with Desktop, Global, Project shared and Project local columns, then the Effective column. `cellState()` in `src/lib/views/effective.ts` gives each layer cell its state, by the same rules as the Inspector Layers section:

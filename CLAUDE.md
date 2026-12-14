@@ -78,7 +78,7 @@ npx vite build
 - Write user files only through the safe-write path; delete only via Trash.
 - Nothing new reaches Claude without redaction.
 - No remote scripts or assets, and no `{@html}` with config values or Claude output.
-- UI work: read `DESIGN.md` first. Adding or changing a component, interaction pattern or token updates `DESIGN.md` in the same branch (tokens change together with `src/app.css`); name it in the plan's files.
+- UI work: read `DESIGN.md` first (how it looks) and `docs/ui-behaviour.md` (what it does). Adding or changing a component, interaction pattern or token updates `DESIGN.md` in the same branch (tokens change together with `src/app.css`), and a change to what a view orders, links or does updates `docs/ui-behaviour.md`; name both in the plan's files.
 - Every user interaction that changes the view (open, close, expand, filter, navigate) animates with the `DESIGN.md` motion steps, never a literal duration, and instant under reduced motion. The acted-on element keeps its place in the view. A change that jumps is not done.
 - UI work is not done until it is looked at with mock data in both light and dark: `npx vite`, open `/tests/mock/` (the app over an in-memory home folder; extend `tests/mock/main.ts` with the cases you changed), emulate both color schemes, check at the 900px minimum window width too.
 - Conventional Commits (release-please reads them). PR body follows `.github/pull_request_template.md`.
