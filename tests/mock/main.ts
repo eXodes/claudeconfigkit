@@ -4,6 +4,7 @@ import { app } from "../../src/lib/state.svelte";
 import { APP, EMPTY, H, homeFiles, KIT, PLUGIN, SYNCED } from "../fixtures/home";
 import type { Sample, SampleMessage, SampleOptions } from "../../src/lib/platform/claude";
 import { CLAUDE_PROBE } from "../../src/lib/platform/claude-bin";
+import { fakeCli } from "../support/fake-cli";
 import { fakeDesktop } from "../support/fake-desktop";
 import { createMemoryHost } from "../support/memory-host";
 
@@ -226,6 +227,6 @@ const exec = host.exec.bind(host);
 host.exec = async (cmd, cwd, opts) => {
   if (cmd === CLAUDE_PROBE) return { stdout: "/usr/local/bin/claude\n", stderr: "", code: 0 };
   if (/ (plugin|mcp) /.test(cmd)) await wait(2000);
-  return exec(cmd, cwd, opts);
+  return (await fakeCli(host, cmd, cwd)) ?? exec(cmd, cwd, opts);
 };
 window.mockReady = true;
