@@ -157,14 +157,19 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let asked = 0;
 const sample: Sample = async (_input: string | SampleMessage[], o: SampleOptions = {}) => {
   let text = "";
+  const live = () => {
+    if (o.signal?.aborted) throw new DOMException("Stopped", "AbortError");
+  };
   const say = async (more: string) => {
     for (const w of more.match(/\S+\s*/g) ?? []) {
+      live();
       text += w;
       o.onText?.({ text, delta: w });
       await wait(25);
     }
   };
   const call = async (name: string, i: unknown) => {
+    live();
     try {
       await o.tools?.find((t) => t.name === name)?.execute(i);
     } catch {}
