@@ -1,0 +1,19 @@
+.github/workflows/release.yml
+  s_c53736997965c5::t_a412fa90a07767 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e5d153d7c5bf1e459aef4f91dfe927d933b6f69e",
+  "prompts": {},
+  "sessions": {
+    "s_c53736997965c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c2af5618-d8b8-4c06-b60f-7e605c6c8161",
+        "model": "unknown"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
