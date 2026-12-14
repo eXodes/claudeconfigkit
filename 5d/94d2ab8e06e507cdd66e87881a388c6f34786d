@@ -1,0 +1,20 @@
+tests/e2e/timeline.e2e.ts
+  s_468e699c086160::t_4beecd8187aef0 1-75,77-123
+  s_468e699c086160::t_35bd7fc5f243a2 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d94d2ab8e06e507cdd66e87881a388c6f34786d",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
