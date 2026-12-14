@@ -12,6 +12,6 @@
 - `pull_request: closed` with a head-branch `if`: every merged PR still lists a skipped run.
 - Tag trigger: needs a PAT or App token and a second workflow.
 
-**Accepted trade-off:** a failed release run is not retried by the next merge; re-run it by hand.
+**Accepted trade-off:** a failed release run is not retried by the next merge; re-run it by hand. If the tag and release already exist, a re-run skips the build, so upload `dist/index.html` from a build of the tag with `gh release upload`.
 
 **Left to the builder:** nothing.
