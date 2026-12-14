@@ -1,0 +1,26 @@
+tests/e2e/map.e2e.ts
+  s_468e699c086160::t_cd919ad130fdd6 46-49
+tests/e2e/ask.e2e.ts
+  s_468e699c086160::t_74d3419e076020 85
+  s_468e699c086160::t_cd919ad130fdd6 81-84,86-89
+tests/e2e/boot.e2e.ts
+  s_468e699c086160::t_cd919ad130fdd6 75-81
+tests/support/fake-desktop.ts
+  s_468e699c086160::t_cd919ad130fdd6 16,42,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3cc8fade62cee3cdbedd5321b22b72fe724344fd",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
