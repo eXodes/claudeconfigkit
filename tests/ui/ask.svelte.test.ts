@@ -37,7 +37,7 @@ it("a tool line shows the item's layer mark, and none for an unknown id", () => 
 it("a tool line shows the target in mono after the tool name", () => {
   const line = render({ name: "read_item", label: "Read item · model", ok: true, at: 0 });
   expect(line.querySelector("code")?.textContent).toBe("model");
-  expect(line.textContent).toContain("Read item");
+  expect(line.textContent).toMatch(/Read item\smodel/);
   unmount(cmp);
   document.body.innerHTML = "";
   expect(render({ name: "list_findings", label: "List findings", ok: true, at: 0 }).querySelector("code")).toBeNull();
