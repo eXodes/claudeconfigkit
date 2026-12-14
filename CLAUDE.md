@@ -19,6 +19,9 @@ npx vitest run                        # all unit tests (tests/**/*.test.ts)
 npx vitest run tests/write.test.ts    # one file
 npx vitest run -t "conflict"          # tests matching a name
 npx vite build                        # dist/index.html (single file via vite-plugin-singlefile)
+npx playwright test                   # end-to-end tests (tests/e2e/**/*.e2e.ts) in Chromium against the mock page
+npx playwright test tests/e2e/home.e2e.ts  # one file
+npx playwright test --ui              # watch and step through tests in the Playwright UI
 npm run gen:schema                    # regen src/lib/schema/settings-meta.json from schema/claude-code-settings.schema.json
 ```
 
@@ -70,6 +73,7 @@ Run before claiming done, before every commit that ends a task, and before the P
 npm run check      # 0 errors, 0 warnings
 npx vitest run
 npx vite build
+npx playwright test
 ```
 
 ### Hard rules
@@ -80,7 +84,7 @@ npx vite build
 - No remote scripts or assets, and no `{@html}` with config values or Claude output.
 - UI work: read `DESIGN.md` first (how it looks) and `docs/ui-behaviour.md` (what it does). Adding or changing a component, interaction pattern or token updates `DESIGN.md` in the same branch (tokens change together with `src/app.css`), and a change to what a view orders, links or does updates `docs/ui-behaviour.md`; name both in the plan's files.
 - Every user interaction that changes the view (open, close, expand, filter, navigate) animates with the `DESIGN.md` motion steps, never a literal duration, and instant under reduced motion. The acted-on element keeps its place in the view. A change that jumps is not done.
-- UI work is not done until it is looked at with mock data in both light and dark: `npx vite`, open `/tests/mock/` (the app over an in-memory home folder; extend `tests/mock/main.ts` with the cases you changed), emulate both color schemes, check at the 900px minimum window width too.
+- UI work is not done until it is looked at with mock data in both light and dark: `npx vite`, open `/tests/mock/` (the app over an in-memory home folder; extend `tests/mock/main.ts` with the cases you changed), emulate both color schemes, check at the 900px minimum window width too, and extend `tests/e2e` for the flow it changes.
 - Conventional Commits (release-please reads them). PR body follows `.github/pull_request_template.md`.
 - Plan task numbers and spec section refs stay in `docs/superpowers/`; never in code, tests or comments.
 - Never pick the executor yourself; the user chooses per plan.

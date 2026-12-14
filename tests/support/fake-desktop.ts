@@ -2,10 +2,18 @@ import type { MemoryHost } from "./memory-host";
 
 const enoent = (p: string) => new Error(`ENOENT: ${p}`);
 
-export type FakeOpts = { access?: ClaudeDesktop.PermissionState; failSetOptions?: number; failHomedir?: number };
+export type FakeOpts = {
+  access?: ClaudeDesktop.PermissionState;
+  install?: "available" | "installed" | "unavailable";
+  canOpen?: boolean;
+  failSetOptions?: number;
+  failHomedir?: number;
+};
 
 export function fakeDesktop(host: MemoryHost, opts: FakeOpts = {}) {
-  const calls = { setOptions: [] as unknown[], setIcon: 0, manage: 0 };
+  const calls = { setOptions: [] as unknown[], setIcon: 0, manage: 0, installRequest: 0, installOpen: 0, permissionRequest: 0 };
+  let granted = false;
+  let installed = false;
   const fs = {
     async readFile(p: string) {
       const t = await host.read(p);
@@ -30,10 +38,27 @@ export function fakeDesktop(host: MemoryHost, opts: FakeOpts = {}) {
     rm: (p: string) => host.remove(p),
   };
   const d = {
-    install: { state: async () => "installed" },
+    install: {
+      state: async () => (installed ? "installed" : (opts.install ?? "installed")),
+      async request() {
+        calls.installRequest++;
+        installed = true;
+        return "installed";
+      },
+      ...(opts.canOpen && {
+        async open() {
+          calls.installOpen++;
+          return "opened";
+        },
+      }),
+    },
     permissions: {
-      state: async () => opts.access ?? "granted",
-      request: async () => ({}),
+      state: async () => (granted ? "granted" : (opts.access ?? "granted")),
+      async request() {
+        calls.permissionRequest++;
+        granted = true;
+        return {};
+      },
       manage: async () => void calls.manage++,
     },
     window: {
@@ -51,7 +76,7 @@ export function fakeDesktop(host: MemoryHost, opts: FakeOpts = {}) {
       },
       platform: async () => "darwin",
     },
-    fs,
+    ...(!opts.install && { fs }),
     shell: { trashItem: (p: string) => host.trash(p) },
     childProcess: { exec: (cmd: string, o?: { cwd?: string }) => host.exec(cmd, o?.cwd) },
   };

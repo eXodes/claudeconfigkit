@@ -1,10 +1,13 @@
-const H = "/Users/exo";
+export const H = "/Users/exo";
 const j = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
-const IP = `${H}/.claude/plugins/cache/acme/fmt/1.0.0`;
 const M = "/Library/Application Support/ClaudeCode";
 const D = `${H}/Library/Application Support/Claude`;
 export const APP = `${H}/work/app`;
 export const GONE = `${H}/work/gone`;
+export const EMPTY = `${H}/work/empty`;
+export const PLUGIN = `${H}/.claude/plugins/cache/acme/fmt/1.0.0`;
+export const KIT = `${H}/.claude/plugins/cache/acme/kit/2.0.0`;
+export const SYNCED = `${H}/.claude/plugins/synced/acct/stripe-uuid`;
 
 export function homeFiles(): Record<string, string> {
   return {
@@ -24,13 +27,13 @@ export function homeFiles(): Record<string, string> {
     [`${H}/.claude/commands/ship.md`]: "---\ndescription: Ship it\nargument-hint: [env]\n---\nShip $ARGUMENTS\n",
     [`${H}/.claude/plugins/installed_plugins.json`]: j({
       version: 2,
-      plugins: { "fmt@acme": [{ scope: "user", installPath: IP, version: "1.0.0" }] },
+      plugins: { "fmt@acme": [{ scope: "user", installPath: PLUGIN, version: "1.0.0" }] },
     }),
-    [`${IP}/skills/lint/SKILL.md`]: "---\nname: lint\ndescription: Lint\n---\nbody\n",
-    [`${IP}/agents/fixer.md`]: "---\nname: fixer\ndescription: Fixes\n---\nbody\n",
-    [`${IP}/commands/fmt.md`]: "Format everything\n",
-    [`${IP}/hooks/hooks.json`]: j({ hooks: { PostToolUse: [{ matcher: "Edit|Write", hooks: [{ type: "command", command: "fmt" }] }] } }),
-    [`${IP}/.mcp.json`]: j({ mcpServers: { "fmt-server": { command: "fmt-mcp" } } }),
+    [`${PLUGIN}/skills/lint/SKILL.md`]: "---\nname: lint\ndescription: Lint\n---\nbody\n",
+    [`${PLUGIN}/agents/fixer.md`]: "---\nname: fixer\ndescription: Fixes\n---\nbody\n",
+    [`${PLUGIN}/commands/fmt.md`]: "Format everything\n",
+    [`${PLUGIN}/hooks/hooks.json`]: j({ hooks: { PostToolUse: [{ matcher: "Edit|Write", hooks: [{ type: "command", command: "fmt" }] }] } }),
+    [`${PLUGIN}/.mcp.json`]: j({ mcpServers: { "fmt-server": { command: "fmt-mcp" } } }),
     [`${H}/.claude.json`]: j({
       numStartups: 12,
       oauthAccount: { emailAddress: "secret@example.com" },

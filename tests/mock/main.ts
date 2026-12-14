@@ -1,21 +1,24 @@
 // The real app over an in-memory home folder, for looking at the UI: `npx vite`, then open /tests/mock/.
+// URL parameters pick another starting state: install, access, home=fresh, fail=boot|window, sample=none, delay (ms).
 import { paths } from "../../src/lib/platform/paths";
 import { app } from "../../src/lib/state.svelte";
-import { APP, homeFiles } from "../fixtures/home";
+import { APP, EMPTY, H, homeFiles, KIT, PLUGIN, SYNCED } from "../fixtures/home";
 import type { Sample, SampleMessage, SampleOptions } from "../../src/lib/platform/claude";
 import { CLAUDE_PROBE } from "../../src/lib/platform/claude-bin";
-import { fakeDesktop } from "../support/fake-desktop";
+import { fakeCli } from "../support/fake-cli";
+import { fakeDesktop, type FakeOpts } from "../support/fake-desktop";
 import { createMemoryHost } from "../support/memory-host";
 
-const H = "/Users/exo";
-const PLUGIN = `${H}/.claude/plugins/cache/acme/fmt/1.0.0`;
-const KIT = `${H}/.claude/plugins/cache/acme/kit/2.0.0`;
+const params = new URLSearchParams(location.search);
+// Any other parameter starts from a clean home: no seeded history and no exec override.
+const isDefault = [...params.keys()].every((k) => k === "delay" || k === "sample");
+const delay = Number(params.get("delay") ?? 2000);
+const install = params.get("install") as FakeOpts["install"] | null;
+
 const KIT_SKILLS = ["review", "test", "bench", "docs", "changelog", "migrate", "audit", "profile", "i18n", "a11y", "seo", "triage"];
-const SYNCED = `${H}/.claude/plugins/synced/acct/stripe-uuid`;
 const j = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 const MANAGED = "/Library/Application Support/ClaudeCode/managed-settings.json";
 const DESKTOP = `${H}/Library/Application Support/Claude/claude_desktop_config.json`;
-const EMPTY = `${H}/work/empty`;
 const GITHUB = { type: "http", url: "https://api.github.example/mcp" };
 const home = homeFiles();
 const read = (path: string) => JSON.parse(home[path]);
@@ -45,7 +48,7 @@ const host = createMemoryHost({
     cleanupPeriodDays: 7,
     autoConnectIde: true,
     permissions: { allow: ["Bash(git diff *)"], deny: ["Read(.env)"] },
-    enabledPlugins: { "fmt@acme": true },
+    enabledPlugins: { "fmt@acme": true, "extra@acme": true },
   }),
   // `env` merges all three layers: `FOO` is beaten in global and project and wins in project local, and one value is a 200-character unbroken string;
   // `PreToolUse` hooks in global and project local run together (all mode, no single result).
@@ -154,14 +157,19 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let asked = 0;
 const sample: Sample = async (_input: string | SampleMessage[], o: SampleOptions = {}) => {
   let text = "";
+  const live = () => {
+    if (o.signal?.aborted) throw new DOMException("Stopped", "AbortError");
+  };
   const say = async (more: string) => {
     for (const w of more.match(/\S+\s*/g) ?? []) {
+      live();
       text += w;
       o.onText?.({ text, delta: w });
       await wait(25);
     }
   };
   const call = async (name: string, i: unknown) => {
+    live();
     try {
       await o.tools?.find((t) => t.name === name)?.execute(i);
     } catch {}
@@ -187,47 +195,78 @@ const sample: Sample = async (_input: string | SampleMessage[], o: SampleOptions
   return { text, truncated: false, modelApplied: "claude-sonnet-5-5" };
 };
 
-const { desktop } = fakeDesktop(host);
-Object.assign(window, {
-  claude: { use: async (name: string) => (name === "desktop" ? desktop : name === "sample" ? sample : null) },
-  mockApp: app,
-});
-// Timeline: entries take their time from Date.now, so it is held in the past while the history is seeded.
-const realNow = Date.now.bind(Date);
-const DAY = 86_400_000;
-let clock: number | null = realNow() - 3 * DAY;
-Date.now = () => clock ?? realNow();
-await import("../../src/main");
-
-// Once the app is ready: a tool change, an editor change, an outside edit of several files (one removed),
-// a second outside edit, and an entry for a file that is no longer tracked.
-while (app.phase !== "ready") {
-  if (app.phase === "error") {
-    console.error("mock boot failed:", app.error);
-    break;
-  }
-  await wait(50);
+if (params.get("home") === "fresh") host.files.delete(`${paths(H).appData}/prefs.json`);
+if (params.get("fail") === "boot") {
+  window.mockFault = "Disk on fire";
+  const list = host.list.bind(host);
+  host.list = async (dir) => {
+    if (window.mockFault) throw new Error(window.mockFault);
+    return list(dir);
+  };
 }
-clock = realNow() - 2 * DAY;
-await app.writeKey(`${H}/.claude/settings.json`, ["outputStyle"], "Concise", "Explanatory", "claude", "Make answers shorter");
-clock = realNow() - DAY;
-await app.writeKey(`${APP}/.claude/settings.json`, ["cleanupPeriodDays"], 14, 7, "editor");
-clock = realNow() - 3 * 3_600_000;
-await host.write(`${APP}/CLAUDE.md`, "# App\n\nUse pnpm.\n");
-await host.write(`${H}/.claude/CLAUDE.md`, "# Global rules\n\nBe brief.\n");
-await host.remove(`${APP}/CLAUDE.local.md`);
-await app.tick();
-clock = realNow() - 600_000;
-await host.write(`${APP}/.claude/settings.local.json`, j({ ...read(`${APP}/.claude/settings.local.json`), theme: "light" }));
-await app.tick();
-clock = realNow() - 60_000;
-await app.store.append({ source: "editor", files: [{ path: `${H}/work/gone/.claude/settings.json`, keyPath: ["model"], before: null, after: await app.store.put('"opus"') }] });
-clock = null;
 
-// The real CLI takes seconds, so the Inspector's running state can be looked at.
-const exec = host.exec.bind(host);
-host.exec = async (cmd, cwd, opts) => {
-  if (cmd === CLAUDE_PROBE) return { stdout: "/usr/local/bin/claude\n", stderr: "", code: 0 };
-  if (/ (plugin|mcp) /.test(cmd)) await wait(2000);
-  return exec(cmd, cwd, opts);
-};
+const { desktop, calls } = fakeDesktop(host, {
+  access: (params.get("access") as FakeOpts["access"] | null) ?? undefined,
+  install: install ?? undefined,
+  canOpen: install === "installed",
+  failSetOptions: params.get("fail") === "window" ? 1 : undefined,
+});
+const sampler = params.get("sample") === "none" ? null : sample;
+Object.assign(window, {
+  claude: { use: async (name: string) => (name === "desktop" ? desktop : name === "sample" ? sampler : null) },
+  mockApp: app,
+  mockHost: host,
+  mockDesktop: calls,
+  mockReady: false,
+});
+// A variant is ready once its first screen shows: the Landing page, or any phase past loading.
+async function firstScreen() {
+  await import("../../src/main");
+  while (install ? !document.querySelector("h1") : app.phase === "loading") await wait(50);
+}
+
+async function seeded() {
+  // Timeline: entries take their time from Date.now, so it is held in the past while the history is seeded.
+  const realNow = Date.now.bind(Date);
+  const DAY = 86_400_000;
+  let clock: number | null = realNow() - 3 * DAY;
+  Date.now = () => clock ?? realNow();
+  await import("../../src/main");
+
+  // Once the app is ready: a tool change, an editor change, an outside edit of several files (one removed),
+  // a second outside edit, and an entry for a file that is no longer tracked.
+  while (app.phase !== "ready") {
+    if (app.phase === "error") {
+      console.error("mock boot failed:", app.error);
+      break;
+    }
+    await wait(50);
+  }
+  clock = realNow() - 2 * DAY;
+  await app.writeKey(`${H}/.claude/settings.json`, ["outputStyle"], "Concise", "Explanatory", "claude", "Make answers shorter");
+  clock = realNow() - DAY;
+  await app.writeKey(`${APP}/.claude/settings.json`, ["cleanupPeriodDays"], 14, 7, "editor");
+  clock = realNow() - 3 * 3_600_000;
+  await host.write(`${APP}/CLAUDE.md`, "# App\n\nUse pnpm.\n");
+  await host.write(`${H}/.claude/CLAUDE.md`, "# Global rules\n\nBe brief.\n");
+  await host.remove(`${APP}/CLAUDE.local.md`);
+  await app.tick();
+  clock = realNow() - 600_000;
+  const local = `${APP}/.claude/settings.local.json`;
+  await host.write(local, j({ ...JSON.parse(host.files.get(local)!), theme: "light" }));
+  await app.tick();
+  clock = realNow() - 60_000;
+  await app.store.append({ source: "editor", files: [{ path: `${H}/work/gone/.claude/settings.json`, keyPath: ["model"], before: null, after: await app.store.put('"opus"') }] });
+  clock = null;
+
+  // The real CLI takes seconds, so the Inspector's running state can be looked at.
+  const exec = host.exec.bind(host);
+  host.exec = async (cmd, cwd, opts) => {
+    if (cmd === CLAUDE_PROBE) return { stdout: "/usr/local/bin/claude\n", stderr: "", code: 0 };
+    if (/ (plugin|mcp) /.test(cmd)) await wait(delay);
+    return (await fakeCli(host, cmd, cwd)) ?? exec(cmd, cwd, opts);
+  };
+}
+
+await (isDefault ? seeded() : firstScreen());
+window.mockReady = true;
