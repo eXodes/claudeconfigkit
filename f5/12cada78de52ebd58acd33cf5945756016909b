@@ -1,0 +1,19 @@
+tests/e2e/map.e2e.ts
+  s_468e699c086160::t_7418d9947ff61e 1-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f512cada78de52ebd58acd33cf5945756016909b",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
