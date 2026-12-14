@@ -3,7 +3,7 @@
 **Intent:** PR #43 recorded one app bug as `test.fixme` and three findings with no failing test. Fix all four in one PR, each covered by a test that fails first.
 
 **Goals:**
-1. Ask Claude: a batch of proposals cannot be applied or discarded while the turn is still running, so no proposal is applied unread.
+1. A batch of proposals cannot be applied or discarded while the turn is still running, so no proposal is applied unread. This covers both places that show `ProposalGroup`: Ask Claude and Quick change on Overview (same `runTurn`, same race; Claude's call after the builder check).
 2. Ticking a proposal in a group logs no `ownership_invalid_mutation` warning.
 3. A failed Ask tool line says it failed in words, not only by colour.
 4. Every tree copy of the selected item exposes its selected state to assistive tech.
@@ -12,7 +12,7 @@
 
 **Anti-goals:** a disabled button with no visible reason; a second source of truth for "selected" in the tree.
 
-**Constraints:** CLAUDE.md gates (check 0/0, vitest, build, playwright). DESIGN.md motion and `sel` surface rule (`tests/design.test.ts` checks every rule that paints `var(--sel)` rebinds `--text-2`/`--text-3`). No `{@html}`. Chromium cannot be downloaded in the cloud workspace, so Playwright runs only in CI on the PR (Exo chose the cloud build).
+**Constraints:** CLAUDE.md gates (check 0/0, vitest, build, playwright). DESIGN.md motion and `sel` surface rule (`tests/design.test.ts` checks every rule that paints `var(--sel)` rebinds `--text-2`/`--text-3`). No `{@html}`. Chromium cannot be downloaded in the cloud workspace, so Playwright runs only in CI on the PR (Exo chose the cloud build), and the light/dark look at 900px is Exo's, on the PR preview, before merge. Exo is asked again before the PR opens.
 
 ## Findings on main
 
@@ -37,24 +37,28 @@
 - New `alert` icon: needs a path, a DESIGN.md icon entry and a text label anyway.
 
 **4. Tree selection**
-- **`aria-current="page"` on each selected row link, drop the `sel` class, select and style by `a[aria-current="page"]` (picked):** one source of truth. Each copy links to the current location, which is what `page` means. Sidebar already uses `aria-current="page"`.
+- **`aria-current="true"` on each highlighted row link, drop the `sel` class, select and style by `a[aria-current="true"]` (picked, Claude's call after the builder check):** one source of truth. `"true"` (current item in a set) fits every highlighted row, including a state row highlighted for its definition, whose link goes to a different item, so `"page"` would be wrong there.
 - Keep `sel` and add the attribute (Sidebar's pattern): two markers of one state.
+- Highlight only rows whose link is the selection: drops the state-row highlight, a Tree behaviour change.
 
 ## Design
 
-- `Ask.svelte`: `<ProposalGroup ... live={t.status === "running"} />`.
+- `Ask.svelte`: `<ProposalGroup ... live={t.status === "running"} />`. `QuickChange.svelte`: `live={v.running}`.
 - `ProposalGroup.svelte`: prop `live = false`; "Apply selected" `disabled={!k || busy || live}`, "Discard rest" `disabled={busy || live}`. While `live`, a muted line under the row: "More changes may still arrive." (no motion: it replaces nothing and the row keeps its place; it leaves when the turn ends, through `slide` with `dur("base")` so the row does not jump).
 - `ProposalCard.svelte`: prop `oninclude?: (v: boolean) => void`; checkbox `checked={entry.include} onchange={(e) => oninclude?.(e.currentTarget.checked)}`. `ProposalGroup` passes `oninclude={(v) => (e.include = v)}`.
 - `ToolLine.svelte`: when `!e.ok`, append `<span class="state">failed</span>` after the label/target. Text stays `warn`.
-- `Tree.svelte`: `aria-current={sel ? "page" : undefined}` instead of `class={{ sel, ... }}`; `reveal()` queries `a[aria-current="page"]`; CSS `a.sel` becomes `a[aria-current="page"]` with the same body.
-- Docs: DESIGN.md Tree and Tool line bullets; `docs/ui-behaviour.md` gains a short "Ask Claude" section with the streaming rule, and the Tree "Highlighting" part names `aria-current`.
+- `Tree.svelte`: `aria-current={sel ? "true" : undefined}` instead of `class={{ sel, ... }}`; `reveal()` queries `a[aria-current="true"]`; CSS `a.sel` becomes `a[aria-current="true"]` with the same body.
+- Docs: DESIGN.md Tree and Tool line bullets; `docs/ui-behaviour.md` gains a short "Proposals" section with the streaming rule (Ask Claude and Quick change), and the Tree "Highlighting" part names `aria-current`.
 
 ## Tests (fail first)
 
 - `tests/ui/proposals.svelte.test.ts` (new): group with `live` has both batch buttons disabled and enables them when `live` turns false; ticking a box changes `include` and logs no `ownership_invalid_mutation`.
 - `tests/ui/ask.svelte.test.ts`: a failed tool line contains "failed"; a good one does not.
-- `tests/ui/tree.svelte.test.ts`: `a.sel` assertions become `aria-current="page"`.
+- `tests/ui/tree.svelte.test.ts`: `a.sel` assertions become `aria-current="true"`.
 - `tests/e2e/ask.e2e.ts`: drop the `test.fixme`; the failed-line test asserts the word.
-- `tests/e2e/home.e2e.ts`: assert `aria-current="page"` instead of the class.
+- `tests/e2e/home.e2e.ts`: assert `aria-current="true"` instead of the class.
+- `tests/e2e/home-actions.e2e.ts`: Quick change batch buttons are disabled while the turn runs.
+
+**Verification:** local gates (check, vitest, build) in the cloud workspace; Playwright in CI once the PR is open; visual look by Exo on the PR preview.
 
 **Left to the builder:** exact wording placement inside `.tool-line`, and whether the hint line needs its own class.
