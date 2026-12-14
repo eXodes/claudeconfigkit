@@ -1,0 +1,26 @@
+tests/e2e/shell.e2e.ts
+  s_468e699c086160::t_2aa1786314976b 42,45,74-77
+  s_468e699c086160::t_2e0f238e3dd7d5 78
+docs/superpowers/specs/2026-12-14-e2e-suite-design.md
+  s_468e699c086160::t_948878e9d9b5e6 61,115-116
+docs/superpowers/plans/2026-12-14-e2e-suite.md
+  s_468e699c086160::t_948878e9d9b5e6 108,131-132
+tests/mock/main.ts
+  s_468e699c086160::t_2aa1786314976b 2,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e4c70f13327667cc8c282f39fe6ff6a43348c21e",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
