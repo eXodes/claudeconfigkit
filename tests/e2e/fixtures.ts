@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 type Fixtures = {
   open: (params?: Record<string, string>, hash?: string) => Promise<void>;
@@ -54,5 +54,16 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
 });
+
+export const inspector = (page: Page, name: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { level: 2, name, exact: true }) });
+
+export async function openRow(page: Page, section: string, group: string, name: RegExp): Promise<Locator> {
+  const top = page.getByRole("group").filter({ has: page.getByText(section, { exact: true }) }).first();
+  await top.getByText(section, { exact: true }).click();
+  await top.getByText(new RegExp(`^${group} \\d+$`)).click();
+  const row = top.getByRole("link", { name });
+  await row.click();
+  return row;
+}
 
 export { expect };

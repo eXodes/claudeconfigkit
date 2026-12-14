@@ -48,7 +48,7 @@ const host = createMemoryHost({
     cleanupPeriodDays: 7,
     autoConnectIde: true,
     permissions: { allow: ["Bash(git diff *)"], deny: ["Read(.env)"] },
-    enabledPlugins: { "fmt@acme": true },
+    enabledPlugins: { "fmt@acme": true, "extra@acme": true },
   }),
   // `env` merges all three layers: `FOO` is beaten in global and project and wins in project local, and one value is a 200-character unbroken string;
   // `PreToolUse` hooks in global and project local run together (all mode, no single result).

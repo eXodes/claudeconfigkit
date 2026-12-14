@@ -1,21 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { APP, H } from "../fixtures/home";
-import { expect, test } from "./fixtures";
+import { expect, inspector, openRow, test } from "./fixtures";
 
 const GLOBAL = `${H}/.claude/settings.json`;
 
 const hash = (page: Page) => decodeURIComponent(new URL(page.url()).hash);
-const inspector = (page: Page, name: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { level: 2, name, exact: true }) });
-
-async function openRow(page: Page, section: string, group: string, name: RegExp): Promise<Locator> {
-  const top = page.getByRole("group").filter({ has: page.getByText(section, { exact: true }) }).first();
-  await top.getByText(section, { exact: true }).click();
-  await top.getByText(new RegExp(`^${group} \\d+$`)).click();
-  const row = top.getByRole("link", { name });
-  await row.click();
-  return row;
-}
-
 async function editOutputStyle(page: Page) {
   await openRow(page, "Global", "Settings", / outputStyle( info)?$/);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
