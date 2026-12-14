@@ -110,11 +110,11 @@ Its language server needs `svelteserver` on your PATH (`npm i -g svelte-language
 
 ```sh
 npm ci
-npm run check      # svelte-check, 0 errors and warnings
-npx vitest run     # unit tests
-npx vite build     # writes dist/index.html
+npm run check       # svelte-check, 0 errors and warnings
+npx vitest run      # unit tests
+npx vite build      # writes dist/index.html
 npx playwright test # end-to-end tests in Chromium against the mock page
-npm run gen:schema # regenerate src/lib/schema/settings-meta.json from schema/
+npm run gen:schema  # regenerate src/lib/schema/settings-meta.json from schema/
 ```
 
 Layout of `src/lib`:

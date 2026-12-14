@@ -11,9 +11,8 @@ export default defineConfig({
     baseURL: "http://localhost:5179",
     trace: "retain-on-failure",
     reducedMotion: "reduce",
-    viewport: { width: 1280, height: 800 },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } }],
   webServer: {
     command: "npx vite --port 5179 --strictPort",
     url: "http://localhost:5179/tests/mock/",
