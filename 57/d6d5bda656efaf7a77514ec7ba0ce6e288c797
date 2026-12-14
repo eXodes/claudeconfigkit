@@ -1,0 +1,22 @@
+tests/e2e/look.e2e.ts
+  s_468e699c086160::t_8ef536457adf7b 19,25,53,64
+  s_468e699c086160::t_389c505c306aef 29,40
+  s_468e699c086160::t_28c09b07ef775e 1-13,16-18,20-24,26-28,30-39,41-52,54-63,65-74
+  s_468e699c086160::t_e13caa8c9fb377 14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "57d6d5bda656efaf7a77514ec7ba0ce6e288c797",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
