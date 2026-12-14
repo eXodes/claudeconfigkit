@@ -31,7 +31,7 @@ A row with something to open is a link to that item. A row with nothing to open 
 
 ### Highlighting
 
-Selecting an item highlights every copy of it in the tree. The tree opens and scrolls to the first copy only when no copy is already in view.
+Selecting an item highlights every copy of it in the tree. The tree opens and scrolls to the first copy only when no copy is already in view. Each highlighted copy carries `aria-current="true"`, so assistive tech hears which rows are the selection.
 
 ## Inspector
 
@@ -174,6 +174,10 @@ The Kind select keeps one column and the sources that feed it. It lists only kin
 - **Wheel and pinch:** hold Ctrl or Cmd and scroll, or pinch on a trackpad, to zoom one step per 50 units of scroll. The point under the pointer stays put. A plain wheel scrolls.
 - **Keys:** with the graph box focused, `+` or `=` zooms in, `-` zooms out and `0` resets to 100%. Escape clears the pinned node.
 - **Pan:** scroll the box; the map has no drag.
+
+## Proposals
+
+While Claude is still answering, Apply selected and Discard rest stay disabled, with the line "More changes may still arrive." under them, because new proposals arrive ticked. Select all, Select none and each card's Discard stay usable. Applies to Ask Claude and Quick change.
 
 ## Lists
 

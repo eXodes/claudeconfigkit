@@ -39,9 +39,10 @@ test("an answer streams text, tool lines, proposal cards and a refusal", async (
 
   const done = page.getByText("List findings", { exact: true });
   await expect(done).toBeVisible();
-  // the gone item has no name to show, and a failed call is marked only by its colour
-  const failed = page.getByText("Read item", { exact: true });
-  await expect(failed).toBeVisible();
+  // the gone item has no name to show, and a failed call names its failure as well as taking the warn colour
+  const failed = page.locator(".tool-line.bad").filter({ hasText: "Read item" });
+  await expect(failed).toContainText("Read item");
+  await expect(failed).toContainText("failed");
   await expect(failed).not.toHaveCSS("color", await done.evaluate((e) => getComputedStyle(e).color));
 
   await expect(page.getByText("4 changes proposed")).toBeVisible();
@@ -79,12 +80,12 @@ test("one proposal is applied, one discarded, then the rest are applied", async 
 });
 
 test("proposals cannot be applied while more are still arriving", async ({ page, open }) => {
-  test.fixme(true, "Apply selected stays enabled while proposals are still arriving");
   await open({}, "/ask");
   await send(page, "tidy my settings");
   await expect(page.getByText(/changes proposed$/)).toBeVisible({ timeout: 15_000 });
   await expect(button(page, "Stop")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Apply selected/ })).toBeDisabled();
+  await expect(button(page, "Discard rest")).toBeDisabled();
 });
 
 test("Discard rest closes every open proposal without writing", async ({ page, open, file, history }) => {

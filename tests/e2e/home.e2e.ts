@@ -26,7 +26,7 @@ test("a tree row opens the item with its layers", async ({ page, open }) => {
   await expect(layers.filter({ hasText: "Project local" })).toHaveText(/overridden.*haiku/);
   await expect(view.getByText(`${APP}/.claude/settings.json`)).toBeVisible();
   expect(hash(page)).toBe(`#/home/project-shared:${APP}:${APP}/.claude/settings.json#model:setting:model`);
-  await expect(row).toHaveClass(/\bsel\b/);
+  await expect(row).toHaveAttribute("aria-current", "true");
 });
 
 test("every tree copy of the open item is marked selected", async ({ page, open }) => {
@@ -36,8 +36,8 @@ test("every tree copy of the open item is marked selected", async ({ page, open 
   await copies.first().click();
   await expect(inspector(page, "ship")).toBeVisible();
   await expect(copies).toHaveCount(3);
-  for (const copy of await copies.all()) await expect(copy).toHaveClass(/\bsel\b/);
-  await expect(page.getByRole("link").filter({ has: page.getByText("deploy", { exact: true }) }).first()).not.toHaveClass(/\bsel\b/);
+  for (const copy of await copies.all()) await expect(copy).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("link").filter({ has: page.getByText("deploy", { exact: true }) }).first()).not.toHaveAttribute("aria-current");
 });
 
 test("a finding row opens its item", async ({ page, open }) => {

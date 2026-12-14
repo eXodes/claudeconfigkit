@@ -37,12 +37,20 @@ it("a tool line shows the item's layer mark, and none for an unknown id", () => 
 it("a tool line shows the target in mono after the tool name", () => {
   const line = render({ name: "read_item", label: "Read item · model", ok: true, at: 0 });
   expect(line.querySelector("code")?.textContent).toBe("model");
-  expect(line.textContent).toContain("Read item");
+  expect(line.textContent).toMatch(/Read item\smodel/);
   unmount(cmp);
   document.body.innerHTML = "";
   expect(render({ name: "list_findings", label: "List findings", ok: true, at: 0 }).querySelector("code")).toBeNull();
 });
 
-it("a failed tool line keeps the warn style", () => {
-  expect(render(event(undefined, false)).classList.contains("bad")).toBe(true);
+it("a failed tool line keeps the warn style and says it failed", () => {
+  const line = render(event(undefined, false));
+  expect(line.classList.contains("bad")).toBe(true);
+  expect(line.textContent?.trim()).toMatch(/\sfailed$/);
+  unmount(cmp);
+  document.body.innerHTML = "";
+  expect(render({ name: "read_item", label: "Read item · model", ok: false, at: 0 }).querySelector("code")?.textContent).toBe("model");
+  unmount(cmp);
+  document.body.innerHTML = "";
+  expect(render(event()).textContent).not.toContain("failed");
 });

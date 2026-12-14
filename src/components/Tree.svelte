@@ -79,7 +79,7 @@
 
   async function reveal(id: string) {
     // an item can be listed in several sections; if any copy is in view, leave the tree as it is
-    const rows = [...root.querySelectorAll<HTMLAnchorElement>("a.sel")];
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>('a[aria-current="true"]')];
     const row = rows[0];
     if (!row || rows.some((r) => !r.closest("details:not([open])") && !outside(r))) return;
     for (let d = row.closest("details"); d; d = d.parentElement!.closest("details")) d.open = true;
@@ -115,7 +115,7 @@
                   {@const found = worst(r)}
                   <!-- a state row also stands for the definition or entry behind it: a project's own, or the global entry behind a Global state -->
                   {@const sel = r.item.id === selected || (!!r.def && r.def.id === selected && (!!r.def.project || !r.item.project))}
-                  <a href={href("home", r.item.id)} class={{ sel, off: r.off }} title={r.item.file}>
+                  <a href={href("home", r.item.id)} aria-current={sel ? "true" : undefined} class={{ off: r.off }} title={r.item.file}>
                     {@render label(r, mixed)}
                     {#if found}<span class="dot {found}" role="img" aria-label={found}></span>{/if}
                   </a>
@@ -247,7 +247,7 @@
     --ring: var(--ring-inset);
     outline-offset: -1px;
   }
-  a.sel {
+  a[aria-current="true"] {
     background: var(--sel);
     --text-2: var(--sel-text);
     --text-3: var(--sel-text);
