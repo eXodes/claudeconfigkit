@@ -39,8 +39,10 @@ test("Quick Open filters, moves with the arrows and opens the item on Home", asy
   const dialog = page.getByRole("dialog", { name: "Find config" });
   await page.keyboard.press("ControlOrMeta+K");
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("option", { name: "Timeline" })).toHaveCount(1);
   await page.keyboard.type("deploy");
   const options = dialog.getByRole("option");
+  await expect(options.filter({ hasText: "Timeline" })).toHaveCount(0);
   await expect(options.first()).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown");
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
@@ -68,4 +70,9 @@ test("Ask Claude says it is off when Claude is not available", async ({ page, op
   await expect(page.getByText("Claude is not available here, so Ask Claude is off.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("an unavailable feature shows why", async ({ page, open }) => {
+  await open({ fail: "window" });
+  await expect(page.getByRole("status").filter({ hasText: "Window style unavailable." })).toHaveText("Window style unavailable. ENOTSUP: hidden");
 });

@@ -1,5 +1,5 @@
 // The real app over an in-memory home folder, for looking at the UI: `npx vite`, then open /tests/mock/.
-// URL parameters pick another starting state: install, access, home=fresh, fail=boot, sample=none, delay (ms).
+// URL parameters pick another starting state: install, access, home=fresh, fail=boot|window, sample=none, delay (ms).
 import { paths } from "../../src/lib/platform/paths";
 import { app } from "../../src/lib/state.svelte";
 import { APP, EMPTY, H, homeFiles, KIT, PLUGIN, SYNCED } from "../fixtures/home";
@@ -204,6 +204,7 @@ const { desktop, calls } = fakeDesktop(host, {
   access: (params.get("access") as FakeOpts["access"] | null) ?? undefined,
   install: install ?? undefined,
   canOpen: install === "installed",
+  failSetOptions: params.get("fail") === "window" ? 1 : undefined,
 });
 const sampler = params.get("sample") === "none" ? null : sample;
 Object.assign(window, {

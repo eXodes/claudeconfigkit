@@ -58,7 +58,7 @@ Unit and component tests (Vitest + happy-dom) cover the libraries and single com
 | `install` | `available`, `installed`, `unavailable` | `claude.use("desktop")` returns a desktop with no `fs` and that install state, so Landing shows. `installed` also offers `install.open`. |
 | `access` | `granted` (default), `prompt`, `denied`, `unavailable` | `permissions.state` result. `grantAccess` flips it to `granted` so the retry flow can finish. |
 | `home` | `fresh` | No `prefs.json`, so boot goes to Onboarding. |
-| `fail` | `boot` | Boot throws a non-permission error, so the error page shows. |
+| `fail` | `boot`, `window` | `boot`: boot throws a non-permission error, so the error page shows. `window`: setting the window style fails once, so the app shows that feature as unavailable. |
 | `sample` | `none` | `claude.use("sample")` returns null, so Ask shows unavailable. |
 | `delay` | ms, default `2000` | Delay for `claude plugin` and `claude mcp` commands. Tests pass `0`, or a small value when they check the running state. |
 
@@ -112,7 +112,8 @@ Each line is a flow with its checked outcome. One spec file per area.
 **`shell.e2e.ts`**
 - Sidebar links go to each of the six pages; the hash and page heading follow. A deep link (`#/effective`) opens that page; browser Back returns.
 - Quick Open: Cmd or Ctrl+K opens it, typing filters, arrow keys move, Enter opens the item on Home with it selected; Escape closes and focus returns.
-- An unavailable feature (`sample=none`) shows its callout.
+- An unavailable feature (`fail=window`) shows its callout.
+- Without Claude (`sample=none`), Ask shows "Claude is not available here" and no compose box.
 
 **`home.e2e.ts`**
 - Tree: expand a section, select a row; the Inspector shows its name, layers and value; every copy is highlighted. The URL carries the item.
