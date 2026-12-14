@@ -64,7 +64,7 @@
         {#if v.running}<p class="muted">Working…</p>{/if}
         {#each v.rejected as r}<p class="callout warn">A proposed change was refused: {r}</p>{/each}
         {#if v.proposals.length > 1}
-          <ProposalGroup entries={v.proposals} prompt={turn.prompt} {writer} />
+          <ProposalGroup entries={v.proposals} prompt={turn.prompt} {writer} live={v.running} />
         {:else}
           {#each v.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, turn?.prompt ?? "")} ondiscard={() => (e.status = "discarded")} />{/each}
         {/if}

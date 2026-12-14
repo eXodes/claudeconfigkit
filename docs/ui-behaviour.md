@@ -175,6 +175,10 @@ The Kind select keeps one column and the sources that feed it. It lists only kin
 - **Keys:** with the graph box focused, `+` or `=` zooms in, `-` zooms out and `0` resets to 100%. Escape clears the pinned node.
 - **Pan:** scroll the box; the map has no drag.
 
+## Proposals
+
+While Claude is still answering, Apply selected and Discard rest stay disabled under the line "More changes may still arrive.", because new proposals arrive ticked. Select all, Select none and each card's Discard stay usable. Applies to Ask Claude and Quick change.
+
 ## Lists
 
 ### Rows with nothing to open

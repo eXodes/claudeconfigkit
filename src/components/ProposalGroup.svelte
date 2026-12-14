@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
   import { applySelected, type ProposalEntry, type Writer } from "../lib/claude/apply";
+  import { dur } from "../lib/motion";
   import ProposalCard from "./ProposalCard.svelte";
 
-  let { entries, prompt, writer }: { entries: ProposalEntry[]; prompt: string; writer: Writer } = $props();
+  let { entries, prompt, writer, live = false }: { entries: ProposalEntry[]; prompt: string; writer: Writer; live?: boolean } = $props();
 
   const open = $derived(entries.filter((e) => e.status === "open"));
   const k = $derived(open.filter((e) => e.include).length);
@@ -32,9 +34,10 @@
 
   {#if open.length || busy}
     <div class="row">
-      <button class="primary" onclick={() => applySelected(writer, entries, prompt)} disabled={!k || busy}>Apply selected ({k})</button>
-      <button onclick={discardRest} disabled={busy}>Discard rest</button>
+      <button class="primary" onclick={() => applySelected(writer, entries, prompt)} disabled={!k || busy || live}>Apply selected ({k})</button>
+      <button onclick={discardRest} disabled={busy || live}>Discard rest</button>
     </div>
+    {#if live}<p class="muted" transition:slide={{ duration: dur("base") }}>More changes may still arrive.</p>{/if}
   {:else}
     <p class="muted">{summary}</p>
   {/if}

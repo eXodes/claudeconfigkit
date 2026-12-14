@@ -131,3 +131,13 @@ test("a quick change proposes edits and applies the chosen one", async ({ page, 
   expect(after.model).toBe("sonnet");
   expect((await history())[0]).toEqual({ source: "claude", files: [global] });
 });
+
+test("a quick change holds the batch actions while the turn runs", async ({ page, open }) => {
+  await open(NOW, "/home");
+  await page.getByRole("textbox", { name: "Describe a change" }).fill("tidy my settings");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/changes proposed$/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Apply selected/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Discard rest" })).toBeDisabled();
+});

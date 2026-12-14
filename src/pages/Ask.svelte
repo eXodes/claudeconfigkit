@@ -53,7 +53,7 @@
 
 {#snippet proposed(t: Turn)}
   {#if t.proposals.length > 1}
-    <ProposalGroup entries={t.proposals} prompt={t.prompt} {writer} />
+    <ProposalGroup entries={t.proposals} prompt={t.prompt} {writer} live={t.status === "running"} />
   {:else}
     {#each t.proposals as e}<ProposalCard entry={e} onapply={() => applyEntry(writer, e, t.prompt)} ondiscard={() => (e.status = "discarded")} />{/each}
   {/if}
