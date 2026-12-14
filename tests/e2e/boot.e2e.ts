@@ -72,8 +72,13 @@ test("onboarding saves the chosen projects", async ({ page, open, file }) => {
   await open({ home: "fresh" });
   await expect(page.getByRole("heading", { name: "Pick projects to track" })).toBeVisible();
   expect(await file(PREFS)).toBeNull();
-  await page.getByRole("checkbox", { name: APP }).check();
-  await page.getByRole("button", { name: "Save" }).click();
+  const project = page.getByRole("checkbox", { name: APP });
+  const save = page.getByRole("button", { name: "Save" });
+  await expect(project).toBeChecked();
+  await project.uncheck();
+  await expect(save).toBeDisabled();
+  await project.check();
+  await save.click();
   await home(page);
   expect(JSON.parse((await file(PREFS))!).projects).toEqual([APP]);
 });

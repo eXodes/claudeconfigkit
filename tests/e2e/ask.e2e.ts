@@ -78,6 +78,15 @@ test("one proposal is applied, one discarded, then the rest are applied", async 
   expect((await history()).slice(0, 3)).toEqual([LOCAL, SHARED, GLOBAL].map((f) => ({ source: "claude", files: [f] })));
 });
 
+test("proposals cannot be applied while more are still arriving", async ({ page, open }) => {
+  test.fixme(true, "Apply selected stays enabled while proposals are still arriving");
+  await open({}, "/ask");
+  await send(page, "tidy my settings");
+  await expect(page.getByText(/changes proposed$/)).toBeVisible({ timeout: 15_000 });
+  await expect(button(page, "Stop")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Apply selected/ })).toBeDisabled();
+});
+
 test("Discard rest closes every open proposal without writing", async ({ page, open, file, history }) => {
   await open({}, "/ask");
   const paths = [GLOBAL, SHARED, LOCAL];

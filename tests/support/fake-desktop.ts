@@ -13,6 +13,7 @@ export type FakeOpts = {
 export function fakeDesktop(host: MemoryHost, opts: FakeOpts = {}) {
   const calls = { setOptions: [] as unknown[], setIcon: 0, manage: 0, installRequest: 0, installOpen: 0, permissionRequest: 0 };
   let granted = false;
+  let installed = false;
   const fs = {
     async readFile(p: string) {
       const t = await host.read(p);
@@ -38,9 +39,10 @@ export function fakeDesktop(host: MemoryHost, opts: FakeOpts = {}) {
   };
   const d = {
     install: {
-      state: async () => opts.install ?? "installed",
+      state: async () => (installed ? "installed" : (opts.install ?? "installed")),
       async request() {
         calls.installRequest++;
+        installed = true;
         return "installed";
       },
       ...(opts.canOpen && {

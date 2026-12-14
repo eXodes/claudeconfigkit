@@ -43,6 +43,10 @@ test("search and Conflicts only dim what does not match", async ({ page, open })
   await search.fill("zzz");
   await expect(page.getByText("No match")).toBeVisible();
   await expect(node(page, "github")).toHaveCSS("opacity", "0.15");
+  await search.fill("github");
+  await expect(page.getByText("No match")).toHaveCount(0);
+  await expect(node(page, "github")).toHaveCSS("opacity", "1");
+  await expect(node(page, "release")).toHaveCSS("opacity", "0.15");
   await search.fill("");
   await expect(page.getByText("No match")).toHaveCount(0);
   await expect(node(page, "release")).toHaveCSS("opacity", "1");
