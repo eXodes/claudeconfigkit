@@ -177,7 +177,7 @@ The Kind select keeps one column and the sources that feed it. It lists only kin
 
 ## Proposals
 
-While Claude is still answering, Apply selected and Discard rest stay disabled under the line "More changes may still arrive.", because new proposals arrive ticked. Select all, Select none and each card's Discard stay usable. Applies to Ask Claude and Quick change.
+While Claude is still answering, Apply selected and Discard rest stay disabled, with the line "More changes may still arrive." under them, because new proposals arrive ticked. Select all, Select none and each card's Discard stay usable. Applies to Ask Claude and Quick change.
 
 ## Lists
 
