@@ -247,7 +247,8 @@ async function seeded() {
   await host.remove(`${APP}/CLAUDE.local.md`);
   await app.tick();
   clock = realNow() - 600_000;
-  await host.write(`${APP}/.claude/settings.local.json`, j({ ...read(`${APP}/.claude/settings.local.json`), theme: "light" }));
+  const local = `${APP}/.claude/settings.local.json`;
+  await host.write(local, j({ ...JSON.parse(host.files.get(local)!), theme: "light" }));
   await app.tick();
   clock = realNow() - 60_000;
   await app.store.append({ source: "editor", files: [{ path: `${H}/work/gone/.claude/settings.json`, keyPath: ["model"], before: null, after: await app.store.put('"opus"') }] });
