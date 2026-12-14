@@ -12,5 +12,5 @@
 
 <span class={["tool-line", { bad: !e.ok }]}>
   {#if item}<LayerMark layer={itemLayer(item)} />{/if}
-  {parts[0]}{#if target}<code>{target}</code>{/if}{#if !e.ok}<span>failed</span>{/if}
+  {parts[0]}{#if target}<code>{target}</code>{/if}{#if !e.ok}{" "}<span>failed</span>{/if}
 </span>

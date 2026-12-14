@@ -46,7 +46,7 @@ it("a tool line shows the target in mono after the tool name", () => {
 it("a failed tool line keeps the warn style and says it failed", () => {
   const line = render(event(undefined, false));
   expect(line.classList.contains("bad")).toBe(true);
-  expect(line.textContent?.trim().endsWith("failed")).toBe(true);
+  expect(line.textContent?.trim()).toMatch(/\sfailed$/);
   unmount(cmp);
   document.body.innerHTML = "";
   expect(render({ name: "read_item", label: "Read item · model", ok: false, at: 0 }).querySelector("code")?.textContent).toBe("model");

@@ -28,12 +28,18 @@ it("holds the batch actions while the turn is still running", () => {
   expect(button("Select all").disabled).toBe(false);
   expect(button("Select none").disabled).toBe(false);
   expect(document.body.textContent).toContain("More changes may still arrive.");
+  const hint = [...document.querySelectorAll("p")].find((p) => p.textContent === "More changes may still arrive.")!;
+  expect(hint.id).not.toBe("");
+  expect(button("Apply selected (2)").getAttribute("aria-describedby")).toBe(hint.id);
+  expect(button("Discard rest").getAttribute("aria-describedby")).toBe(hint.id);
 
   props.live = false;
   flushSync();
   expect(button("Apply selected (2)").disabled).toBe(false);
   expect(button("Discard rest").disabled).toBe(false);
   expect(document.body.textContent).not.toContain("More changes may still arrive.");
+  expect(button("Apply selected (2)").hasAttribute("aria-describedby")).toBe(false);
+  expect(button("Discard rest").hasAttribute("aria-describedby")).toBe(false);
 });
 
 it("ticking a proposal changes it without an ownership warning", () => {
@@ -44,6 +50,6 @@ it("ticking a proposal changes it without an ownership warning", () => {
   document.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
   flushSync();
   expect(props.entries[0].include).toBe(false);
-  expect(button("Apply selected (1)")).toBeTruthy();
+  expect(button("Apply selected (1)")).toBeDefined();
   expect(warn.mock.calls.some(([m]) => String(m).includes("ownership_invalid_mutation"))).toBe(false);
 });
