@@ -25,12 +25,15 @@ it("holds the batch actions while the turn is still running", () => {
   flushSync();
   expect(button("Apply selected (2)").disabled).toBe(true);
   expect(button("Discard rest").disabled).toBe(true);
+  expect(button("Select all").disabled).toBe(false);
+  expect(button("Select none").disabled).toBe(false);
   expect(document.body.textContent).toContain("More changes may still arrive.");
 
   props.live = false;
   flushSync();
   expect(button("Apply selected (2)").disabled).toBe(false);
   expect(button("Discard rest").disabled).toBe(false);
+  expect(document.body.textContent).not.toContain("More changes may still arrive.");
 });
 
 it("ticking a proposal changes it without an ownership warning", () => {
