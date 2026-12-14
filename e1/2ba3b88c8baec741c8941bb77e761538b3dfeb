@@ -1,0 +1,21 @@
+tests/e2e/ask.e2e.ts
+  s_468e699c086160::t_7d4e02ee02c09f 1-129
+tests/mock/main.ts
+  s_468e699c086160::t_8acb577b427c18 160-162,165,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e12ba3b88c8baec741c8941bb77e761538b3dfeb",
+  "prompts": {},
+  "sessions": {
+    "s_468e699c086160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8046226-0a8d-4660-a5f2-873f74ac5419",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Exo Des <9076458+eXodes@users.noreply.github.com>"
+    }
+  }
+}
